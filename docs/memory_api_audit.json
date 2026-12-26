@@ -1,0 +1,23 @@
+[
+  {
+    "input": "modemovsky.test.modemovsky_2.0_decrypted.ipa",
+    "sha256": "7d0a110e38aa7842881c090a8dc6ef598959abb2313aed36fbce5390e7c5ec5a",
+    "directBranchReferencesToImportedStubs": {
+      "_mach_vm_read_overwrite": 33,
+      "_mach_vm_write": 26,
+      "_task_for_pid": 1
+    },
+    "runtimeReachability": "not tested; static branch references do not establish which features execute",
+    "strictReadOnlyClaim": "not supported: executable contains references to target-write API"
+  },
+  {
+    "input": "@AxiomJoin (1.2.0) UPD.tipa",
+    "sha256": "a4308a9897f68a78afff14097da11ed67cbfc837da300968a4db2562a8a532fb",
+    "directBranchReferencesToImportedStubs": {
+      "_mach_vm_read_overwrite": 545,
+      "_mach_vm_write": 66
+    },
+    "runtimeReachability": "not tested; static branch references do not establish which features execute",
+    "strictReadOnlyClaim": "not supported: executable contains references to target-write API"
+  }
+]

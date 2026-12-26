@@ -1,0 +1,46 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check toolchain
+        run: |
+          xcodebuild -version
+          cmake --version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Build BezWrite (iphoneos, unsigned)
+        run: |
+          chmod +x BUILD_IOS.command
+          ./BUILD_IOS.command iphoneos
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH=$(find build-iphoneos -type d -name "BezWrite.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "BezWrite.app not found in build-iphoneos" >&2
+            exit 1
+          fi
+          echo "Found app bundle: $APP_PATH"
+          rm -rf ipa-stage BezWrite-unsigned.ipa
+          mkdir -p ipa-stage/Payload
+          cp -R "$APP_PATH" ipa-stage/Payload/
+          (cd ipa-stage && zip -qry ../BezWrite-unsigned.ipa Payload)
+          ls -lh BezWrite-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BezWrite-unsigned-ipa
+          path: BezWrite-unsigned.ipa
+          if-no-files-found: error

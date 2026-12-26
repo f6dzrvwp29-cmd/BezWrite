@@ -1,0 +1,18 @@
+"""Source-level read-only API check. This is not a formal information-flow proof."""
+from pathlib import Path
+import plistlib,re,sys
+root=Path(__file__).resolve().parents[1]
+forbidden=re.compile(r'\b(?:mach_vm_write|vm_write|process_vm_writev|task_set_state|thread_set_state|thread_create_running|ptrace|dlopen|dlsym|NSURLSession|NSURLRequest|socket|sendto|execve|system)\s*\(')
+issues=[]
+for folder in ('core','ui','ios'):
+    for file in (root/folder).rglob('*'):
+        if file.suffix not in ('.h','.hpp','.cpp','.mm','.inl'):continue
+        source=file.read_text()
+        for match in forbidden.finditer(source):issues.append(f'{file.relative_to(root)}:{source[:match.start()].count(chr(10))+1}: {match.group()}')
+        if re.search(r'\b(?:NSURLSession|NSURLRequest|NSURLConnection|WKWebView)\b',source):issues.append(f'{file.name}: network-capable class')
+        if 'api.telegram.org' in source or 'telegram-data/' in source:issues.append(f'{file.name}: Telegram collector indicator')
+info=plistlib.loads((root/'ios/Info.plist').read_bytes())
+if info.get('CFBundleDisplayName')!='BezWrite':issues.append('wrong product name')
+if list(root.rglob('*.entitlements')):issues.append('unexpected entitlement file: review required')
+if issues:print('\n'.join(issues));sys.exit(1)
+print('PASS: BezWrite sources contain no checked target-write, injection, network or collector APIs; branding verified. Local profile persistence is intentional.')

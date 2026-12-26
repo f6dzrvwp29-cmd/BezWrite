@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "decoder": "modemovsky-remaster-recovered",
+  "name": "Remaster 1.2.0 — восстановленный профиль Modemovsky",
+  "sourceBuild": "Версия Remaster 1.2.0 указана пользователем; поля в игре не проверены",
+  "provenance": "Восстановлено по предоставленному Modemovsky, SHA-256 70eb658e504968c6ddff67e922c3b514c41282ce346d0facf6f1c9e8fb609316; см. docs/RECOVERED_BACKEND.md",
+  "coordinates": "column-major-y-up-world-float32",
+  "moduleName": "UnityFramework",
+  "moduleUuid": null,
+  "grenadeKinds": []
+}
