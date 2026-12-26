@@ -1,5 +1,5 @@
 #include "MachReader.hpp"
-#include <mach/mach_vm.h>
+#include <mach/vm_map.h>
 #include <mach/mach_error.h>
 #include <mach/task_info.h>
 #include <array>
@@ -24,8 +24,8 @@ bool MachReader::read(Address address,std::span<std::byte> destination)const {
     if(destination.empty()||destination.size()>1024*1024||!checkedAdd(address,destination.size()))return false;
     std::lock_guard lock(mutex_);
     if(task_==MACH_PORT_NULL)return false;
-    mach_vm_size_t actual=0;
-    auto result=mach_vm_read_overwrite(task_,address,destination.size(),reinterpret_cast<mach_vm_address_t>(destination.data()),&actual);
+    vm_size_t actual=0;
+    auto result=vm_read_overwrite(task_,static_cast<vm_address_t>(address),static_cast<vm_size_t>(destination.size()),reinterpret_cast<vm_address_t>(destination.data()),&actual);
     return result==KERN_SUCCESS&&actual==destination.size();
 }
 }
