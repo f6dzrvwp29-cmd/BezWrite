@@ -2,6 +2,7 @@
 // Uses permissions granted by the installed jailbreak; no exploit or task-port fallback.
 #import "HUDHost.h"
 #import "BezWriteViewController.h"
+#include "AppStorage.hpp"
 #import <TargetConditionals.h>
 #import <objc/runtime.h>
 #import <notify.h>
@@ -100,6 +101,11 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
     NSURL* documents=[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
     NSString* executable=NSBundle.mainBundle.executablePath;
     if(!documents||!executable){completion(NO,@"Не удалось определить пути приложения");return;}
+    std::error_code directoryError;
+    if(!bezwrite::prepareDataDirectory(documents.path.fileSystemRepresentation,directoryError)) {
+        NSString* message=[NSString stringWithFormat:@"Не удалось подготовить каталог HUD: %s (%d)",directoryError.message().c_str(),directoryError.value()];
+        NSLog(@"BezWrite HUD directory %@: %@",documents.path,message);completion(NO,message);return;
+    }
     BWStopHUD();const auto generation=launchGeneration.load();
     NSString* launchStop=[@"dev.gotovoid.BezWrite.hud.launch." stringByAppendingString:NSUUID.UUID.UUIDString];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
@@ -271,7 +277,7 @@ int BWRunHUD(int argc,char** argv) {
     if(geteuid()!=0){reportReady(@"Среда не выдала HUD права UID 0");return 1;}
     dataDirectory=[NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[2]] isDirectory:YES];
     int lockFile=open([[dataDirectory.path stringByAppendingPathComponent:@".BezWrite.hud.lock"] fileSystemRepresentation],O_CREAT|O_RDWR,0600);
-    if(lockFile<0){reportReady(@"Не удалось открыть каталог данных HUD");return 1;}
+    if(lockFile<0){const int error=errno;NSString* message=[NSString stringWithFormat:@"Не удалось открыть lock-файл HUD: %s (errno %d)",strerror(error),error];NSLog(@"BezWrite HUD directory %@, uid %u: %@",dataDirectory.path,unsigned(geteuid()),message);reportReady(message);return 1;}
     bool locked=false;
     for(int i=0;i<40;++i){if(flock(lockFile,LOCK_EX|LOCK_NB)==0){locked=true;break;}usleep(50000);}
     if(!locked){close(lockFile);reportReady(@"Предыдущий HUD ещё завершает работу");return 1;}
@@ -300,3 +306,4 @@ int BWRunHUD(int argc,char** argv) {
     }@catch(NSException* exception){reportReady(exception.reason?:@"Ошибка запуска системного HUD");close(lockFile);return 1;}
 }
 #endif
+

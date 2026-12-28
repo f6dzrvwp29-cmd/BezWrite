@@ -1,9 +1,30 @@
 #include "StartupFlow.hpp"
 #include "HUDLaunchFlow.hpp"
+#include "AppStorage.hpp"
+#include <chrono>
+#include <fstream>
 #include <stdexcept>
 namespace {void require(bool ok,const char* text){if(!ok)throw std::runtime_error(text);}}
 void startupChecks(){
     using namespace bezwrite;
+    namespace fs=std::filesystem;
+    const auto root=fs::temp_directory_path()/("bezwrite-storage-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    require(fs::create_directory(root),"storage fixture has its own directory");
+    struct Cleanup {fs::path path;~Cleanup(){std::error_code ignored;fs::remove_all(path,ignored);}} cleanup{root};
+    std::error_code storageError;
+    const auto documents=root/"container"/"Documents";
+    require(prepareDataDirectory(documents,storageError)&&!storageError,"first launch creates missing Documents and parents");
+    {std::ofstream lock(documents/".BezWrite.hud.lock");require(bool(lock),"prepared Documents permits creation of HUD lock");}
+    {std::ofstream profile(documents/"BezWrite.profiles");profile<<"saved profile";}
+    storageError=std::make_error_code(std::errc::permission_denied);
+    require(prepareDataDirectory(documents,storageError)&&!storageError,"repeat launch accepts existing directory and clears old error");
+    {std::ifstream profile(documents/"BezWrite.profiles");std::string value;std::getline(profile,value);require(value=="saved profile","directory preparation preserves saved profiles");}
+    const auto blocked=root/"file";
+    {std::ofstream file(blocked);file<<"keep";}
+    require(!prepareDataDirectory(blocked,storageError)&&bool(storageError),"file in place of Documents is reported");
+    require(!prepareDataDirectory(blocked/"Documents",storageError)&&bool(storageError),"non-directory parent is reported");
+    require(!prepareDataDirectory({},storageError)&&storageError==std::errc::invalid_argument,"missing data path is rejected");
+    require(!prepareDataDirectory("relative/Documents",storageError)&&storageError==std::errc::invalid_argument,"relative data path cannot write into working directory");
     HUDLaunchFlow hud;
     require(!hud.mayOpenGame(),"URL launch requires HUD readiness");
     require(hud.begin()&&!hud.begin(),"HUD launch rejects repeated Start");
@@ -29,3 +50,4 @@ void startupChecks(){
     require(flow.begin(),"loader starts after return");flow.reset();
     require(!flow.resourcesReady()&&!flow.menuReady(),"cancelled startup cannot advance");
 }
+

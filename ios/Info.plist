@@ -9,7 +9,7 @@
 <key>CFBundleDisplayName</key><string>BezWrite</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>0.4.1</string>
-<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleVersion</key><string>6</string>
 <key>MinimumOSVersion</key><string>15.0</string>
 <key>NSHumanReadableCopyright</key><string>BezWrite, разработчик @gotovoid. Лицензии сторонних компонентов прилагаются.</string>
 <key>LSApplicationQueriesSchemes</key><array><string>standoff2</string></array>
@@ -20,3 +20,4 @@
 <key>UIFileSharingEnabled</key><true/>
 <key>LSSupportsOpeningDocumentsInPlace</key><true/>
 </dict></plist>
+

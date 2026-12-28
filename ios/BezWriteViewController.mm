@@ -6,6 +6,7 @@
 #include "CaptureWorker.hpp"
 #include "GameProcess.hpp"
 #include "BundledProfile.hpp"
+#include "AppStorage.hpp"
 #include <unistd.h>
 #include "menu.hpp"
 #import <QuartzCore/QuartzCore.h>
@@ -145,7 +146,10 @@ struct BWImGuiScope {
     self.view.opaque=!(_localGame||_externalHUD);
     self.view.backgroundColor=(_localGame||_externalHUD)?UIColor.clearColor:[UIColor colorWithWhite:.035 alpha:1];
     id<MTLDevice> device=MTLCreateSystemDefaultDevice();
-    if(!device){[self showError:@"Это устройство не поддерживает Metal"];return;}
+    if(!device){
+        NSString* message=[NSString stringWithFormat:@"Metal недоступен процессу %@ (iOS %@, UID %u). MTLCreateSystemDefaultDevice вернул nil; причина не определена.",_externalHUD?@"HUD":@"приложения",UIDevice.currentDevice.systemVersion,unsigned(geteuid())];
+        NSLog(@"BezWrite: %@",message);[self showError:message];return;
+    }
     IMGUI_CHECKVERSION();auto* previousContext=ImGui::GetCurrentContext();_imguiContext=ImGui::CreateContext();
     ImGui::SetCurrentContext(previousContext);BWImGuiScope context(_imguiContext);
     auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;
@@ -159,6 +163,11 @@ struct BWImGuiScope {
     };
     io.BackendPlatformName="BezWrite_iOS_UIKit";io.BackendRendererName="BezWrite_Metal";
     NSURL* documents=_dataDirectory?:[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
+    std::error_code directoryError;
+    if(!documents||!bezwrite::prepareDataDirectory(documents.path.fileSystemRepresentation,directoryError)) {
+        NSString* message=documents?[NSString stringWithFormat:@"Не удалось подготовить каталог меню: %s (%d)",directoryError.message().c_str(),directoryError.value()]:@"Не удалось определить каталог меню";
+        [self showError:message];return;
+    }
     _menu=std::make_unique<velocity_ui::Menu>(std::filesystem::path(documents.path.UTF8String)/"BezWrite.profiles");
     NSData* bundled=[NSData dataWithBytes:bezwrite::bundledProfile length:sizeof(bezwrite::bundledProfile)-1];
     std::string reason;auto profile=bezwrite::loadProfile(bundled,reason);
@@ -369,3 +378,4 @@ struct BWImGuiScope {
     [self shutdownRendering];
 }
 @end
+

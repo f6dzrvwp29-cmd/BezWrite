@@ -164,7 +164,8 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     support.imagePadding=8;support.baseForegroundColor=MDColor(0xD0BCFF);support.contentInsets=NSDirectionalEdgeInsetsMake(12,18,12,18);_telegram.configuration=support;
     [_telegram addTarget:self action:@selector(openTelegram) forControlEvents:UIControlEventTouchUpInside];[self.view addSubview:_telegram];
     NSString* version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"";
-    UILabel* build=MDLabel([@"BezWrite · " stringByAppendingString:version],12,UIFontWeightRegular,MDColor(0x938F99));[self.view addSubview:build];
+    NSString* revision=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]?:@"";
+    UILabel* build=MDLabel([NSString stringWithFormat:@"BezWrite · %@ (%@)",version,revision],12,UIFontWeightRegular,MDColor(0x938F99));[self.view addSubview:build];
     [NSLayoutConstraint activateConstraints:@[[scroll.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor],[scroll.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor],
         [scroll.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],[scroll.bottomAnchor constraintEqualToAnchor:_telegram.topAnchor constant:-8],
         [content.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor],[content.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor],
@@ -272,3 +273,4 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
 }
 - (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];}
 @end
+
