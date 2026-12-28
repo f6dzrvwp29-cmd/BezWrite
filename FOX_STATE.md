@@ -8,8 +8,17 @@ Base head d72094df781a238e126fa9b15827d05d61f3f43c on
 f6dzrvwp29-cmd/BezWrite, codex/background-hud-ios-build.
 Build 9 run 52396438959 succeeded, including actual asset-catalog metadata.
 Current build 10 changes: docs/VIDEO_FIX_BUILD_10.md. Portable make verify passed.
-Next: commit, run Mac native tests + iPhone compilation/signature/assets verification,
-then return TIPA-only artifact. Metal nil remains unverified on the phone.
+Functional final commit ef60a8bdb2e2d6ca74f7b6e9b7ee7113169c778e.
+Run 20: 52400232285 SUCCESS. Linux/native macOS tests, iPhone build, strict
+codesign, own-container identity and AppIcon/Assets.car checks passed.
+Artifact 18093937907: BezWrite-0.4.2-tipa, outer ZIP SHA256
+d322ef69a7c11ac49273df3c7c4c159f073d04576bbb2e7dcad42b287066752b.
+Extracted TIPA: 1986492 bytes, SHA256
+3ef4945a947107ef729363de0857d580ab25c7472924c52fc127e5f3d068cb5d.
+Exact built Info.plist version verified: 0.4.2 (10).
+Branch restored to manual-only CI with commit 622aecd7d7fea923d797020c77fb088636869e3b.
+Next: owner tests installed TIPA on phone; share diagnostic text/file if Metal nil remains.
+Metal nil remains unverified on the phone.
 
 # Previous work: 0.4.2
 
