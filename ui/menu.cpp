@@ -33,7 +33,6 @@ using std::to_string;
 constexpr float width = 700, height = 450, gap = 8, side = 42, bar = 35;
 constexpr float bodyX = 2*gap+side, bodyY = 2*gap+bar;
 constexpr float bodyW = width-bodyX-gap, bodyH = height-bodyY-gap;
-thread_local bool reduceAnimations=false;
 struct Page { const char* name; vector<const char*> tabs; };
 const Page pages[] = {
     {"Игроки", {"Противники","Союзники"}},
@@ -64,7 +63,6 @@ void centered(ImVec2 p,float w,float h,const char* s,ImU32 c) {
     text(xy(p,(w-t.x)/2,(h-t.y)/2),s,c);
 }
 float animate(const char* id,bool on,float speed=15) {
-    if(reduceAnimations)return on?1.f:0.f;
     float* f=GetStateStorage()->GetFloatRef(GetID(id),on ? 1.f : 0.f);
     *f+=((on?1.f:0.f)-*f)*std::min(1.f,speed*GetIO().DeltaTime);
     return *f;
@@ -86,7 +84,6 @@ string lower(string s) {
 }
 struct Artwork {
     ImFont* font;
-    ImFont* equipment;
     int ids[15];
     Artwork() {
         ImFontAtlas* atlas=GetIO().Fonts;
@@ -96,7 +93,7 @@ struct Artwork {
         static const ImWchar ranges[]={32,255,0x400,0x4ff,0x2010,0x2026,0};
         font=atlas->AddFontFromMemoryTTF((void*)inter,sizeof inter,32,&cfg,ranges);
         font->Scale=.5f;
-        equipment=bezwrite::artwork::installEquipmentFont();
+        bezwrite::artwork::installEquipmentFont();
         for(int i=0;i<15;i++) {
             int h=i<2?16:i==9?35:i>=10?12:22;
             ids[i]=atlas->AddCustomRectRegular(i==0?19:i==10?15:h,h);
@@ -115,10 +112,6 @@ struct Artwork {
         atlas->TexPixelsUseColors=true;
     }
     void icon(int i,ImVec2 center,ImU32 tint=IM_COL32_WHITE,ImDrawList* dl=nullptr) {
-        if(equipment&&(i==0||i==9||(i>=2&&i<=6))) {
-            static const char* navigation[]={"&","p","!","*","+"};
-            bezwrite::artwork::equipmentGlyph(dl?dl:GetWindowDrawList(),equipment,i==0?"!":i==9?"p":navigation[i-2],center,i==9?24.f:23.f,GetColorU32(tint),i==0?28.f:26.f);return;
-        }
         auto* a=GetIO().Fonts;
         auto* r=a->GetCustomRectByIndex(ids[i]);
         ImVec2 uv0,uv1;
@@ -207,8 +200,6 @@ const char* keyName(ImGuiKey key) {
 struct Menu::Impl {
     Artwork icons;
     Snapshot current;
-    std::optional<bezwrite::Appearance> appearance;
-    bool systemLight=false;
     std::filesystem::path file;
     std::map<string,Snapshot> profiles;
     int page=0,tab=0,lastPage=-1,skin=-1,confirm=0;
@@ -273,7 +264,7 @@ void Menu::Impl::navigation(ImVec2 origin) {
     const ImVec2 logo=xy(origin,gap,gap), rail=xy(origin,gap,bodyY);
     box(logo,side,bar,cardBg,10);
     box(xy(logo,4,4),side-8,bar-8,colors.accent);
-    icons.icon(0,xy(logo,21,17.5f),colors.dark);
+    icons.icon(0,xy(logo,21,17.5f));
     box(rail,side,bodyH,cardBg,10);
     for(int i=0;i<int(std::size(pages));i++) {
         PushID(i);
@@ -288,8 +279,8 @@ void Menu::Impl::navigation(ImVec2 origin) {
         PopID();
     }
     ImVec2 avatar=xy(rail,21,bodyH-21.5f);
-    icons.icon(9,avatar,dim);
-    if(!searching&&!appearance) for(int i=0;i<5;i++) {
+    icons.icon(9,avatar);
+    if(!searching) for(int i=0;i<5;i++) {
         PushID(i);
         ImVec2 p=xy(avatar,0,-66.5f+9*i);
         SetCursorScreenPos(xy(p,-8,-4));
@@ -380,10 +371,9 @@ void Menu::Impl::search() {
 
 void Menu::Impl::draw(Menu& menu) {
     colors=themes[std::clamp(current.theme,0,4)];
-    reduceAnimations=false;
-    if(appearance){auto palette=bezwrite::appearancePalette(*appearance,systemLight);auto packed=[](unsigned c){return IM_COL32((c>>16)&255,(c>>8)&255,c&255,255);};colors={packed(palette.accent),packed(palette.onAccent),packed(palette.text),packed(palette.elevated)};dim=packed(palette.secondary);cardBg=alpha(packed(palette.surface),255);}
-    else {dim=alpha(colors.accent,145);cardBg=alpha(colors.dark,118);}
-    blurred=appearance&&appearance->mode==0?ImTextureID{}:menu.blurTexture;
+    dim=alpha(colors.accent,145);
+    blurred=menu.blurTexture;
+    cardBg=alpha(colors.dark,blurred?92:118);
     PushFont(icons.font);
     updateBinds();
     hud(menu);
@@ -432,7 +422,7 @@ void Menu::Impl::draw(Menu& menu) {
         auto* dl=GetWindowDrawList();
         dl->PushClipRectFullScreen();
         dl->AddRectFilled(xy(p,4,9),xy(p,width+4,height+9),IM_COL32(0,0,0,70),16);
-        glass(dl,p,{width,height},14,blurred,appearance&&appearance->mode==0?IM_COL32(0,0,0,255):colors.elevated,1.f);
+        glass(dl,p,{width,height},12,blurred,colors.elevated);
         dl->AddRect(p,xy(p,width,height),alpha(colors.accent,65),12,0,1);
         dl->AddLine(xy(p,18,1),xy(p,width-18,1),alpha(colors.accent,150),1);
         dl->PopClipRect();
@@ -451,7 +441,6 @@ void Menu::Impl::draw(Menu& menu) {
 Menu::Menu(std::filesystem::path path):ui(std::make_unique<Impl>(std::move(path))) {}
 Menu::~Menu(){ui->saveCurrent(true);}
 bool Menu::flushSettings(){return ui->saveCurrent(true);}
-void Menu::setAppearance(bezwrite::Appearance value,bool systemLight){ui->appearance=bezwrite::sanitizeAppearance(value);ui->systemLight=systemLight;}
 bool Menu::binding() const { return !ui->listening.empty(); }
 bool Menu::logoAt(float x,float y) const {
     x-=ui->lastPosition.x; y-=ui->lastPosition.y;

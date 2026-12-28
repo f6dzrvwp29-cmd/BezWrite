@@ -52,10 +52,8 @@ void Menu::Impl::widget(const Field& f,const string& id,int group) {
         if(IsItemClicked(ImGuiMouseButton_Right)) OpenPopup("bind");
         bool on=checked(v);
         float t=animate("Заливка модели",on,19);
-        box(p,16,16,alpha(colors.accent,20),4);
+        box(p,16,16,alpha(colors.dark,180),4);
         box(p,16,16,alpha(colors.accent,int(t*255)),4);
-        GetWindowDrawList()->AddRect(p,xy(p,16,16),GetColorU32(alpha(colors.accent,on?255:115)),4,0,1);
-        if(on){auto* draw=GetWindowDrawList();draw->AddLine(xy(p,4,8),xy(p,7,11),GetColorU32(colors.dark),1.7f);draw->AddLine(xy(p,7,11),xy(p,12,5),GetColorU32(colors.dark),1.7f);}
         text(xy(p,24,0),name,hover||on||highlight?colors.text:dim);
         if(v.key!=ImGuiKey_None) {
             const char* ks=keyName(v.key);

@@ -1,7 +1,6 @@
 #import "BezWriteViewController.h"
 #import "MetalRenderer.h"
 #import "Diagnostics.h"
-#include "AppearanceStore.hpp"
 #include "StoragePaths.hpp"
 #import "ProfileLoader.hpp"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -148,10 +147,8 @@ struct BWImGuiScope {
     BWDiagnosticEvent(@"graphics.begin",_externalHUD?@"HUD process":@"application menu");
     _worker=std::make_unique<bezwrite::CaptureWorker>(_memory);
     self.view.opaque=!(_localGame||_externalHUD);
-    const auto appearance=bezwrite::loadAppearance(_externalHUD?_dataDirectory:nil);
-    self.overrideUserInterfaceStyle=appearance.mode==1?UIUserInterfaceStyleLight:UIUserInterfaceStyleDark;
-    const auto background=bezwrite::appearancePalette(appearance,false).background;
-    self.view.backgroundColor=(_localGame||_externalHUD)?UIColor.clearColor:[UIColor colorWithRed:((background>>16)&255)/255.0 green:((background>>8)&255)/255.0 blue:(background&255)/255.0 alpha:1];
+    self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
+    self.view.backgroundColor=(_localGame||_externalHUD)?UIColor.clearColor:[UIColor colorWithWhite:.035 alpha:1];
     id<MTLDevice> device=MTLCreateSystemDefaultDevice();
     BWDiagnosticEvent(@"metal.device",device.name?:@"MTLCreateSystemDefaultDevice returned nil");
     if(!device){
@@ -173,7 +170,6 @@ struct BWImGuiScope {
     NSError* storageError=nil;NSURL* documents=bezwrite::writableDataDirectory(_dataDirectory,&storageError);
     if(!documents)BWDiagnosticEvent(@"menu.persistence-unavailable",storageError.description);
     _menu=std::make_unique<velocity_ui::Menu>(documents?std::filesystem::path(documents.path.UTF8String)/"BezWrite.profiles":std::filesystem::path{});
-    _menu->setAppearance((_externalHUD?bezwrite::loadAppearance(documents):bezwrite::loadAppearance()),self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight);
     NSData* bundled=[NSData dataWithBytes:bezwrite::bundledProfile length:sizeof(bezwrite::bundledProfile)-1];
     std::string reason;auto profile=bezwrite::loadProfile(bundled,reason);
     if(profile){_profile=std::make_shared<const bezwrite::Profile>(std::move(*profile));_menu->profileName=_profile->name;_menu->connectionStatus=reason;}
@@ -378,10 +374,7 @@ struct BWImGuiScope {
     _overlay.reset();if(_imguiContext){BWImGuiScope context(_imguiContext);ImGui::GetIO().AddMouseButtonEvent(0,false);}
 }
 - (BOOL)prefersStatusBarHidden{return YES;}
-- (void)traitCollectionDidChange:(UITraitCollection*)previous {
-    [super traitCollectionDidChange:previous];
-    if(_menu&&[self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previous])_menu->setAppearance((_externalHUD?bezwrite::loadAppearance(_dataDirectory):bezwrite::loadAppearance()),self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight);
-}
+
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation{return UIInterfaceOrientationLandscapeRight;}
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations{return _externalHUD?UIInterfaceOrientationMaskPortrait:UIInterfaceOrientationMaskLandscape;}
 - (void)dealloc {

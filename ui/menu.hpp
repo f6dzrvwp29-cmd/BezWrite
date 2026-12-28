@@ -1,7 +1,6 @@
 #pragma once
 #include "Overlay.hpp"
 #include "imgui.h"
-#include "Appearance.hpp"
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -13,7 +12,6 @@ public:
     void draw();
     bool selectProfile(const std::string& name);
     bool flushSettings();
-    void setAppearance(bezwrite::Appearance value,bool systemLight=false);
     bezwrite::VisualSettings settings() const;
     bool open=true;
     ImTextureID blurTexture=0;

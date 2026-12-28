@@ -1,3 +1,18 @@
+# Active task: restore GUI and MD3 Expressive loader, build 11
+
+User supplied annotated IMG_3103.jpeg: move top tabs to floating bottom pill
+above Telegram; keep two destinations. Restore original cheat GUI; CS icons
+only for ESP weapons. Existing icon and Telegram URL preserved. Only TIPA.
+
+New diagnostics from owner verify build 10 Metal is READY on Apple A15 GPU.
+App-owned storage and file export work. HUD preparation fails with code=1
+Operation not permitted. Do not bypass this privilege restriction or claim it
+fixed. HUDHost, signing entitlements and privilege handling remain unchanged.
+
+Base ee102cc427ff63a25fa3f1bfcdaeef17b8de9abe on the existing feature branch.
+Changes: docs/LOADER_MD3_BUILD_11.md. Original GUI source ce8815da7694e2d891920e7d7f2801e6d4ac38a8.
+Next: portable checks, iPhone build/native checks, return build 11 TIPA.
+
 # Active task: video fixes, 0.4.2 (10)
 
 User requests: inspect attached video, remove loader weapon decorations (keep ESP
