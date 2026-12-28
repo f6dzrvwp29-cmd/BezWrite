@@ -76,9 +76,10 @@ UILabel* MDText(NSString* text,CGFloat size,UIFontWeight weight,unsigned rgb){
     MDThemeLabel* label=(MDThemeLabel*)MDLabel(text,size,weight,MDColor(rgb));label.sourceRGB=rgb;return label;
 }
 void MDSetLabelColor(UILabel* label,unsigned rgb){if([label isKindOfClass:MDThemeLabel.class])((MDThemeLabel*)label).sourceRGB=rgb;label.textColor=MDColor(rgb);}
+void MDSetButtonTitle(UIButton* button,NSString* title){if(button.configuration){UIButtonConfiguration* config=[button.configuration copy];config.title=title;button.configuration=config;}else [button setTitle:title forState:UIControlStateNormal];}
 UIStackView* MDColumn(NSArray<UIView*>* views,CGFloat spacing){UIStackView* stack=[[UIStackView alloc]initWithArrangedSubviews:views];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=spacing;stack.translatesAutoresizingMaskIntoConstraints=NO;return stack;}
 UIView* MDCard(NSArray<UIView*>* views){MDPanel* card=[MDPanel new];card.translatesAutoresizingMaskIntoConstraints=NO;card.layer.cornerRadius=22;UIStackView* stack=MDColumn(views,14);[card addSubview:stack];[NSLayoutConstraint activateConstraints:@[[stack.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:20],[stack.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-20],[stack.topAnchor constraintEqualToAnchor:card.topAnchor constant:20],[stack.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-20]]];return card;}
-UILabel* MDWeapon(NSString* glyph,CGFloat size){UILabel* label=MDText(glyph,size,UIFontWeightRegular,0xD0BCFF);UIFont* font=MDEquipmentFont(size);label.font=font?:MDFont(size,UIFontWeightBold);if(!font)label.text=@"BW";label.textAlignment=NSTextAlignmentCenter;return label;}
+UILabel* MDWeapon(NSString* glyph,CGFloat size){UILabel* label=MDText(glyph,size,UIFontWeightRegular,0xD0BCFF);UIFont* font=MDEquipmentFont(size);label.font=font?:MDFont(size,UIFontWeightBold);if(!font)label.text=@"BW";label.textAlignment=NSTextAlignmentCenter;label.numberOfLines=1;label.adjustsFontSizeToFitWidth=YES;label.minimumScaleFactor=.35;return label;}
 void MDApplyTheme(UIView* view){
     if([view isKindOfClass:MDThemeLabel.class])((UILabel*)view).textColor=MDColor(((MDThemeLabel*)view).sourceRGB);
     if([view isKindOfClass:MDPanel.class]){view.backgroundColor=MDColor(0x211F26);view.layer.borderWidth=.5;view.layer.borderColor=MDRawColor(bezwrite::appearancePalette(loaderAppearance,loaderSystemLight).border,.6).CGColor;}
@@ -238,7 +239,7 @@ void MDApplyTheme(UIView* view){
     UIStackView* actions=MDColumn(@[_menuButton,_stopButton,_logsButton],5);
     [self mountStack:MDColumn(@[hero,statusCard,_start,MDCard(@[actions])],16) inScroll:_launchScroll];
 
-    _themePalette=[[UISegmentedControl alloc]initWithItems:@[@"Лёд",@"Лиловый",@"Мята",@"Янтарь",@"Графит"]];_themePalette.selectedSegmentIndex=_appearance.palette;
+    _themePalette=[[UISegmentedControl alloc]initWithItems:@[@"Лёд",@"Лиловый",@"Мята",@"Янтарь",@"Графит"]];_themePalette.selectedSegmentIndex=_appearance.palette;_themePalette.apportionsSegmentWidthsByContent=YES;
     _themeMode=[[UISegmentedControl alloc]initWithItems:@[@"Тёмная",@"Светлая",@"Системная"]];_themeMode.selectedSegmentIndex=_appearance.mode;
     for(UISegmentedControl* control in @[_themePalette,_themeMode]){[control.heightAnchor constraintEqualToConstant:40].active=YES;[control addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];}
     _themeContrast=[UISwitch new];_themeContrast.on=_appearance.highContrast;[_themeContrast addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];
@@ -293,14 +294,14 @@ void MDApplyTheme(UIView* view){
 - (void)setBusy:(BOOL)busy {[_start setBusy:busy];_telegram.enabled=!busy;_menuButton.enabled=!busy;_stopButton.enabled=!busy;_logsButton.enabled=!busy;_tabs.enabled=!busy&&!_exportPending;}
 - (void)shareDiagnosticLog {
     if(!_visible||self.presentedViewController||_launchPending||!_logsButton.enabled)return;
-    _exportPending=YES;_tabs.enabled=NO;_logsButton.enabled=NO;[_logsButton setTitle:@"Сохраняем лог…" forState:UIControlStateNormal];
+    _exportPending=YES;_tabs.enabled=NO;_logsButton.enabled=NO;MDSetButtonTitle(_logsButton,@"Сохраняем лог…");
     BWDiagnosticEvent(@"export.request",@"User requested a diagnostic snapshot");
     __weak BWLoaderViewController* weakSelf=self;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
         NSError* error=nil;NSURL* url=BWDiagnosticsSnapshot(&error);
         dispatch_async(dispatch_get_main_queue(),^{
             BWLoaderViewController* owner=weakSelf;if(!owner)return;owner->_exportPending=NO;owner->_tabs.enabled=YES;owner->_logsButton.enabled=YES;
-            [owner->_logsButton setTitle:@"Поделиться логом" forState:UIControlStateNormal];
+            MDSetButtonTitle(owner->_logsButton,@"Поделиться логом");
             if(!owner->_visible||owner.presentedViewController||UIApplication.sharedApplication.applicationState!=UIApplicationStateActive)return;
             if(!url) {
                 UIAlertController* alert=[UIAlertController alertControllerWithTitle:@"Не удалось сохранить лог" message:error.localizedDescription?:@"Каталог экспорта недоступен" preferredStyle:UIAlertControllerStyleAlert];
@@ -324,7 +325,7 @@ void MDApplyTheme(UIView* view){
     UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,reason);
 }
 - (void)stopHUD {
-    BWStopHUD();_hudFlow.reset();_stageTitle.text=@"Остановка HUD";_stageDetail.text=@"Запрос остановки отправлен.";
+    BWStopHUD();_hudFlow.reset();_stageTitle.text=@"Остановка HUD";_stageDetail.text=@"Запрос остановки отправлен.";MDSetLabelColor(_stageDetail,0xCAC4D0);_stageIcon.image=[UIImage systemImageNamed:@"stop.circle"];_stageIcon.tintColor=MDColor(0xD0BCFF);
 }
 - (void)start {
     if(!_visible||self.presentedViewController||_launchPending||_exportPending||_flow.busy()||!_hudFlow.begin())return;
@@ -332,7 +333,7 @@ void MDApplyTheme(UIView* view){
     NSURL* game=[NSURL URLWithString:@"standoff2://"];
     if(![UIApplication.sharedApplication canOpenURL:game]){
         _hudFlow.fail("Игра недоступна");_stageTitle.text=@"Игра недоступна";
-        _stageDetail.text=@"iOS не нашла установленный Standoff 2.";MDSetLabelColor(_stageDetail,0xF2B8B5);return;
+        _stageDetail.text=@"iOS не нашла установленный Standoff 2.";MDSetLabelColor(_stageDetail,0xF2B8B5);_stageIcon.image=[UIImage systemImageNamed:@"exclamationmark.circle"];_stageIcon.tintColor=MDColor(0xF2B8B5);return;
     }
     _launchPending=YES;[self setBusy:YES];_stageTitle.text=@"Запускаем HUD";
     _stageDetail.text=@"Ожидаем готовности окна и чтения.";MDSetLabelColor(_stageDetail,0xCAC4D0);
@@ -343,7 +344,7 @@ void MDApplyTheme(UIView* view){
         if(!owner||owner->_startEpoch!=epoch)return;
         if(!ready||!owner->_visible){
             BWStopHUD();owner->_hudFlow.fail(message.UTF8String?:"HUD startup failed");owner->_launchPending=NO;[owner setBusy:NO];
-            owner->_stageTitle.text=@"HUD не запущен";owner->_stageDetail.text=message;MDSetLabelColor(owner->_stageDetail,0xF2B8B5);return;
+            owner->_stageTitle.text=@"HUD не запущен";owner->_stageDetail.text=message;MDSetLabelColor(owner->_stageDetail,0xF2B8B5);owner->_stageIcon.image=[UIImage systemImageNamed:@"exclamationmark.circle"];owner->_stageIcon.tintColor=MDColor(0xF2B8B5);return;
         }
         if(!owner->_hudFlow.hostReady()||!owner->_hudFlow.mayOpenGame())return;
         owner->_stageTitle.text=@"HUD подготовлен";owner->_stageDetail.text=@"Открываем Standoff 2. Подключение проверяется в HUD.";

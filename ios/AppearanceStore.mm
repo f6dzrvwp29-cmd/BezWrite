@@ -1,5 +1,6 @@
 #include "AppearanceStore.hpp"
 #include "AppStorage.hpp"
+#include <cerrno>
 #import "Diagnostics.h"
 namespace bezwrite {
 namespace {

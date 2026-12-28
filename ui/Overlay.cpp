@@ -57,7 +57,7 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
             const float radius=std::min(w,h)*.40f;
             Vec2 tip{w*.5f+dir->x*radius,h*.5f+dir->y*radius};
             Vec2 back{tip.x-dir->x*14,tip.y-dir->y*14};
-            dl->AddCircleFilled(im(tip),12,IM_COL32(6,10,18,170));
+            dl->AddCircleFilled({tip.x-dir->x*5,tip.y-dir->y*5},13,IM_COL32(6,10,18,170));
             dl->AddTriangleFilled(im(tip),{back.x-dir->y*6,back.y+dir->x*6},{back.x+dir->y*6,back.y-dir->x*6},color);
         }
         if(opt.skeleton)for(auto edge:edges) {
@@ -70,7 +70,7 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
         float cx=(feet->x+head->x)*.5f,halfWidth=height*std::clamp(opt.widthRatio,.20f,.9f)*.5f;
         float left=cx-halfWidth,right=cx+halfWidth,top=std::min(feet->y,head->y),bottom=std::max(feet->y,head->y);
         if(opt.box) {
-            if(opt.filled)dl->AddRectFilledMultiColor({left,top},{right,bottom},tint(baseColor,.03f),tint(baseColor,.03f),tint(baseColor,.16f),tint(baseColor,.16f));
+            if(opt.filled){if(opt.boxStyle==2)dl->AddRectFilled({left,top},{right,bottom},tint(baseColor,.10f),7);else dl->AddRectFilledMultiColor({left,top},{right,bottom},tint(baseColor,.03f),tint(baseColor,.03f),tint(baseColor,.16f),tint(baseColor,.16f));}
             if(opt.glow)dl->AddRect({left,top},{right,bottom},tint(baseColor,.18f),3,0,thick+6);
             if(opt.boxStyle==1) {
                 float len=std::min(halfWidth*.65f,height*.2f);

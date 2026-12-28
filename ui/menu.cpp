@@ -273,7 +273,7 @@ void Menu::Impl::navigation(ImVec2 origin) {
     const ImVec2 logo=xy(origin,gap,gap), rail=xy(origin,gap,bodyY);
     box(logo,side,bar,cardBg,10);
     box(xy(logo,4,4),side-8,bar-8,colors.accent);
-    icons.icon(0,xy(logo,21,17.5f));
+    icons.icon(0,xy(logo,21,17.5f),colors.dark);
     box(rail,side,bodyH,cardBg,10);
     for(int i=0;i<int(std::size(pages));i++) {
         PushID(i);
@@ -288,7 +288,7 @@ void Menu::Impl::navigation(ImVec2 origin) {
         PopID();
     }
     ImVec2 avatar=xy(rail,21,bodyH-21.5f);
-    icons.icon(9,avatar);
+    icons.icon(9,avatar,dim);
     if(!searching&&!appearance) for(int i=0;i<5;i++) {
         PushID(i);
         ImVec2 p=xy(avatar,0,-66.5f+9*i);

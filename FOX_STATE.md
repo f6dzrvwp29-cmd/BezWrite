@@ -19,4 +19,7 @@ Implemented: appearance parser/palettes, app-owned persistence, Launch/Appearanc
 CS equipment glyph subset, menu theme integration, label/bar polish and version 0.4.2 (8).
 Portable make verify passes, including all 15 palette/mode combinations and real glyph coverage.
 Native appearance/export tests are present but require macOS. Runner changed to documented macos-latest.
-Next: commit, start CI, inspect native/iOS failures, verify artifacts or record the external blocker.
+Initial 0.4.2 commit: 474fa3fd33fe4a6d6e39d4d5382bac67743fa806; run 16 queued, Linux checks passed.
+Software rendering of actual ImGui draw data exposed low-contrast unchecked boxes in light mode.
+Fixed checkbox borders/check marks, icon contrast, native glyph fitting and configured export-button titles.
+Next: supersede run 16 with the corrected build, inspect native/iOS failures and verify artifacts.

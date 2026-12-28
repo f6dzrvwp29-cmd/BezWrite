@@ -13,4 +13,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh api --method POST repos/${GH_REPO}/actions/runs/52343720678/cancel
+        run: |
+          superseded_run_status=$(gh api "repos/${GH_REPO}/actions/runs/52363108918" --jq .status)
+          if [ "$superseded_run_status" != completed ]; then
+            gh api --method POST "repos/${GH_REPO}/actions/runs/52363108918/cancel" || test "$(gh api "repos/${GH_REPO}/actions/runs/52363108918" --jq .status)" = completed
+          fi
+
