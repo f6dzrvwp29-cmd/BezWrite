@@ -1,5 +1,11 @@
 # Current task: 0.4.2
 
+Latest request: use the supplied neon B icon for the application/loader and
+change the loader Telegram link to https://t.me/BezWrite. Implemented as 0.4.2 (9).
+The original RGB PNG is unchanged; AppIcon and LoaderIcon share Git blob
+fb62c3fcf1e629eb422865df86f92d0de0c9c2ff. CMake compiles ios/Assets.xcassets.
+Portable make verify passes. Next: iOS build and verification of generated icon metadata.
+
 Request: better visuals, CS icons, a second loader tab for theme settings, fix errors, version 0.4.2 and build.
 
 Repository: f6dzrvwp29-cmd/BezWrite, branch codex/background-hud-ios-build.

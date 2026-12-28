@@ -209,7 +209,7 @@ void MDApplyTheme(UIView* view){
 - (void)viewDidLoad {
     [super viewDidLoad];_appearance=bezwrite::loadAppearance();loaderAppearance=_appearance;
     _backdrop=[MDLaunchBackdrop new];_backdrop.frame=self.view.bounds;_backdrop.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:_backdrop];
-    UILabel* mark=MDWeapon(@"W",36);[mark.widthAnchor constraintEqualToConstant:72].active=YES;mark.adjustsFontSizeToFitWidth=YES;mark.minimumScaleFactor=.3;
+    UIImageView* mark=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"LoaderIcon"]];mark.translatesAutoresizingMaskIntoConstraints=NO;mark.contentMode=UIViewContentModeScaleAspectFit;mark.layer.cornerRadius=14;mark.layer.cornerCurve=kCACornerCurveContinuous;mark.clipsToBounds=YES;[mark.widthAnchor constraintEqualToConstant:56].active=YES;[mark.heightAnchor constraintEqualToConstant:56].active=YES;
     UILabel* brand=MDText(@"BezWrite",26,UIFontWeightBold,0xE6E0E9);
     NSString* version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"";
     NSString* revision=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]?:@"";
@@ -220,7 +220,7 @@ void MDApplyTheme(UIView* view){
     for(UIScrollView* scroll in @[_launchScroll,_themeScroll]){scroll.translatesAutoresizingMaskIntoConstraints=NO;scroll.showsVerticalScrollIndicator=NO;scroll.alwaysBounceVertical=YES;[self.view addSubview:scroll];}
     _themeScroll.hidden=YES;
     _telegram=[UIButton buttonWithType:UIButtonTypeSystem];_telegram.translatesAutoresizingMaskIntoConstraints=NO;
-    UIButtonConfiguration* support=[UIButtonConfiguration plainButtonConfiguration];support.title=@"Telegram";support.image=[UIImage systemImageNamed:@"paperplane"];
+    UIButtonConfiguration* support=[UIButtonConfiguration plainButtonConfiguration];support.title=@"@BezWrite";support.image=[UIImage systemImageNamed:@"paperplane"];
     support.imagePadding=7;support.contentInsets=NSDirectionalEdgeInsetsMake(8,16,8,16);_telegram.configuration=support;[_telegram addTarget:self action:@selector(openTelegram) forControlEvents:UIControlEventTouchUpInside];[self.view addSubview:_telegram];
     [NSLayoutConstraint activateConstraints:@[[header.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:22],[header.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-22],[header.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16],[header.heightAnchor constraintGreaterThanOrEqualToConstant:56],[_tabs.leadingAnchor constraintEqualToAnchor:header.leadingAnchor],[_tabs.trailingAnchor constraintEqualToAnchor:header.trailingAnchor],[_tabs.topAnchor constraintEqualToAnchor:header.bottomAnchor constant:18],[_tabs.heightAnchor constraintEqualToConstant:42],[_telegram.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],[_telegram.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-6]]];
     for(UIScrollView* scroll in @[_launchScroll,_themeScroll])[NSLayoutConstraint activateConstraints:@[[scroll.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor],[scroll.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor],[scroll.topAnchor constraintEqualToAnchor:_tabs.bottomAnchor constant:12],[scroll.bottomAnchor constraintEqualToAnchor:_telegram.topAnchor constant:-4]]];
@@ -290,7 +290,7 @@ void MDApplyTheme(UIView* view){
     [super traitCollectionDidChange:previous];if([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previous]&&_backdrop)[self applyAppearance];
 }
 
-- (void)openTelegram {[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://t.me/gotovoid"] options:@{} completionHandler:nil];}
+- (void)openTelegram {[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://t.me/BezWrite"] options:@{} completionHandler:nil];}
 - (void)setBusy:(BOOL)busy {[_start setBusy:busy];_telegram.enabled=!busy;_menuButton.enabled=!busy;_stopButton.enabled=!busy;_logsButton.enabled=!busy;_tabs.enabled=!busy&&!_exportPending;}
 - (void)shareDiagnosticLog {
     if(!_visible||self.presentedViewController||_launchPending||!_logsButton.enabled)return;

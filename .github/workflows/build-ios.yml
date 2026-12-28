@@ -3,7 +3,7 @@ name: Build BezWrite IPA and TIPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, codex/background-hud-ios-build]
 
 permissions:
   contents: read
@@ -48,6 +48,7 @@ jobs:
           test -f dist/BezWrite-0.4.2.tipa
           cmp dist/BezWrite-0.4.2.ipa dist/BezWrite-0.4.2.tipa
           codesign --verify --strict build-iphoneos/Release-iphoneos/BezWrite.app
+          python3 -c 'import pathlib,plistlib; app=pathlib.Path("build-iphoneos/Release-iphoneos/BezWrite.app"); info=plistlib.loads((app/"Info.plist").read_bytes()); assert info["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"]=="AppIcon"; assert (app/"Assets.car").is_file()'
           git rev-parse HEAD > dist/COMMIT.txt
           cd dist
           shasum -a 256 *.ipa *.tipa COMMIT.txt > SHA256SUMS
