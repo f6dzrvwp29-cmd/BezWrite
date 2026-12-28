@@ -2,6 +2,7 @@
 // Uses permissions granted by the installed jailbreak; no exploit or task-port fallback.
 #import "HUDHost.h"
 #import "BezWriteViewController.h"
+#import "Diagnostics.h"
 #include "AppStorage.hpp"
 #import <TargetConditionals.h>
 #import <objc/runtime.h>
@@ -26,7 +27,7 @@
 
 static constexpr const char* stopNotification="dev.gotovoid.BezWrite.hud.stop";
 static std::atomic<std::uint64_t> launchGeneration=0;
-void BWStopHUD(){++launchGeneration;notify_post(stopNotification);}
+void BWStopHUD(){++launchGeneration;BWDiagnosticEvent(@"hud.stop-request",@"");notify_post(stopNotification);}
 
 #if TARGET_OS_SIMULATOR
 void BWStartHUD(void (^completion)(BOOL,NSString*)){completion(NO,@"Системный HUD требует iPhone и активную jailbreak-среду");}
@@ -89,28 +90,33 @@ static std::atomic<bool> targetVisible=false;
 static Class eventClass;
 static void reportReady(NSString* error) {
     if(readyDescriptor<0)return;
+    BWDiagnosticEvent(error?@"hud.failed":@"hud.ready",error?:@"Ready acknowledgement");
     hostRegistered=error==nil;hostFailed=error!=nil;
     NSString* line=error?[@"ERROR:" stringByAppendingString:[error stringByReplacingOccurrencesOfString:@"\n" withString:@" "]]:@"READY";
     NSData* bytes=[[line stringByAppendingString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding];
     const auto* p=static_cast<const char*>(bytes.bytes);size_t left=MIN(bytes.length,2048u);
     while(left){ssize_t n=write(readyDescriptor,p,left);if(n<0&&errno==EINTR)continue;if(n<=0)break;p+=n;left-=n;}
     close(readyDescriptor);readyDescriptor=-1;
+    // Send the readiness error before collecting logs, so collection cannot delay it.
+    if(error)BWDiagnosticsCaptureSystemLog();
 }
 
 void BWStartHUD(void (^completion)(BOOL,NSString*)) {
+    BWDiagnosticEvent(@"hud.start-request",@"");
     NSURL* documents=[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
     NSString* executable=NSBundle.mainBundle.executablePath;
     if(!documents||!executable){completion(NO,@"Не удалось определить пути приложения");return;}
     std::error_code directoryError;
     if(!bezwrite::prepareDataDirectory(documents.path.fileSystemRepresentation,directoryError)) {
         NSString* message=[NSString stringWithFormat:@"Не удалось подготовить каталог HUD: %s (%d)",directoryError.message().c_str(),directoryError.value()];
-        NSLog(@"BezWrite HUD directory %@: %@",documents.path,message);completion(NO,message);return;
+        BWDiagnosticEvent(@"hud.directory-failed",[@[documents.path?:@"unknown",message] componentsJoinedByString:@": "]);completion(NO,message);return;
     }
+    BWDiagnosticEvent(@"hud.directory",documents.path);
     BWStopHUD();const auto generation=launchGeneration.load();
     NSString* launchStop=[@"dev.gotovoid.BezWrite.hud.launch." stringByAppendingString:NSUUID.UUID.UUIDString];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         int descriptors[2];
-        if(pipe(descriptors)!=0){dispatch_async(dispatch_get_main_queue(),^{completion(NO,@"Не удалось создать канал готовности HUD");});return;}
+        if(pipe(descriptors)!=0){BWDiagnosticEvent(@"hud.pipe-failed",[NSString stringWithFormat:@"errno=%d",errno]);dispatch_async(dispatch_get_main_queue(),^{completion(NO,@"Не удалось создать канал готовности HUD");});return;}
         fcntl(descriptors[0],F_SETFD,FD_CLOEXEC);fcntl(descriptors[1],F_SETFD,FD_CLOEXEC);
         posix_spawnattr_t attributes;posix_spawn_file_actions_t actions;
         int error=posix_spawnattr_init(&attributes);
@@ -130,13 +136,18 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         if(!error)error=posix_spawn_file_actions_addclose(&actions,descriptors[0]);
         if(!error)error=posix_spawn_file_actions_adddup2(&actions,descriptors[1],198);
         if(!error&&descriptors[1]!=198)error=posix_spawn_file_actions_addclose(&actions,descriptors[1]);
+        int diagnosticFD=BWDiagnosticsCreateHUDLog();
+        if(diagnosticFD>=0&&!error)error=posix_spawn_file_actions_adddup2(&actions,diagnosticFD,199);
+        if(diagnosticFD<0)BWDiagnosticEvent(@"hud.log-unavailable",@"Child log could not be opened; readiness errors will still be recorded");
         const char* arguments[]={executable.fileSystemRepresentation,"--bezwrite-hud",documents.path.fileSystemRepresentation,"198",launchStop.UTF8String,nullptr};
         pid_t child=0;
         if(!error)error=posix_spawn(&child,arguments[0],&actions,&attributes,const_cast<char**>(arguments),environ);
+        if(diagnosticFD>=0)close(diagnosticFD);
         posix_spawn_file_actions_destroy(&actions);posix_spawnattr_destroy(&attributes);close(descriptors[1]);
-        if(error){close(descriptors[0]);NSString* message=[NSString stringWithFormat:@"Jailbreak-среда отклонила запуск HUD: %s",strerror(error)];dispatch_async(dispatch_get_main_queue(),^{completion(NO,message);});return;}
+        if(error){close(descriptors[0]);NSString* message=[NSString stringWithFormat:@"Jailbreak-среда отклонила запуск HUD: %s",strerror(error)];BWDiagnosticEvent(@"hud.spawn-failed",[NSString stringWithFormat:@"code=%d %@",error,message]);dispatch_async(dispatch_get_main_queue(),^{completion(NO,message);});return;}
+        BWDiagnosticEvent(@"hud.spawned",[NSString stringWithFormat:@"pid=%d",child]);
         dispatch_source_t reaper=dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC,child,DISPATCH_PROC_EXIT,dispatch_get_global_queue(QOS_CLASS_UTILITY,0));
-        if(reaper){dispatch_source_set_event_handler(reaper,^{int status=0;while(waitpid(child,&status,0)<0&&errno==EINTR){}dispatch_source_cancel(reaper);});dispatch_resume(reaper);}
+        if(reaper){dispatch_source_set_event_handler(reaper,^{int status=0;pid_t result;do{result=waitpid(child,&status,0);}while(result<0&&errno==EINTR);BWDiagnosticEvent(@"hud.exited",[NSString stringWithFormat:@"pid=%d waitpid=%d status=%d",child,result,status]);dispatch_source_cancel(reaper);});dispatch_resume(reaper);}
         std::string answer;
         auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
         while(answer.size()<2048&&answer.find('\n')==std::string::npos) {
@@ -150,6 +161,7 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         NSString* message=ready?@"HUD готов; ожидаем игру":@"HUD не подтвердил готовность. Проверьте активность Relaxin и права установленного приложения.";
         if(answer.starts_with("ERROR:"))message=[[NSString stringWithUTF8String:answer.substr(6).c_str()] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]?:message;
         if(!ready)notify_post(launchStop.UTF8String);
+        BWDiagnosticEvent(@"hud.acknowledgement",message);
         dispatch_async(dispatch_get_main_queue(),^{completion(ready,message);});
     });
 }
@@ -269,6 +281,8 @@ static void touchCallback(void*,void*,IOHIDServiceRef,IOHIDEventRef event) {
 }
 
 int BWRunHUD(int argc,char** argv) {
+    BWDiagnosticsInitialize(@"hud",nil,199);close(199);
+    BWDiagnosticEvent(@"hud.entry",[NSString stringWithFormat:@"argc=%d",argc]);
     if(argc!=5)return 2;
     std::string launchStop=argv[4];
     if(!launchStop.starts_with("dev.gotovoid.BezWrite.hud.launch.")||launchStop.size()>128)return 2;
@@ -276,6 +290,7 @@ int BWRunHUD(int argc,char** argv) {
     readyDescriptor=int(fd);signal(SIGPIPE,SIG_IGN);
     if(geteuid()!=0){reportReady(@"Среда не выдала HUD права UID 0");return 1;}
     dataDirectory=[NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[2]] isDirectory:YES];
+    BWDiagnosticEvent(@"hud.lock-open",dataDirectory.path);
     int lockFile=open([[dataDirectory.path stringByAppendingPathComponent:@".BezWrite.hud.lock"] fileSystemRepresentation],O_CREAT|O_RDWR,0600);
     if(lockFile<0){const int error=errno;NSString* message=[NSString stringWithFormat:@"Не удалось открыть lock-файл HUD: %s (errno %d)",strerror(error),error];NSLog(@"BezWrite HUD directory %@, uid %u: %@",dataDirectory.path,unsigned(geteuid()),message);reportReady(message);return 1;}
     bool locked=false;

@@ -3,7 +3,7 @@ name: Build BezWrite IPA and TIPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, codex/background-hud-ios-build]
 
 permissions:
   contents: read

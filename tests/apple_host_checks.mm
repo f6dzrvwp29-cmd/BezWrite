@@ -1,6 +1,9 @@
 #import <Foundation/Foundation.h>
 #include "MachReader.hpp"
 #include "ProfileLoader.hpp"
+#import "Diagnostics.h"
+#include <fcntl.h>
+#include <unistd.h>
 #include <array>
 #include <filesystem>
 #include <iostream>
@@ -15,6 +18,24 @@ int main(int argc,char** argv) {
     @autoreleasepool {
         try {
             using namespace bezwrite;
+            NSURL* diagnosticRoot=[[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES] URLByAppendingPathComponent:NSUUID.UUID.UUIDString isDirectory:YES];
+            BWDiagnosticsInitialize(@"app",diagnosticRoot,-1);
+            BWDiagnosticEvent(@"test.marker",@"diagnostic event survives export");
+            NSError* exportError=nil;NSURL* exported=BWDiagnosticsSnapshot(&exportError);
+            require(exported&&!exportError,"diagnostics produce a shareable file");
+            NSString* report=[NSString stringWithContentsOfURL:exported encoding:NSUTF8StringEncoding error:&exportError];
+            require(report&&[report containsString:@"diagnostic event survives export"],"diagnostic export includes app events");
+            // The HUD receives an already open app-owned file, independently of directory access.
+            int childLog=BWDiagnosticsCreateHUDLog();require(childLog>=200,"child log source avoids reserved descriptors");
+            const char marker[]="child diagnostic survives export\n";
+            require(write(childLog,marker,sizeof(marker)-1)==sizeof(marker)-1,"inherited descriptor writes child diagnostics");close(childLog);
+            exported=BWDiagnosticsSnapshot(&exportError);
+            report=[NSString stringWithContentsOfURL:exported encoding:NSUTF8StringEncoding error:&exportError];
+            require(report&&[report containsString:@"child diagnostic survives export"],"export includes independently written HUD log");
+            for(int i=0;i<12;++i){int log=BWDiagnosticsCreateHUDLog();require(log>=0,"rotated child log opens");close(log);}
+            NSArray* retained=[NSFileManager.defaultManager contentsOfDirectoryAtURL:[diagnosticRoot URLByAppendingPathComponent:@"BezWriteDiagnostics"] includingPropertiesForKeys:nil options:0 error:nil];
+            require(retained.count<=8,"diagnostics retain at most eight session files");
+            [NSFileManager.defaultManager removeItemAtURL:diagnosticRoot error:nil];
             std::string reason;
             NSData* valid=json(@"{\"schema\":1,\"coordinates\":\"column-major-y-up-world-float32\",\"moduleUuid\":\"967C6E95-A58E-3802-ADB3-2CE1D85999C1\",\"moduleName\":\"UnityFramework\"}");
             auto profile=loadProfile(valid,reason);
@@ -41,3 +62,4 @@ int main(int argc,char** argv) {
         }catch(const std::exception& error){std::cerr<<"FAIL: "<<error.what()<<'\n';return 1;}
     }
 }
+

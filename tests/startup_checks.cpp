@@ -1,8 +1,11 @@
 #include "StartupFlow.hpp"
 #include "HUDLaunchFlow.hpp"
 #include "AppStorage.hpp"
+#include "DiagnosticLog.hpp"
 #include <chrono>
 #include <fstream>
+#include <fcntl.h>
+#include <unistd.h>
 #include <stdexcept>
 namespace {void require(bool ok,const char* text){if(!ok)throw std::runtime_error(text);}}
 void startupChecks(){
@@ -25,6 +28,15 @@ void startupChecks(){
     require(!prepareDataDirectory(blocked/"Documents",storageError)&&bool(storageError),"non-directory parent is reported");
     require(!prepareDataDirectory({},storageError)&&storageError==std::errc::invalid_argument,"missing data path is rejected");
     require(!prepareDataDirectory("relative/Documents",storageError)&&storageError==std::errc::invalid_argument,"relative data path cannot write into working directory");
+    const auto logPath=documents/"diagnostics.log";
+    int logFD=open(logPath.c_str(),O_CREAT|O_RDWR|O_APPEND,0600);
+    require(logFD>=0,"diagnostic log opens in app-owned directory");
+    require(appendDiagnosticLog(logFD,"first\n",storageError,16),"diagnostics persist first event");
+    require(appendDiagnosticLog(logFD,"second\n",storageError,16),"diagnostics append without replacing earlier events");
+    require(!appendDiagnosticLog(logFD,"oversized record\n",storageError,16)&&storageError==std::errc::file_too_large,"diagnostic size limit drops a complete record instead of splitting UTF8");
+    close(logFD);
+    {std::ifstream log(logPath);std::string value((std::istreambuf_iterator<char>(log)),{});require(value=="first\nsecond\n","log preserves events after reaching size limit");}
+    require(!appendDiagnosticLog(-1,"error\n",storageError)&&storageError==std::errc::bad_file_descriptor,"unavailable diagnostic descriptor reports failure");
     HUDLaunchFlow hud;
     require(!hud.mayOpenGame(),"URL launch requires HUD readiness");
     require(hud.begin()&&!hud.begin(),"HUD launch rejects repeated Start");

@@ -1,4 +1,5 @@
 #import "LoaderViewController.h"
+#import "Diagnostics.h"
 #import "BezWriteViewController.h"
 #import "HUDHost.h"
 #include "HUDLaunchFlow.hpp"
@@ -115,8 +116,10 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     UIButton* _telegram;
     UIButton* _menuButton;
     UIButton* _stopButton;
+    UIButton* _logsButton;
     bezwrite::HUDLaunchFlow _hudFlow;
     BOOL _launchPending;
+    BOOL _exportPending;
     bezwrite::StartupFlow _flow;
     NSUInteger _startEpoch;
     BOOL _visible;
@@ -157,7 +160,10 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     [_menuButton addTarget:self action:@selector(openMenu) forControlEvents:UIControlEventTouchUpInside];
     _stopButton=[UIButton buttonWithType:UIButtonTypeSystem];[_stopButton setTitle:@"Остановить HUD" forState:UIControlStateNormal];
     _stopButton.tintColor=MDColor(0xD0BCFF);[_stopButton addTarget:self action:@selector(stopHUD) forControlEvents:UIControlEventTouchUpInside];
-    UIStackView* main=[[UIStackView alloc]initWithArrangedSubviews:@[markRow,headline,statusCard,_start,_menuButton,_stopButton]];main.axis=UILayoutConstraintAxisVertical;main.spacing=28;main.translatesAutoresizingMaskIntoConstraints=NO;
+    _logsButton=[UIButton buttonWithType:UIButtonTypeSystem];[_logsButton setTitle:@"Поделиться логом" forState:UIControlStateNormal];
+    _logsButton.tintColor=MDColor(0xD0BCFF);[_logsButton.heightAnchor constraintGreaterThanOrEqualToConstant:48].active=YES;
+    [_logsButton addTarget:self action:@selector(shareDiagnosticLog) forControlEvents:UIControlEventTouchUpInside];
+    UIStackView* main=[[UIStackView alloc]initWithArrangedSubviews:@[markRow,headline,statusCard,_start,_menuButton,_stopButton,_logsButton]];main.axis=UILayoutConstraintAxisVertical;main.spacing=28;main.translatesAutoresizingMaskIntoConstraints=NO;
     [main setCustomSpacing:38 afterView:headline];[content addSubview:main];
     _telegram=[UIButton buttonWithType:UIButtonTypeSystem];_telegram.translatesAutoresizingMaskIntoConstraints=NO;
     UIButtonConfiguration* support=[UIButtonConfiguration plainButtonConfiguration];support.title=@"Telegram";support.image=[UIImage systemImageNamed:@"paperplane"];
@@ -180,12 +186,35 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resignActive) name:UIApplicationWillResignActiveNotification object:nil];
 }
 - (void)openTelegram {[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://t.me/gotovoid"] options:@{} completionHandler:nil];}
-- (void)setBusy:(BOOL)busy {[_start setBusy:busy];_telegram.enabled=!busy;_menuButton.enabled=!busy;_stopButton.enabled=!busy;}
+- (void)setBusy:(BOOL)busy {[_start setBusy:busy];_telegram.enabled=!busy;_menuButton.enabled=!busy;_stopButton.enabled=!busy;_logsButton.enabled=!busy;}
+- (void)shareDiagnosticLog {
+    if(!_visible||self.presentedViewController||_launchPending||!_logsButton.enabled)return;
+    _exportPending=YES;_logsButton.enabled=NO;[_logsButton setTitle:@"Сохраняем лог…" forState:UIControlStateNormal];
+    BWDiagnosticEvent(@"export.request",@"User requested a diagnostic snapshot");
+    __weak BWLoaderViewController* weakSelf=self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
+        NSError* error=nil;NSURL* url=BWDiagnosticsSnapshot(&error);
+        dispatch_async(dispatch_get_main_queue(),^{
+            BWLoaderViewController* owner=weakSelf;if(!owner)return;owner->_exportPending=NO;owner->_logsButton.enabled=YES;
+            [owner->_logsButton setTitle:@"Поделиться логом" forState:UIControlStateNormal];
+            if(!owner->_visible||owner.presentedViewController||UIApplication.sharedApplication.applicationState!=UIApplicationStateActive)return;
+            if(!url) {
+                UIAlertController* alert=[UIAlertController alertControllerWithTitle:@"Не удалось сохранить лог" message:error.localizedDescription?:@"Каталог экспорта недоступен" preferredStyle:UIAlertControllerStyleAlert];
+                [alert addAction:[UIAlertAction actionWithTitle:@"Закрыть" style:UIAlertActionStyleCancel handler:nil]];
+                [owner presentViewController:alert animated:YES completion:nil];return;
+            }
+            UIActivityViewController* share=[[UIActivityViewController alloc]initWithActivityItems:@[url] applicationActivities:nil];
+            share.popoverPresentationController.sourceView=owner->_logsButton;share.popoverPresentationController.sourceRect=owner->_logsButton.bounds;
+            [owner presentViewController:share animated:YES completion:nil];
+        });
+    });
+}
 - (void)resetPresentation {
     [self setBusy:NO];_stageTitle.text=@"Запустить игру";_stageDetail.text=@"Start подготовит HUD и затем откроет Standoff 2.";
     _stageDetail.textColor=MDColor(0xCAC4D0);_stageIcon.image=[UIImage systemImageNamed:@"arrow.up.right"];_stageIcon.tintColor=MDColor(0xD0BCFF);
 }
 - (void)startupFailed:(NSString*)reason {
+    BWDiagnosticEvent(@"loader.failed",reason);
     _flow.fail(reason.UTF8String?:"Startup failed");[self setBusy:NO];_stageTitle.text=@"Не удалось запустить";_stageDetail.text=reason;
     _stageDetail.textColor=MDColor(0xF2B8B5);_stageIcon.image=[UIImage systemImageNamed:@"exclamationmark.circle"];_stageIcon.tintColor=MDColor(0xF2B8B5);
     UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,reason);
@@ -194,7 +223,8 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     BWStopHUD();_hudFlow.reset();_stageTitle.text=@"Остановка HUD";_stageDetail.text=@"Запрос остановки отправлен.";
 }
 - (void)start {
-    if(!_visible||self.presentedViewController||_launchPending||_flow.busy()||!_hudFlow.begin())return;
+    if(!_visible||self.presentedViewController||_launchPending||_exportPending||_flow.busy()||!_hudFlow.begin())return;
+    BWDiagnosticEvent(@"loader.start",@"Start pressed");
     NSURL* game=[NSURL URLWithString:@"standoff2://"];
     if(![UIApplication.sharedApplication canOpenURL:game]){
         _hudFlow.fail("Игра недоступна");_stageTitle.text=@"Игра недоступна";
@@ -204,6 +234,7 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     _stageDetail.text=@"Ожидаем готовности окна и чтения.";_stageDetail.textColor=MDColor(0xCAC4D0);
     const NSUInteger epoch=++_startEpoch;__weak BWLoaderViewController* weakSelf=self;
     BWStartHUD(^(BOOL ready,NSString* message){
+        BWDiagnosticEvent(ready?@"loader.hud-ready":@"loader.hud-failed",message);
         BWLoaderViewController* owner=weakSelf;
         if(!owner||owner->_startEpoch!=epoch)return;
         if(!ready||!owner->_visible){
@@ -213,6 +244,7 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
         if(!owner->_hudFlow.hostReady()||!owner->_hudFlow.mayOpenGame())return;
         owner->_stageTitle.text=@"HUD подготовлен";owner->_stageDetail.text=@"Открываем Standoff 2. Подключение проверяется в HUD.";
         [UIApplication.sharedApplication openURL:game options:@{} completionHandler:^(BOOL success){
+            BWDiagnosticEvent(@"loader.open-game",success?@"accepted":@"rejected");
             dispatch_async(dispatch_get_main_queue(),^{
                 BWLoaderViewController* current=weakSelf;if(!current||current->_startEpoch!=epoch)return;
                 if(!current->_hudFlow.gameOpened(success))return;
@@ -226,7 +258,8 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     });
 }
 - (void)openMenu {
-    if(!_visible||self.presentedViewController||_launchPending||!_flow.begin())return;
+    if(!_visible||self.presentedViewController||_launchPending||_exportPending||!_flow.begin())return;
+    BWDiagnosticEvent(@"loader.menu",@"Preparing menu resources");
     [self setBusy:YES];_stageTitle.text=@"Проверка ресурсов";_stageDetail.text=@"Подготовка к запуску.";_stageDetail.textColor=MDColor(0xCAC4D0);
     _stageIcon.image=[UIImage systemImageNamed:@"ellipsis"];_stageIcon.tintColor=MDColor(0xD0BCFF);
     const NSUInteger epoch=++_startEpoch;NSURL* resource=[NSBundle.mainBundle URLForResource:@"recovered-remaster" withExtension:@"json"];

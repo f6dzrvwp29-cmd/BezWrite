@@ -1,4 +1,5 @@
 #import "MetalRenderer.h"
+#import "Diagnostics.h"
 #include "imgui.h"
 #include <algorithm>
 #include <cstddef>
@@ -19,7 +20,8 @@
         "vertex Output bw_vertex(Input in [[stage_in]],constant float4& display [[buffer(1)]]) {\n"
         "Output o;float2 n=(in.p-display.xy)/display.zw;o.p=float4(n.x*2-1,1-n.y*2,0,1);o.uv=in.uv;o.color=in.color;return o;}\n"
         "fragment float4 bw_fragment(Output in [[stage_in]],texture2d<float> tex [[texture(0)]],sampler s [[sampler(0)]]) {return in.color*tex.sample(s,in.uv);}\n";
-    id<MTLLibrary> library=[device newLibraryWithSource:source options:nil error:error];if(!library)return nil;
+    id<MTLLibrary> library=[device newLibraryWithSource:source options:nil error:error];
+    BWDiagnosticEvent(@"metal.library",library?@"compiled":((error&&*error)?(*error).description:@"nil without NSError"));if(!library)return nil;
     MTLVertexDescriptor* vertices=[MTLVertexDescriptor vertexDescriptor];
     vertices.attributes[0].format=MTLVertexFormatFloat2;vertices.attributes[0].offset=offsetof(ImDrawVert,pos);vertices.attributes[0].bufferIndex=0;
     vertices.attributes[1].format=MTLVertexFormatFloat2;vertices.attributes[1].offset=offsetof(ImDrawVert,uv);vertices.attributes[1].bufferIndex=0;
@@ -30,14 +32,15 @@
     auto color=desc.colorAttachments[0];color.pixelFormat=MTLPixelFormatBGRA8Unorm;color.blendingEnabled=YES;
     color.sourceRGBBlendFactor=MTLBlendFactorSourceAlpha;color.destinationRGBBlendFactor=MTLBlendFactorOneMinusSourceAlpha;
     color.sourceAlphaBlendFactor=MTLBlendFactorOne;color.destinationAlphaBlendFactor=MTLBlendFactorOneMinusSourceAlpha;
-    _pipeline=[device newRenderPipelineStateWithDescriptor:desc error:error];if(!_pipeline)return nil;
+    _pipeline=[device newRenderPipelineStateWithDescriptor:desc error:error];
+    BWDiagnosticEvent(@"metal.pipeline",_pipeline?@"ready":((error&&*error)?(*error).description:@"nil without NSError"));if(!_pipeline)return nil;
     MTLSamplerDescriptor* sampler=[MTLSamplerDescriptor new];sampler.minFilter=MTLSamplerMinMagFilterLinear;sampler.magFilter=MTLSamplerMinMagFilterLinear;
     sampler.sAddressMode=MTLSamplerAddressModeClampToEdge;sampler.tAddressMode=MTLSamplerAddressModeClampToEdge;
-    _sampler=[device newSamplerStateWithDescriptor:sampler];if(!_sampler)return nil;
+    _sampler=[device newSamplerStateWithDescriptor:sampler];if(!_sampler){BWDiagnosticEvent(@"metal.sampler",@"newSamplerStateWithDescriptor returned nil");return nil;}
     unsigned char* pixels=nullptr;int width=0,height=0;
     ImGui::GetIO().Fonts->GetTexDataAsRGBA32(&pixels,&width,&height);
     auto texture=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:width height:height mipmapped:NO];
-    texture.usage=MTLTextureUsageShaderRead;texture.storageMode=MTLStorageModeShared;_atlas=[device newTextureWithDescriptor:texture];if(!_atlas)return nil;
+    texture.usage=MTLTextureUsageShaderRead;texture.storageMode=MTLStorageModeShared;_atlas=[device newTextureWithDescriptor:texture];if(!_atlas){BWDiagnosticEvent(@"metal.atlas",@"newTextureWithDescriptor returned nil");return nil;}
     [_atlas replaceRegion:MTLRegionMake2D(0,0,width,height) mipmapLevel:0 withBytes:pixels bytesPerRow:width*4];
     ImGui::GetIO().Fonts->SetTexID((ImTextureID)(uintptr_t)(__bridge void*)_atlas);
     ImGui::GetIO().BackendFlags|=ImGuiBackendFlags_RendererHasVtxOffset;
@@ -80,3 +83,4 @@
     }
 }
 @end
+

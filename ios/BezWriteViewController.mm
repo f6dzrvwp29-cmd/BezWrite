@@ -1,5 +1,6 @@
 #import "BezWriteViewController.h"
 #import "MetalRenderer.h"
+#import "Diagnostics.h"
 #import "ProfileLoader.hpp"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include "MachReader.hpp"
@@ -142,10 +143,12 @@ struct BWImGuiScope {
 }
 - (void)viewDidLoad {
     [super viewDidLoad];_generation=0;_moduleBase=0;
+    BWDiagnosticEvent(@"graphics.begin",_externalHUD?@"HUD process":@"application menu");
     _worker=std::make_unique<bezwrite::CaptureWorker>(_memory);
     self.view.opaque=!(_localGame||_externalHUD);
     self.view.backgroundColor=(_localGame||_externalHUD)?UIColor.clearColor:[UIColor colorWithWhite:.035 alpha:1];
     id<MTLDevice> device=MTLCreateSystemDefaultDevice();
+    BWDiagnosticEvent(@"metal.device",device.name?:@"MTLCreateSystemDefaultDevice returned nil");
     if(!device){
         NSString* message=[NSString stringWithFormat:@"Metal недоступен процессу %@ (iOS %@, UID %u). MTLCreateSystemDefaultDevice вернул nil; причина не определена.",_externalHUD?@"HUD":@"приложения",UIDevice.currentDevice.systemVersion,unsigned(geteuid())];
         NSLog(@"BezWrite: %@",message);[self showError:message];return;
@@ -174,6 +177,7 @@ struct BWImGuiScope {
     if(profile){_profile=std::make_shared<const bezwrite::Profile>(std::move(*profile));_menu->profileName=_profile->name;_menu->connectionStatus=reason;}
     else {[self showError:[NSString stringWithUTF8String:reason.c_str()]?:@"Не удалось загрузить профиль"];return;}
     NSError* error=nil;_renderer=[[BWMetalRenderer alloc]initWithDevice:device error:&error];
+    BWDiagnosticEvent(@"metal.renderer",_renderer?@"ready":(error.description?:@"renderer returned nil without NSError"));
     if(!_renderer){[self showError:error.localizedDescription?:@"Не удалось подготовить отрисовку Metal"];return;}
     _commands=[device newCommandQueue];if(!_commands){[self showError:@"Не удалось создать очередь команд Metal"];return;}
     _surface=[[BWTouchView alloc]initWithFrame:self.view.bounds device:device];
@@ -202,6 +206,7 @@ struct BWImGuiScope {
         [home.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-8],
         [home.widthAnchor constraintEqualToConstant:44],[home.heightAnchor constraintEqualToConstant:44]]];
     self.ready=YES;
+    BWDiagnosticEvent(@"graphics.ready",@"Metal view, renderer and command queue initialized");
     if(_localGame||_externalHUD) {
         _menu->pidText=std::to_string(getpid());
         _retryTimer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,dispatch_get_main_queue());
@@ -225,6 +230,8 @@ struct BWImGuiScope {
     }
 }
 - (void)showError:(NSString*)text {
+    BWDiagnosticEvent(@"graphics.failed",text);
+    if(!_externalHUD)dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{BWDiagnosticsCaptureSystemLog();});
     self.ready=NO;self.startupError=text;
     UILabel* label=[[UILabel alloc]initWithFrame:self.view.bounds];label.numberOfLines=0;label.textColor=UIColor.whiteColor;label.text=text;
     label.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:label];
