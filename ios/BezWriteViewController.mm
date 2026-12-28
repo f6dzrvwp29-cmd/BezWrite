@@ -1,7 +1,6 @@
 #import "BezWriteViewController.h"
 #import "MetalRenderer.h"
 #import "ProfileLoader.hpp"
-#import "LauncherPreferences.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include "MachReader.hpp"
 #include "menu.hpp"
@@ -81,7 +80,7 @@
     io.BackendPlatformName="BezWrite_iOS_UIKit";io.BackendRendererName="BezWrite_Metal";
     NSURL* documents=[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
     _menu=std::make_unique<velocity_ui::Menu>(std::filesystem::path(documents.path.UTF8String)/"BezWrite.profiles");
-    NSURL* candidate=BWSelectedProfileURL();
+    NSURL* candidate=[NSBundle.mainBundle URLForResource:@"recovered-remaster" withExtension:@"json"];
     if(candidate) {
         std::string reason;auto profile=bezwrite::loadProfile([NSData dataWithContentsOfURL:candidate],reason);
         if(profile){_profile=std::make_shared<const bezwrite::Profile>(std::move(*profile));_menu->profileName=_profile->name;_menu->connectionStatus=reason;}
