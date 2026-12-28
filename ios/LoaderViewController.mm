@@ -128,9 +128,10 @@ void MDApplyTheme(UIView* view){
         BOOL selected=NSInteger(i)==_selectedSegmentIndex;UIButton* button=_buttons[i];
         UIButtonConfiguration* config=[UIButtonConfiguration plainButtonConfiguration];
         config.title=(!_compact||selected)?_titles[i]:nil;config.image=[UIImage systemImageNamed:_symbols[i]];
-        config.preferredSymbolConfigurationForImage=[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold];
-        config.imagePadding=8;config.cornerStyle=UIButtonConfigurationCornerStyleCapsule;
-        config.contentInsets=NSDirectionalEdgeInsetsMake(10,selected?18:12,10,selected?18:12);
+        config.preferredSymbolConfigurationForImage=[UIImageSymbolConfiguration configurationWithPointSize:_compact?20:18 weight:UIImageSymbolWeightSemibold];
+        config.imagePadding=_compact?8:6;config.cornerStyle=UIButtonConfigurationCornerStyleCapsule;
+        CGFloat horizontalInset=_compact?(selected?18:12):10;
+        config.contentInsets=NSDirectionalEdgeInsetsMake(10,horizontalInset,10,horizontalInset);
         config.baseForegroundColor=MDRawColor(selected?palette.accent:palette.secondary);
         UIBackgroundConfiguration* background=[UIBackgroundConfiguration clearConfiguration];
         background.backgroundColor=selected?MDRawColor(palette.accent,palette.light?.14:.18):UIColor.clearColor;config.background=background;
@@ -329,7 +330,7 @@ void MDApplyTheme(UIView* view){
 
     _themePalette=[MDAccentPicker new];_themePalette.selectedSegmentIndex=_appearance.palette;_themePalette.accessibilityIdentifier=@"loader.accent";
     _themeMode=[[MDPillSelector alloc]initWithTitles:@[@"AMOLED",@"Светлая"] symbols:@[@"moon.stars",@"sun.max"] compact:NO];_themeMode.selectedSegmentIndex=_appearance.mode;_themeMode.accessibilityIdentifier=@"loader.mode";
-    for(UIControl* control in @[_themePalette,_themeMode]){[control.heightAnchor constraintGreaterThanOrEqualToConstant:48].active=YES;[control addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];}
+    for(UIControl* control in @[_themePalette,_themeMode]){[control.heightAnchor constraintGreaterThanOrEqualToConstant:44].active=YES;[control addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];}
     _appearanceStatus=MDText(@"",12,UIFontWeightRegular,0xF2B8B5);_appearanceStatus.hidden=YES;
     UIView* options=MDCard(@[MDText(@"Акцент",16,UIFontWeightSemibold,0xE6E0E9),_themePalette,MDText(@"Режим",16,UIFontWeightSemibold,0xE6E0E9),_themeMode,_appearanceStatus]);
     [self mountStack:MDColumn(@[options],16) inScroll:_themeScroll];
