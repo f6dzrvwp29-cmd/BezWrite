@@ -22,4 +22,9 @@ Native appearance/export tests are present but require macOS. Runner changed to 
 Initial 0.4.2 commit: 474fa3fd33fe4a6d6e39d4d5382bac67743fa806; run 16 queued, Linux checks passed.
 Software rendering of actual ImGui draw data exposed low-contrast unchecked boxes in light mode.
 Fixed checkbox borders/check marks, icon contrast, native glyph fitting and configured export-button titles.
-Next: supersede run 16 with the corrected build, inspect native/iOS failures and verify artifacts.
+Final functional commit: 91118688c1867e947e36b2d194a760298383ad83.
+Run 17: 52364440533 completed successfully. Linux checks, native macOS checks, iOS build, strict codesign verification, IPA/TIPA verification and artifact upload all passed.
+Artifact: BezWrite-0.4.2-ipa-tipa, ID 18076799777, 990554 bytes.
+Artifact digest: sha256:496c4d8f81d72b5d38d761dc5a7fa19ba9ed36ba0da74499962074a115a5643c.
+Built version: 0.4.2 (8). No device runtime claim: prior Metal nil needs a diagnostic log from the new installed build.
+Next: owner installs the artifact and uses Share log if Metal/HUD startup still fails.
