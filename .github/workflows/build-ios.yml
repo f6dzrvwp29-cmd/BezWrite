@@ -1,46 +1,72 @@
-name: Build iOS IPA
+name: Build iOS IPA and overlay
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [main, master, codex/background-hud-ios-build]
+
+permissions:
+  contents: read
 
 jobs:
-  build-ios:
-    runs-on: macos-latest
-
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - name: Verify core, worker and overlay
+        run: make -j2 verify
 
+  build-ios:
+    needs: checks
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
       - name: Check toolchain
         run: |
           xcodebuild -version
           cmake --version
           xcrun --sdk iphoneos --show-sdk-path
-
-      - name: Build BezWrite (iphoneos, unsigned)
+      - name: Build app and overlay for arm64 iPhone
         run: |
-          chmod +x BUILD_IOS.command
-          ./BUILD_IOS.command iphoneos
-
-      - name: Package unsigned IPA
+          set -o pipefail
+          bash BUILD_IOS.command iphoneos 2>&1 | tee build-ios.log
+      - name: Prepare unsigned IPA and overlay
         run: |
-          APP_PATH=$(find build-iphoneos -type d -name "BezWrite.app" | head -n 1)
-          if [ -z "$APP_PATH" ]; then
-            echo "BezWrite.app not found in build-iphoneos" >&2
-            exit 1
-          fi
-          echo "Found app bundle: $APP_PATH"
-          rm -rf ipa-stage BezWrite-unsigned.ipa
-          mkdir -p ipa-stage/Payload
-          cp -R "$APP_PATH" ipa-stage/Payload/
-          (cd ipa-stage && zip -qry ../BezWrite-unsigned.ipa Payload)
-          ls -lh BezWrite-unsigned.ipa
-
-      - name: Upload IPA artifact
+          set -euo pipefail
+          app=build-iphoneos/Release-iphoneos/BezWrite.app
+          overlay=build-iphoneos/Release-iphoneos/BezWriteOverlay.dylib
+          test -d "$app"
+          test -f "$overlay"
+          mkdir -p ipa-stage/Payload dist
+          cp -R "$app" ipa-stage/Payload/
+          (cd ipa-stage && zip -qry ../dist/BezWrite-0.4.0-unsigned.ipa Payload)
+          cp "$overlay" ios/BezWriteOverlay.plist dist/
+          xcrun lipo -info "$overlay"
+          xcrun otool -hv "$overlay"
+          git rev-parse HEAD > dist/COMMIT.txt
+      - name: Install packaging tools
+        run: brew install ldid dpkg
+      - name: Package signed overlay for both layouts
+        run: |
+          sh tools/package_overlay.sh "$PWD/build-iphoneos/Release-iphoneos/BezWriteOverlay.dylib" rootless
+          sh tools/package_overlay.sh "$PWD/build-iphoneos/Release-iphoneos/BezWriteOverlay.dylib" rootful
+          cp .build/BezWriteOverlay-0.4.0-*.deb dist/
+          cd dist
+          shasum -a 256 *.ipa *.dylib *.plist *.deb COMMIT.txt > SHA256SUMS
+      - name: Upload built files
         uses: actions/upload-artifact@v4
         with:
-          name: BezWrite-unsigned-ipa
-          path: BezWrite-unsigned.ipa
+          name: BezWrite-0.4.0-ios-arm64
+          path: dist/
           if-no-files-found: error
+          retention-days: 14
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BezWrite-ios-build-log
+          path: build-ios.log
+          if-no-files-found: ignore
+          retention-days: 7

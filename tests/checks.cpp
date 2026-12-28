@@ -13,6 +13,7 @@
 bezwrite::Frame recoveredChecks();
 void aimChecks();
 void startupChecks();
+void workerChecks(const bezwrite::MemoryReader&,bezwrite::Address,const bezwrite::Profile&);
 namespace {
 void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 struct FakeMemory final:bezwrite::MemoryReader {
@@ -74,6 +75,7 @@ int main(){try{
     aimChecks();
     startupChecks();
     FakeMemory memory;auto profile=setup(memory);SnapshotReader reader(memory);std::string reason;
+    workerChecks(memory,FakeMemory::base,profile);
     require(reader.inspectModule(FakeMemory::base,reason)==profile.moduleUuid,"runtime identity inspection without fabricated UUID");
     require(reader.verifyModule(FakeMemory::base,profile,reason),"matching UUID");
     auto wrong=profile;(*wrong.moduleUuid)[0]=99;require(!reader.verifyModule(FakeMemory::base,wrong,reason),"wrong UUID blocked");
@@ -137,6 +139,6 @@ int main(){try{
         require(ImGui::GetDrawData()->TotalVtxCount==0,"stale frame never renders game data");
     }
     ImGui::DestroyContext();std::filesystem::remove(config);
-    std::cout<<"PASS: startup validation, duplicate-start protection, failure and retry; read-only aim selection, filtering, profiles and overlay; recovered decoder; build identity, memory bounds, Unicode, changing snapshots; nested profiles, visual variants, stale-frame rejection; last frame vertices="<<vertices<<"\n";
+    std::cout<<"PASS: background worker capture without rendering, failure replacement, stop/restart/destruction and UUID rejection; startup validation, duplicate-start protection, failure and retry; read-only aim selection, filtering, profiles and overlay; recovered decoder; build identity, memory bounds, Unicode, changing snapshots; nested profiles, visual variants, stale-frame rejection; last frame vertices="<<vertices<<"\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL: "<<e.what()<<'\n';return 1;}}

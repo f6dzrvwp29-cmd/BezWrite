@@ -1,0 +1,4 @@
+#pragma once
+namespace bezwrite {
+inline constexpr char bundledProfile[]=R"BWPROFILE(@BUNDLED_PROFILE_JSON@)BWPROFILE";
+}

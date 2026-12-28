@@ -4,6 +4,14 @@
 #include <mach/task_info.h>
 #include <array>
 namespace bezwrite {
+bool MachReader::attachSelf(std::string& reason) {
+    detach();
+    auto port=mach_task_self();
+    auto result=mach_port_mod_refs(port,port,MACH_PORT_RIGHT_SEND,1);
+    if(result!=KERN_SUCCESS){reason="Не удалось удержать task-port собственного процесса";return false;}
+    {std::lock_guard lock(mutex_);task_=port;}
+    reason="Чтение собственного процесса";return true;
+}
 bool MachReader::attach(int pid,std::string& reason) {
     detach();
     if(pid<=0){reason="PID должен быть больше нуля";return false;}

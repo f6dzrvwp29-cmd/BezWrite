@@ -7,6 +7,7 @@ namespace bezwrite {
 class MachReader final:public MemoryReader {
 public:
     ~MachReader()override {detach();}
+    bool attachSelf(std::string& reason);
     bool attach(int pid,std::string& reason);
     void detach();
     std::optional<Address> imageBase(std::string_view basename,std::string& reason)const;

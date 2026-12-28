@@ -3,15 +3,26 @@
 #import "ProfileLoader.hpp"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include "MachReader.hpp"
+#include "CaptureWorker.hpp"
+#include "BundledProfile.hpp"
+#include <unistd.h>
 #include "menu.hpp"
 #import <QuartzCore/QuartzCore.h>
 #include <atomic>
 #include <cstdio>
 #include <charconv>
-#include <mutex>
+#include <exception>
 
+namespace {
+struct BWImGuiScope {
+    ImGuiContext* previous;
+    explicit BWImGuiScope(ImGuiContext* context):previous(ImGui::GetCurrentContext()){ImGui::SetCurrentContext(context);}
+    ~BWImGuiScope(){ImGui::SetCurrentContext(previous);}
+};
+}
 @interface BWTouchView:MTKView<UIKeyInput>
 @property(nonatomic)float logicalScale;
+@property(nonatomic,assign)ImGuiContext* ownedContext;
 @end
 @implementation BWTouchView
 - (BOOL)canBecomeFirstResponder{return YES;}
@@ -19,15 +30,18 @@
 - (UIKeyboardType)keyboardType{return UIKeyboardTypeDefault;}
 - (UITextAutocorrectionType)autocorrectionType{return UITextAutocorrectionTypeNo;}
 - (void)insertText:(NSString*)text {
+    if(!self.ownedContext)return;BWImGuiScope context(self.ownedContext);
     if(!ImGui::GetCurrentContext())return;
     if([text isEqualToString:@"\n"]){ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter,true);ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter,false);}
     else ImGui::GetIO().AddInputCharactersUTF8(text.UTF8String);
 }
 - (void)deleteBackward {
+    if(!self.ownedContext)return;BWImGuiScope context(self.ownedContext);
     if(!ImGui::GetCurrentContext())return;
     ImGui::GetIO().AddKeyEvent(ImGuiKey_Backspace,true);ImGui::GetIO().AddKeyEvent(ImGuiKey_Backspace,false);
 }
 - (void)feed:(NSSet<UITouch*>*)touches down:(BOOL)down {
+    if(!self.ownedContext)return;BWImGuiScope context(self.ownedContext);
     if(!ImGui::GetCurrentContext())return;
     UITouch* touch=touches.anyObject;if(!touch)return;
     CGPoint p=[touch locationInView:self];float scale=MAX(.01f,self.logicalScale);
@@ -54,20 +68,47 @@
     bezwrite::Overlay _overlay;
     std::shared_ptr<const bezwrite::Profile> _profile;
     std::optional<std::array<std::uint8_t,16>> _observedUuid;
-    std::mutex _frameMutex;
-    std::shared_ptr<const bezwrite::Frame> _frame;
+    std::unique_ptr<bezwrite::CaptureWorker> _worker;
+    std::shared_ptr<const bezwrite::Capture> _displayedCapture;
+    BOOL _localGame,_menuVisible,_connecting,_autoReconnect;
+    __weak UIWindow* _priorKeyWindow;
     bezwrite::Address _moduleBase;
-    std::atomic<bool> _busy;
     std::atomic<std::uint64_t> _generation;
     dispatch_queue_t _readerQueue;
-    CFTimeInterval _lastFrame,_lastRead;
+    dispatch_source_t _retryTimer;
+    CFTimeInterval _lastFrame;
+}
+- (instancetype)initWithLocalGame:(BOOL)localGame {
+    if((self=[super initWithNibName:nil bundle:nil])){_localGame=localGame;_menuVisible=!localGame;_autoReconnect=localGame;}
+    return self;
+}
+- (instancetype)init {return [self initWithLocalGame:NO];}
+- (BOOL)isMenuVisible {return _menuVisible;}
+- (void)toggleHUD {
+    _menuVisible=!_menuVisible;_surface.userInteractionEnabled=_menuVisible;
+    if(_menuVisible) {
+        NSArray<UIWindow*>* windows=self.view.window.windowScene?self.view.window.windowScene.windows:UIApplication.sharedApplication.windows;
+        for(UIWindow* window in windows)if(window.isKeyWindow&&window!=self.view.window){_priorKeyWindow=window;break;}
+        [self.view.window makeKeyWindow];
+    }else {[_surface resignFirstResponder];[_priorKeyWindow makeKeyWindow];_priorKeyWindow=nil;}
+}
+- (void)resumeLocalGame {
+    _surface.paused=NO;_lastFrame=0;
+    if(_localGame&&_autoReconnect&&self.ready)[self connect];
+}
+- (void)suspendReading {
+    if(_localGame&&_menuVisible)[self toggleHUD];
+    [self disconnect];_surface.paused=YES;
 }
 - (void)viewDidLoad {
-    [super viewDidLoad];_busy=false;_generation=0;_moduleBase=0;
-    self.view.backgroundColor=[UIColor colorWithWhite:.035 alpha:1];
+    [super viewDidLoad];_generation=0;_moduleBase=0;
+    _worker=std::make_unique<bezwrite::CaptureWorker>(_memory);
+    self.view.opaque=!_localGame;
+    self.view.backgroundColor=_localGame?UIColor.clearColor:[UIColor colorWithWhite:.035 alpha:1];
     id<MTLDevice> device=MTLCreateSystemDefaultDevice();
     if(!device){[self showError:@"Это устройство не поддерживает Metal"];return;}
-    IMGUI_CHECKVERSION();_imguiContext=ImGui::CreateContext();
+    IMGUI_CHECKVERSION();auto* previousContext=ImGui::GetCurrentContext();_imguiContext=ImGui::CreateContext();
+    ImGui::SetCurrentContext(previousContext);BWImGuiScope context(_imguiContext);
     auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;
     auto& platform=ImGui::GetPlatformIO();
     platform.Platform_GetClipboardTextFn=[](ImGuiContext*)->const char* {
@@ -80,12 +121,10 @@
     io.BackendPlatformName="BezWrite_iOS_UIKit";io.BackendRendererName="BezWrite_Metal";
     NSURL* documents=[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
     _menu=std::make_unique<velocity_ui::Menu>(std::filesystem::path(documents.path.UTF8String)/"BezWrite.profiles");
-    NSURL* candidate=[NSBundle.mainBundle URLForResource:@"recovered-remaster" withExtension:@"json"];
-    if(candidate) {
-        std::string reason;auto profile=bezwrite::loadProfile([NSData dataWithContentsOfURL:candidate],reason);
-        if(profile){_profile=std::make_shared<const bezwrite::Profile>(std::move(*profile));_menu->profileName=_profile->name;_menu->connectionStatus=reason;}
-        else {[self showError:[NSString stringWithUTF8String:reason.c_str()]?:@"Не удалось загрузить профиль"];return;}
-    }else {[self showError:@"Профиль чтения не найден"];return;}
+    NSData* bundled=[NSData dataWithBytes:bezwrite::bundledProfile length:sizeof(bezwrite::bundledProfile)-1];
+    std::string reason;auto profile=bezwrite::loadProfile(bundled,reason);
+    if(profile){_profile=std::make_shared<const bezwrite::Profile>(std::move(*profile));_menu->profileName=_profile->name;_menu->connectionStatus=reason;}
+    else {[self showError:[NSString stringWithUTF8String:reason.c_str()]?:@"Не удалось загрузить профиль"];return;}
     NSError* error=nil;_renderer=[[BWMetalRenderer alloc]initWithDevice:device error:&error];
     if(!_renderer){[self showError:error.localizedDescription?:@"Не удалось подготовить отрисовку Metal"];return;}
     _commands=[device newCommandQueue];if(!_commands){[self showError:@"Не удалось создать очередь команд Metal"];return;}
@@ -93,18 +132,34 @@
     _surface.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     _surface.colorPixelFormat=MTLPixelFormatBGRA8Unorm;_surface.clearColor=MTLClearColorMake(0,0,0,0);
     _surface.opaque=NO;_surface.backgroundColor=UIColor.clearColor;_surface.multipleTouchEnabled=NO;
+    _surface.ownedContext=_imguiContext;_surface.userInteractionEnabled=_menuVisible;
     _surface.preferredFramesPerSecond=60;_surface.delegate=self;[self.view addSubview:_surface];
     _readerQueue=dispatch_queue_create("BezWrite.readonly",DISPATCH_QUEUE_SERIAL);
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(disconnect) name:UIApplicationWillResignActiveNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(suspendReading) name:UIApplicationWillResignActiveNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resumeLocalGame) name:UIApplicationDidBecomeActiveNotification object:nil];
     UIButton* home=[UIButton buttonWithType:UIButtonTypeSystem];home.translatesAutoresizingMaskIntoConstraints=NO;
-    [home setImage:[UIImage systemImageNamed:@"house"] forState:UIControlStateNormal];home.tintColor=UIColor.whiteColor;
+    [home setImage:[UIImage systemImageNamed:_localGame?@"slider.horizontal.3":@"house"] forState:UIControlStateNormal];home.tintColor=UIColor.whiteColor;
     home.backgroundColor=[UIColor colorWithWhite:.06 alpha:.85];home.layer.cornerRadius=14;
-    home.accessibilityLabel=@"Вернуться в лоадер";[home addTarget:self action:@selector(returnToLoader) forControlEvents:UIControlEventTouchUpInside];
+    home.accessibilityLabel=_localGame?@"Показать или скрыть меню BezWrite":@"Вернуться в лоадер";[home addTarget:self action:_localGame?@selector(toggleHUD):@selector(returnToLoader) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:home];
     [NSLayoutConstraint activateConstraints:@[[home.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:8],
         [home.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-8],
         [home.widthAnchor constraintEqualToConstant:44],[home.heightAnchor constraintEqualToConstant:44]]];
     self.ready=YES;
+    if(_localGame) {
+        _menu->pidText=std::to_string(getpid());
+        _retryTimer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,dispatch_get_main_queue());
+        dispatch_source_set_timer(_retryTimer,dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),NSEC_PER_SEC,NSEC_PER_SEC/10);
+        __weak BezWriteViewController* weakSelf=self;
+        dispatch_source_set_event_handler(_retryTimer,^{
+            BezWriteViewController* owner=weakSelf;
+            if(!owner||!owner->_autoReconnect||owner->_connecting||!owner.isReady||
+                UIApplication.sharedApplication.applicationState!=UIApplicationStateActive)return;
+            auto capture=owner->_worker->latest();
+            if(!owner->_moduleBase||(capture&&!capture->frame.valid))[owner connect];
+        });
+        dispatch_resume(_retryTimer);[self connect];
+    }
 }
 - (void)showError:(NSString*)text {
     self.ready=NO;self.startupError=text;
@@ -113,18 +168,18 @@
 }
 - (void)disconnect {
     if(_menu)_menu->flushSettings();
-    ++_generation;_moduleBase=0;_overlay.reset();_observedUuid.reset();
+    ++_generation;_connecting=NO;if(_worker)_worker->stop();_displayedCapture.reset();_moduleBase=0;_overlay.reset();_observedUuid.reset();
     if(_menu)_menu->observedUuid.clear();
-    {std::lock_guard lock(_frameMutex);_frame={};}
     if(_menu){_menu->connected=false;_menu->connectionStatus="Отключено";_menu->dataStatus="Нет свежих данных игры";}
     if(_readerQueue)dispatch_async(_readerQueue,^{self->_memory.detach();});
     else _memory.detach();
-    if(ImGui::GetCurrentContext())ImGui::GetIO().AddMouseButtonEvent(0,false);
+    if(_imguiContext){BWImGuiScope context(_imguiContext);ImGui::GetIO().AddMouseButtonEvent(0,false);}
     [_surface resignFirstResponder];
 }
 - (void)shutdownRendering {
     if(!_imguiContext)return;
-    _surface.paused=YES;_surface.userInteractionEnabled=NO;_surface.delegate=nil;
+    if(_worker)_worker->stop();
+    _surface.paused=YES;_surface.userInteractionEnabled=NO;_surface.delegate=nil;_surface.ownedContext=nullptr;
     auto* previous=ImGui::GetCurrentContext();auto* owned=_imguiContext;
     ImGui::SetCurrentContext(owned);_menu.reset();ImGui::DestroyContext(owned);_imguiContext=nullptr;
     if(previous&&previous!=owned)ImGui::SetCurrentContext(previous);
@@ -138,10 +193,11 @@
 - (void)connect {[self connectWithInspection:NO];}
 - (void)connectWithInspection:(BOOL)inspectOnly {
     [self disconnect];
+    if(_localGame)_menu->pidText=std::to_string(getpid());
     if(!_profile){_menu->connectionStatus="Сначала импортируйте профиль чтения игры";return;}
     if(!inspectOnly&&!_profile->moduleUuid){_menu->connectionStatus="Сначала прочитайте UUID выбранного модуля и подтвердите его использование";return;}
     int pid=0;bezwrite::Address suppliedBase=0;
-    auto ps=_menu->pidText,bs=_menu->baseText;
+    auto ps=_menu->pidText,bs=_localGame?std::string{}:_menu->baseText;
     auto parsed=std::from_chars(ps.data(),ps.data()+ps.size(),pid);
     bool validBase=true;
     if(!bs.empty()) {
@@ -152,9 +208,10 @@
         _menu->connectionStatus="Введите PID больше нуля. Адрес модуля можно указать в hex или оставить пустым";return;
     }
     auto profile=_profile;auto generation=++_generation;
+    _connecting=YES;
     _menu->connectionStatus=inspectOnly?"Запрашивается доступ и читается UUID модуля":"Проверяются разрешения и UUID модуля";
     dispatch_async(_readerQueue,^{
-        std::string reason;bool ok=self->_memory.attach(pid,reason);auto base=suppliedBase;
+        std::string reason;bool ok=self->_localGame?self->_memory.attachSelf(reason):self->_memory.attach(pid,reason);auto base=suppliedBase;
         if(ok&&!base) {
             auto found=self->_memory.imageBase(profile->moduleName,reason);ok=found.has_value();if(found)base=*found;
         }
@@ -167,8 +224,13 @@
         if(!ok||inspectOnly)self->_memory.detach();
         dispatch_async(dispatch_get_main_queue(),^{
             if(self->_generation!=generation)return;
+            self->_connecting=NO;
             self->_moduleBase=ok&&!inspectOnly?base:0;self->_menu->connected=ok&&!inspectOnly;self->_menu->connectionStatus=reason;
             if(ok) {char text[32];std::snprintf(text,sizeof text,"%llx",static_cast<unsigned long long>(base));self->_menu->baseText=text;}
+            if(ok&&!inspectOnly) {
+                try {self->_worker->start(base,profile);}
+                catch(const std::exception&){self->_menu->connected=false;self->_moduleBase=0;self->_menu->connectionStatus="Не удалось запустить поток чтения";self->_memory.detach();}
+            }
             if(inspectOnly&&observed) {
                 self->_observedUuid=observed;
                 NSUUID* uuid=[[NSUUID alloc]initWithUUIDBytes:observed->data()];
@@ -204,52 +266,46 @@
     _menu->profileName=_profile->name+" | "+_profile->sourceBuild;_menu->connectionStatus=reason;
 }
 - (void)drawInMTKView:(MTKView*)view {
-    if(!_menu||!_renderer||!_commands)return;
+    if(!_menu||!_renderer||!_commands||!_imguiContext)return;
+    BWImGuiScope context(_imguiContext);
     auto pass=view.currentRenderPassDescriptor;auto drawable=view.currentDrawable;if(!pass||!drawable)return;
     CFTimeInterval now=CACurrentMediaTime();auto& io=ImGui::GetIO();
     float scale=MIN(view.bounds.size.width/748.f,view.bounds.size.height/500.f);scale=MAX(.1f,scale);_surface.logicalScale=scale;
     io.DisplaySize={float(view.bounds.size.width/scale),float(view.bounds.size.height/scale)};
     io.DisplayFramebufferScale={float(view.drawableSize.width/io.DisplaySize.x),float(view.drawableSize.height/io.DisplaySize.y)};
     io.DeltaTime=_lastFrame?float(MIN(.1,MAX(.001,now-_lastFrame))):1.f/60;_lastFrame=now;
-    if(io.WantTextInput&&!_surface.isFirstResponder)[_surface becomeFirstResponder];
-    if(!io.WantTextInput&&_surface.isFirstResponder)[_surface resignFirstResponder];
-    ImGui::NewFrame();_menu->draw();
-    std::shared_ptr<const bezwrite::Frame> frame;{std::lock_guard lock(_frameMutex);frame=_frame;}
-    if(_profile&&frame)_overlay.draw(*frame,_menu->settings(),_profile->skeletonEdges);else _overlay.reset();
+    if(_menuVisible&&io.WantTextInput&&!_surface.isFirstResponder)[_surface becomeFirstResponder];
+    if((!_menuVisible||!io.WantTextInput)&&_surface.isFirstResponder)[_surface resignFirstResponder];
+    const auto settings=_menu->settings();
+    _worker->setOptions({settings.players[0].name||settings.players[1].name,settings.objects||settings.grenades});
+    auto capture=_worker->latest();
+    if(capture&&capture!=_displayedCapture) {
+        _displayedCapture=capture;_menu->connected=capture->frame.valid;
+        _menu->connectionStatus=capture->frame.status;
+        _menu->dataStatus="Игроков: "+std::to_string(capture->frame.entities.size())+
+            " | чтений: "+std::to_string(capture->readCalls)+" | ошибок: "+std::to_string(capture->readFailures);
+    }
+    ImGui::NewFrame();if(_menuVisible)_menu->draw();
+    if(_profile&&capture)_overlay.draw(capture->frame,settings,_profile->skeletonEdges);else _overlay.reset();
     ImGui::Render();
     auto command=[_commands commandBuffer];auto encoder=[command renderCommandEncoderWithDescriptor:pass];
     if(command&&encoder){[_renderer draw:ImGui::GetDrawData() encoder:encoder];[encoder endEncoding];[command presentDrawable:drawable];[command commit];}
     if(_menu->inspectRequested){_menu->inspectRequested=false;[self connectWithInspection:YES];}
     if(_menu->pinRequested){_menu->pinRequested=false;[self pinObservedIdentity];}
     if(_menu->importRequested){_menu->importRequested=false;[self importProfile];}
-    if(_menu->detachRequested){_menu->detachRequested=false;[self disconnect];}
-    if(_menu->attachRequested){_menu->attachRequested=false;[self connect];}
-    if(_moduleBase&&_profile&&now-_lastRead>=1.0/30&&!_busy.exchange(true)) {
-        _lastRead=now;auto profile=_profile;auto base=_moduleBase;auto generation=_generation.load();
-        auto settings=_menu->settings();bezwrite::CaptureOptions options{settings.players[0].name||settings.players[1].name,settings.objects||settings.grenades};
-        dispatch_async(_readerQueue,^{
-            auto capture=bezwrite::SnapshotReader(self->_memory).capture(base,*profile,options);
-            bool valid=capture.frame.valid;auto status=capture.frame.status;
-            std::size_t names=0,bones=0,visibility=0,weapons=0;
-            for(const auto& entity:capture.frame.entities) {
-                names+=!entity.name.empty();bones+=!entity.bones.empty();
-                visibility+=entity.visibilityKnown;weapons+=!entity.weapon.empty();
-            }
-            std::string availability="Игроков: "+std::to_string(capture.frame.entities.size())+" | имён: "+std::to_string(names)+" | скелетов: "+std::to_string(bones)+" | видимость: "+std::to_string(visibility)+" | оружие: "+std::to_string(weapons);
-            if(self->_generation==generation){std::lock_guard lock(self->_frameMutex);self->_frame=std::make_shared<const bezwrite::Frame>(std::move(capture.frame));}
-            self->_busy=false;
-            dispatch_async(dispatch_get_main_queue(),^{if(self->_generation==generation){self->_menu->connectionStatus=status;self->_menu->connected=valid;self->_menu->dataStatus=valid?availability:"Нет достоверных данных игры";}});
-        });
-    }
+    if(_menu->detachRequested){_menu->detachRequested=false;_autoReconnect=NO;[self disconnect];}
+    if(_menu->attachRequested){_menu->attachRequested=false;_autoReconnect=_localGame;[self connect];}
 }
+
 - (void)mtkView:(MTKView*)view drawableSizeWillChange:(CGSize)size {
-    _overlay.reset();if(ImGui::GetCurrentContext())ImGui::GetIO().AddMouseButtonEvent(0,false);
+    _overlay.reset();if(_imguiContext){BWImGuiScope context(_imguiContext);ImGui::GetIO().AddMouseButtonEvent(0,false);}
 }
 - (BOOL)prefersStatusBarHidden{return YES;}
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation{return UIInterfaceOrientationLandscapeRight;}
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations{return UIInterfaceOrientationMaskLandscape;}
 - (void)dealloc {
     [NSNotificationCenter.defaultCenter removeObserver:self];_surface.delegate=nil;
+    if(_retryTimer)dispatch_source_cancel(_retryTimer);
     [self shutdownRendering];
 }
 @end
