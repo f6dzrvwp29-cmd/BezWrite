@@ -18,6 +18,7 @@ project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 mkdir -p "$project_dir/.build"
 stage=$(mktemp -d "$project_dir/.build/overlay-package.XXXXXX")
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
+chmod 755 "$stage"
 destination="$stage$prefix/Library/MobileSubstrate/DynamicLibraries"
 mkdir -p "$destination" "$stage/DEBIAN"
 cp "$binary" "$destination/BezWriteOverlay.dylib"

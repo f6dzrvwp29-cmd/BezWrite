@@ -28,6 +28,11 @@ jobs:
           xcodebuild -version
           cmake --version
           xcrun --sdk iphoneos --show-sdk-path
+      - name: Verify native macOS adapters
+        run: |
+          cmake -S . -B .build/host -DCMAKE_BUILD_TYPE=Debug
+          cmake --build .build/host --parallel 2
+          ctest --test-dir .build/host --output-on-failure
       - name: Build app and overlay for arm64 iPhone
         run: |
           set -o pipefail
@@ -56,11 +61,12 @@ jobs:
           cd dist
           shasum -a 256 *.ipa *.dylib *.plist *.deb COMMIT.txt > SHA256SUMS
       - name: Upload built files
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: BezWrite-0.4.0-ios-arm64
           path: dist/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
       - name: Upload build log
         if: always()

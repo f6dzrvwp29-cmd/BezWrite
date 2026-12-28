@@ -37,7 +37,7 @@ std::optional<Vec2> direction(Vec3 p,const Matrix& matrix) {
     float y=-(p.x*m[1]+p.y*m[5]+p.z*m[9]+m[13]);
     // Keeping raw clip x/y gives a continuous arrow through the back half-space.
     float length=std::hypot(x,y);
-    if(length<.0001f)return {};
+    if(!std::isfinite(length)||length<.0001f)return {};
     return Vec2{x/length,y/length};
 }
 std::string utf16ToUtf8(std::span<const char16_t> input) {
@@ -177,9 +177,12 @@ Capture SnapshotReader::capture(Address moduleBase,const Profile& p,CaptureOptio
     auto list=r.array(*world,p.entities,p.maxEntities);
     if(!list){frame.status="Не удалось прочитать список игроков или его размер недопустим";return out;}
     for(int i=0;i<list->count;++i) {
-        auto object=r.element(*list,p.entities,i);if(!object)continue;
+        auto object=r.element(*list,p.entities,i);
+        if(!object) {frame.entities.clear();frame.objects.clear();frame.status="Список игроков содержит недоступный объект";return out;}
         auto feet=r.field<Vec3>(*object,p.feet),head=r.field<Vec3>(*object,p.head);
-        if(!feet||!head||!finite(*feet)||!finite(*head))continue;
+        if(!feet||!head||!finite(*feet)||!finite(*head)) {
+            frame.entities.clear();frame.objects.clear();frame.status="Неполное чтение позиции игрока";return out;
+        }
         Entity e;e.id=*object;e.feet=*feet;e.head=*head;e.local=local&&*local==*object;
         auto integer=[&](const Path& path,int fallback,int maximum,std::uint8_t width){
             std::optional<int> value;
@@ -192,7 +195,8 @@ Capture SnapshotReader::capture(Address moduleBase,const Profile& p,CaptureOptio
         e.maxHealth=integer(p.maxHealth,-1,10000,p.fieldWidths[2]);e.armor=integer(p.armor,-1,10000,p.fieldWidths[3]);
         e.ammo=integer(p.ammo,-1,10000,p.fieldWidths[4]);e.maxAmmo=integer(p.maxAmmo,-1,10000,p.fieldWidths[5]);
         if(!p.visible.empty()) {auto v=r.field<std::uint8_t>(*object,p.visible);e.visibilityKnown=v&&*v<=1;e.visible=e.visibilityKnown&&*v==1;}
-        e.name=r.text(*object,p.entityName);e.weapon=r.text(*object,p.weaponName);
+        if(options.readNames)e.name=r.text(*object,p.entityName);
+        e.weapon=r.text(*object,p.weaponName);
         if(e.local&&e.team>=0)frame.localTeam=e.team;
         if(auto bones=r.array(*object,p.bones,p.maxBones)) {
             for(int j=0;j<bones->count;++j) {
@@ -203,7 +207,7 @@ Capture SnapshotReader::capture(Address moduleBase,const Profile& p,CaptureOptio
         }
         frame.entities.push_back(std::move(e));
     }
-    if(auto objects=r.array(*world,p.objects,p.maxObjects)) {
+    if(options.readWorldObjects)if(auto objects=r.array(*world,p.objects,p.maxObjects)) {
         for(int i=0;i<objects->count;++i) {
             auto object=r.element(*objects,p.objects,i);if(!object)continue;
             auto position=r.field<Vec3>(*object,p.objectPosition);if(!position||!finite(*position))continue;
@@ -215,6 +219,12 @@ Capture SnapshotReader::capture(Address moduleBase,const Profile& p,CaptureOptio
     auto after=r.array(*world,p.entities,p.maxEntities);auto worldAfter=r.field<Address>(moduleBase,p.world);
     if(!after||after->data!=list->data||after->count!=list->count||!worldAfter||*worldAfter!=*world) {
         frame.entities.clear();frame.objects.clear();frame.status="Игровой мир или список игроков изменился во время чтения";return out;
+    }
+    for(int i=0;i<list->count;++i) {
+        auto object=r.element(*after,p.entities,i);
+        if(!object||*object!=frame.entities[std::size_t(i)].id) {
+            frame.entities.clear();frame.objects.clear();frame.status="Состав игроков изменился во время чтения";return out;
+        }
     }
     if(out.readCalls>20000||std::chrono::steady_clock::now()-frame.captured>std::chrono::milliseconds(100)) {
         frame.entities.clear();frame.objects.clear();frame.status="Превышен лимит времени или объёма чтения";return out;

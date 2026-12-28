@@ -78,6 +78,12 @@ bezwrite::Frame recoveredChecks(){
     check(capture.frame.localTeam==1&&capture.frame.entities[1].team==2&&capture.frame.entities[1].health==80,"recovered owner/team/HP linkage");
     check(std::abs(capture.frame.eye.z+1)<.0001f,"perspective camera center derived without invented head offset");
     check(std::abs(capture.frame.entities[1].head.y-.6f)<.0001f,"recovered head transform");
+    Fixture incomplete;incomplete.memory.data.erase(Fixture::playerB+0x68);
+    auto failed=SnapshotReader(incomplete.memory).capture(Fixture::base,incomplete.profile);
+    check(!failed.frame.valid&&failed.frame.entities.empty()&&failed.frame.objects.empty(),"recovered missing active actor rig invalidates snapshot");
+    Fixture unreadableSlot;unreadableSlot.memory.data.erase(Fixture::base+0x3c28);
+    auto missingSlot=SnapshotReader(unreadableSlot.memory).capture(Fixture::base,unreadableSlot.profile);
+    check(!missingSlot.frame.valid&&missingSlot.frame.entities.empty(),"recovered unreadable list element invalidates snapshot");
     Capture counters;counters.frame.captured=std::chrono::steady_clock::now();RecoveredRemaster access(fixture.memory,counters);
     check(access.armory(Fixture::playerB)==50,"recovered armory accessor");
     check(access.players(Fixture::world)->size()==2,"recovered active player filter");

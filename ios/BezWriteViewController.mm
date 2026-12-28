@@ -90,7 +90,10 @@ struct BWImGuiScope {
         NSArray<UIWindow*>* windows=self.view.window.windowScene?self.view.window.windowScene.windows:UIApplication.sharedApplication.windows;
         for(UIWindow* window in windows)if(window.isKeyWindow&&window!=self.view.window){_priorKeyWindow=window;break;}
         [self.view.window makeKeyWindow];
-    }else {[_surface resignFirstResponder];[_priorKeyWindow makeKeyWindow];_priorKeyWindow=nil;}
+    }else {
+        if(_imguiContext){BWImGuiScope context(_imguiContext);ImGui::GetIO().ClearInputKeys();ImGui::GetIO().ClearInputCharacters();}
+        [_surface resignFirstResponder];[_priorKeyWindow makeKeyWindow];_priorKeyWindow=nil;
+    }
 }
 - (void)resumeLocalGame {
     _surface.paused=NO;_lastFrame=0;
@@ -245,6 +248,7 @@ struct BWImGuiScope {
     profile.provenance+="; UUID выбран пользователем по запущенному модулю; поля в игре не проверены";
     _profile=std::make_shared<const bezwrite::Profile>(std::move(profile));
     _menu->profileName=_profile->name+" | UUID выбран; поля требуют проверки";
+    _autoReconnect=_localGame;
     [self connect];
 }
 - (void)importProfile {
@@ -290,7 +294,7 @@ struct BWImGuiScope {
     ImGui::Render();
     auto command=[_commands commandBuffer];auto encoder=[command renderCommandEncoderWithDescriptor:pass];
     if(command&&encoder){[_renderer draw:ImGui::GetDrawData() encoder:encoder];[encoder endEncoding];[command presentDrawable:drawable];[command commit];}
-    if(_menu->inspectRequested){_menu->inspectRequested=false;[self connectWithInspection:YES];}
+    if(_menu->inspectRequested){_menu->inspectRequested=false;_autoReconnect=NO;[self connectWithInspection:YES];}
     if(_menu->pinRequested){_menu->pinRequested=false;[self pinObservedIdentity];}
     if(_menu->importRequested){_menu->importRequested=false;[self importProfile];}
     if(_menu->detachRequested){_menu->detachRequested=false;_autoReconnect=NO;[self disconnect];}

@@ -98,9 +98,10 @@ std::optional<std::vector<Address>> RecoveredRemaster::players(Address world,std
     auto storage=playerStorage(world,true);if(!storage)return {};
     std::vector<Address> result;
     for(int i=0;i<storage->count&&result.size()<limit&&!expired();++i) {
-        auto player=pointer(storage->data,Address(i)*8);if(!player)continue;
+        auto player=pointer(storage->data,Address(i)*8);if(!player)return {};
         auto active=field<std::uint8_t>(*player,ModemovskyEvidence::playerActive);
-        if(active&&*active==1)result.push_back(*player);
+        if(!active)return {};
+        if(*active==1)result.push_back(*player);
     }
     auto after=playerStorage(world,true);
     if(expired()||!after||after->data!=storage->data||after->count!=storage->count)return {};
@@ -219,9 +220,12 @@ Capture& RecoveredRemaster::capture(Address moduleBase,const Profile& profile,Ca
     std::map<std::uint8_t,std::string> playerNames;if(options.readNames)playerNames=names(resolved->world);
     for(auto object:*objects) {
         if(expired())break;
-        auto rig=transforms(object);if(!rig)continue;
-        auto feet=position(rig->first),head=position(rig->second);if(!feet||!head)continue;
-        auto teamId=team(object),id=owner(object);if(!teamId||!id)continue;
+        auto rig=transforms(object);
+        if(!rig){frame.entities.clear();frame.objects.clear();frame.status="Не удалось прочитать Transform активного игрока";return capture_;}
+        auto feet=position(rig->first),head=position(rig->second);
+        if(!feet||!head){frame.entities.clear();frame.objects.clear();frame.status="Неполное чтение позиции активного игрока";return capture_;}
+        auto teamId=team(object),id=owner(object);
+        if(!teamId||!id){frame.entities.clear();frame.objects.clear();frame.status="Не удалось прочитать команду или владельца игрока";return capture_;}
         Entity entity;entity.id=object;entity.team=*teamId;entity.local=*id==*ownerId;entity.feet=*feet;entity.head=*head;
         if(auto hp=health(object))entity.health=*hp;
         if(auto armor=armory(object))entity.armor=*armor;
@@ -244,7 +248,7 @@ Capture& RecoveredRemaster::capture(Address moduleBase,const Profile& profile,Ca
     }
     auto again=roots(moduleBase);auto after=players(resolved->world);
     if(expired()||!again||again->world!=resolved->world||again->camera!=resolved->camera||!after||*after!=*objects) {
-        frame.entities.clear();frame.status="Данные Remaster изменились или превышен лимит чтения";return capture_;
+        frame.entities.clear();frame.objects.clear();frame.status="Данные Remaster изменились или превышен лимит чтения";return capture_;
     }
     frame.valid=true;frame.status="Прочитаны игроки Remaster, позиции, здоровье и команды";return capture_;
 }

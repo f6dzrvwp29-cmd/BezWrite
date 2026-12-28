@@ -19,11 +19,18 @@ void require(bool ok,const char* message){if(!ok)throw std::runtime_error(messag
 struct FakeMemory final:bezwrite::MemoryReader {
     static constexpr bezwrite::Address base=0x10000000;
     std::vector<std::byte> bytes=std::vector<std::byte>(0x10000);
-    bool partial=false,unstable=false;
+    bool partial=false,unstable=false,inPlaceSwap=false;
+    mutable int slotReads=0;
+    std::optional<bezwrite::Address> failAddress;
     mutable int countReads=0;
     template<class T>void put(bezwrite::Address address,T value){std::memcpy(bytes.data()+address-base,&value,sizeof value);}
     bool read(bezwrite::Address address,std::span<std::byte> destination)const override {
         if(address<base||address-base>bytes.size()||destination.size()>bytes.size()-(address-base))return false;
+        if(failAddress&&address<=*failAddress&&*failAddress-address<destination.size())return false;
+        if(inPlaceSwap&&address==base+0x1800&&destination.size()==8) {
+            bezwrite::Address item=++slotReads>1?base+0x2200:base+0x2000;
+            std::memcpy(destination.data(),&item,sizeof item);return true;
+        }
         if(unstable&&address==base+0x1028&&destination.size()==4) {
             int count=++countReads>1?3:2;std::memcpy(destination.data(),&count,4);return true;
         }
@@ -68,6 +75,8 @@ int main(){try{
     auto behind=identity;behind.m[15]=-1;require(!project({},behind,800,600),"behind camera rejected");
     auto nan=identity;nan.m[0]=std::numeric_limits<float>::quiet_NaN();require(!project({},nan,800,600),"NaN matrix rejected");
     require(!project({},identity,0,600),"empty viewport rejected");
+    auto overflowMatrix=identity;overflowMatrix.m[0]=std::numeric_limits<float>::max();
+    require(!direction({2,0,0},overflowMatrix),"overflowed arrow direction never reaches renderer");
     require(utf16ToUtf8(std::u16string(u"Игра"))=="Игра","UTF16 Cyrillic");
     require(utf16ToUtf8(std::array<char16_t,2>{0xd83d,0xde00})=="\xf0\x9f\x98\x80","UTF16 surrogate pair");
     require(utf16ToUtf8(std::array<char16_t,1>{0xd800})=="\xef\xbf\xbd","invalid surrogate replaced");
@@ -80,12 +89,31 @@ int main(){try{
     require(reader.verifyModule(FakeMemory::base,profile,reason),"matching UUID");
     auto wrong=profile;(*wrong.moduleUuid)[0]=99;require(!reader.verifyModule(FakeMemory::base,wrong,reason),"wrong UUID blocked");
     auto unknown=profile;unknown.moduleUuid.reset();require(!reader.capture(FakeMemory::base,unknown).frame.valid,"unknown build gated");
-    auto result=reader.capture(FakeMemory::base,profile);
+    auto result=reader.capture(FakeMemory::base,profile,{true,false});
     require(result.frame.valid&&result.frame.entities.size()==2,"snapshot capture");
     require(result.frame.localTeam==1&&result.frame.entities[1].team==2,"team decode and local detection");
     require(result.frame.entities[1].health==80,"pointer-chain uint16 health");
     require(result.frame.entities[1].name=="Иг","bounded game string decoding");
+    auto withoutNames=reader.capture(FakeMemory::base,profile,{false,false});
+    require(withoutNames.frame.valid&&withoutNames.frame.entities[1].name.empty(),"disabled name acquisition skips player strings");
+    auto objectsProfile=profile;
+    objectsProfile.objects.pointer={0x40};objectsProfile.objects.count={0x48};
+    objectsProfile.objects.dataOffset=0;objectsProfile.objects.stride=8;objectsProfile.objectPosition={0};
+    memory.put(FakeMemory::base+0x1040,FakeMemory::base+0x1900);memory.put(FakeMemory::base+0x1048,std::int32_t(1));
+    memory.put(FakeMemory::base+0x1900,FakeMemory::base+0x2400);memory.put(FakeMemory::base+0x2400,Vec3{1,2,3});
+    auto noObjects=reader.capture(FakeMemory::base,objectsProfile,{false,false});
+    require(noObjects.frame.valid&&noObjects.frame.objects.empty(),"disabled world acquisition skips object list");
+    auto withObjects=reader.capture(FakeMemory::base,objectsProfile,{false,true});
+    require(withObjects.frame.valid&&withObjects.frame.objects.size()==1&&withObjects.frame.objects[0].position.y==2,"enabled world acquisition reads configured object list");
     require(!result.frame.entities[1].visibilityKnown,"missing visibility remains unknown");
+    memory.failAddress=FakeMemory::base+0x2210;
+    auto incomplete=reader.capture(FakeMemory::base,profile);
+    require(!incomplete.frame.valid&&incomplete.frame.entities.empty()&&incomplete.frame.objects.empty(),"one unreadable actor invalidates the entire snapshot");
+    memory.failAddress.reset();
+    memory.inPlaceSwap=true;memory.slotReads=0;
+    auto replacedActor=reader.capture(FakeMemory::base,profile);
+    require(!replacedActor.frame.valid&&replacedActor.frame.entities.empty(),"in-place actor replacement invalidates snapshot despite unchanged count");
+    memory.inPlaceSwap=false;
     auto visProfile=profile;visProfile.visible={0x80};
     memory.put(FakeMemory::base+0x2080,std::uint8_t(1));memory.put(FakeMemory::base+0x2280,std::uint8_t(0));
     auto visibleResult=reader.capture(FakeMemory::base,visProfile);
