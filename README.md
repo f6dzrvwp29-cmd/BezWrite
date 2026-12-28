@@ -2,7 +2,7 @@
 
 Добавлены отдельный поток чтения и динамический модуль `BezWriteOverlay.dylib`. Существующий tweak-loader устройства должен загрузить его в Standoff 2. Модуль читает собственный процесс, находит UnityFramework через dyld, проверяет UUID и передаёт снимки существующему decoder и Metal HUD. Лоадер BezWrite сохранён: Start открывает `standoff2://`.
 
-**Это исходники, а не проверенный на телефоне бинарник.** Ядро и тесты собраны на Linux. UIKit, MachReader, Metal и модуль не компилировались с iOS SDK и не запускались на iPhone. Совместимость с указанными iPhone 13 Pro Max, iOS 17.2.1, TrollStore Lite и Relaxin не установлена.
+**Сборка приложения и dylib проверена с iOS SDK в GitHub Actions.** Тесты ядра прошли на Linux, нативные MachReader и importer проверены на macOS. На iPhone приложение, Metal HUD и декодер не запускались. Совместимость с указанными iPhone 13 Pro Max, iOS 17.2.1, TrollStore Lite и Relaxin не установлена.
 
 ## Поведение
 
@@ -31,13 +31,13 @@ bash BUILD_IOS.command iphoneos
 
 Собираются приложение и `build-iphoneos/Release-iphoneos/BezWriteOverlay.dylib` без подписи. Симулятор не подтверждает совместимость с игрой.
 
-Для подготовки пакета под **подтверждённый rootless loader**, читающий стандартный фильтр MobileSubstrate, на Mac дополнительно нужны ldid и dpkg-deb с поддержкой --root-owner-group:
+Для подготовки пакета под **подтверждённый rootless loader**, читающий стандартный фильтр MobileSubstrate, на Mac нужны штатный codesign (в составе Xcode) и Python 3:
 
 ```sh
 sh tools/package_overlay.sh "$PWD/build-iphoneos/Release-iphoneos/BezWriteOverlay.dylib" rootless
 ```
 
-Результат: `.build/BezWriteOverlay-0.4.0-rootless.deb`. Для подтверждённой rootful среды последним аргументом задаётся `rootful`. Скрипт подписывает копию dylib, кладёт её и фильтр в `/var/jb/Library/MobileSubstrate/DynamicLibraries` либо `/Library/MobileSubstrate/DynamicLibraries` и собирает пакет. Он ничего не устанавливает. Эти пути — два явно выбираемых формата упаковки, а не утверждение о структуре Relaxin.
+Результат: `.build/BezWriteOverlay-0.4.0-rootless.deb`. Для подтверждённой rootful среды последним аргументом задаётся `rootful`. Скрипт подписывает копию dylib штатным codesign и формирует deb средствами Python, помещая её и фильтр в `/var/jb/Library/MobileSubstrate/DynamicLibraries` либо `/Library/MobileSubstrate/DynamicLibraries` и собирает пакет. Он ничего не устанавливает. Эти пути — два явно выбираемых формата упаковки, а не утверждение о структуре Relaxin.
 
 Установка выполняется существующим пакетным менеджером совместимой среды, после чего игру полностью закрывают и открывают снова. Start в BezWrite только открывает игру; подключением модуля занимается tweak-loader. Удаление пакета и перезапуск игры отключают модуль. Выгрузка dylib из живого процесса не поддерживается.
 

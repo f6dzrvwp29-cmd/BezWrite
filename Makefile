@@ -7,6 +7,7 @@ OBJECTS := $(patsubst %.cpp,.build/%.o,$(SOURCES))
 verify: .build/bezwrite_checks
 	./.build/bezwrite_checks
 	python3 tools/audit_sources.py
+	python3 -m unittest discover -s tests -p '*_checks.py'
 .build/bezwrite_checks: $(OBJECTS)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 .build/%.o: %.cpp
