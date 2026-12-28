@@ -55,21 +55,21 @@ void SBFrontmostApplicationDisplayIdentifier(mach_port_t,char*) __attribute__((w
 @interface UIWindow(BWHUDPrivate)
 - (unsigned int)_contextId;
 @end
-@protocol BWDispatcher
+@protocol BWDispatcher <NSObject>
 - (void)_installEventRunLoopSources:(CFRunLoopRef)loop;
 @end
-@protocol BWHosting
+@protocol BWHosting <NSObject>
 - (void)registerWindowWithContextID:(unsigned int)context atLevel:(double)level;
 @end
-@protocol BWOrientation
+@protocol BWOrientation <NSObject>
 - (long long)activeInterfaceOrientation;
 - (void)setHandler:(id)handler;
 - (void)invalidate;
 @end
-@protocol BWOrientationUpdate
+@protocol BWOrientationUpdate <NSObject>
 - (long long)orientation;
 @end
-@protocol BWAXEvent
+@protocol BWAXEvent <NSObject>
 + (instancetype)representationWithHIDEvent:(IOHIDEventRef)event hidStreamIdentifier:(NSString*)identifier;
 - (BOOL)isTouchDown;
 - (BOOL)isMove;
