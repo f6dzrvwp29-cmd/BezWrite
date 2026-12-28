@@ -1,9 +1,9 @@
-name: Build BezWrite IPA and TIPA
+name: Build BezWrite TIPA
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, codex/background-hud-ios-build]
 
 permissions:
   contents: read
@@ -41,22 +41,23 @@ jobs:
         run: |
           set -o pipefail
           bash BUILD_IOS.command iphoneos 2>&1 | tee build-ios.log
-      - name: Verify IPA and TIPA payloads
+      - name: Verify TIPA payload and app assets
         run: |
           set -euo pipefail
-          test -f dist/BezWrite-0.4.2.ipa
+          test ! -e dist/BezWrite-0.4.2.ipa
           test -f dist/BezWrite-0.4.2.tipa
-          cmp dist/BezWrite-0.4.2.ipa dist/BezWrite-0.4.2.tipa
           codesign --verify --strict build-iphoneos/Release-iphoneos/BezWrite.app
+          codesign -d --entitlements :- build-iphoneos/Release-iphoneos/BezWrite.app > .build/app-entitlements.plist 2>/dev/null
+          python3 -c 'import pathlib,plistlib; app=pathlib.Path("build-iphoneos/Release-iphoneos/BezWrite.app"); rights=plistlib.loads(pathlib.Path(".build/app-entitlements.plist").read_bytes()); info=plistlib.loads((app/"Info.plist").read_bytes()); assert rights["com.apple.private.security.container-required"]==info["CFBundleIdentifier"]'
           python3 -c 'import pathlib,plistlib; app=pathlib.Path("build-iphoneos/Release-iphoneos/BezWrite.app"); info=plistlib.loads((app/"Info.plist").read_bytes()); assert info["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"]=="AppIcon"; assert (app/"Assets.car").is_file()'
           git rev-parse HEAD > dist/COMMIT.txt
           cd dist
-          shasum -a 256 *.ipa *.tipa COMMIT.txt > SHA256SUMS
-      - name: Upload IPA and TIPA
+          shasum -a 256 *.tipa COMMIT.txt > SHA256SUMS
+      - name: Upload TIPA
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: BezWrite-0.4.2-ipa-tipa
-          path: dist/
+          name: BezWrite-0.4.2-tipa
+          path: dist/*.tipa
           if-no-files-found: error
           retention-days: 14
       - name: Upload build log

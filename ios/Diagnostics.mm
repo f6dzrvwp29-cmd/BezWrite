@@ -2,6 +2,7 @@
 #import <OSLog/OSLog.h>
 #include "AppStorage.hpp"
 #include "DiagnosticLog.hpp"
+#include "StoragePaths.hpp"
 #include <atomic>
 #include <fcntl.h>
 #include <mutex>
@@ -86,14 +87,9 @@ void BWDiagnosticsInitialize(NSString* role,NSURL* preferredDataDirectory,int in
             if(logDescriptor<0)storageFailure=[NSString stringWithFormat:@"inherited log: errno %d",errno];
         }else {
             NSMutableArray<NSURL*>* candidates=[NSMutableArray new];
-            if(preferredDataDirectory)[candidates addObject:preferredDataDirectory];
-            else {
-                NSURL* documents=[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
-                if(documents)[candidates addObject:documents];
-            }
-            NSURL* caches=[NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
-            if(caches)[candidates addObject:caches];
-            [candidates addObject:[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES]];
+            NSError* rootError=nil;NSURL* root=bezwrite::writableDataDirectory(preferredDataDirectory,&rootError);
+            if(root)[candidates addObject:root];
+            else storageFailure=rootError.description?:@"No writable app directory";
             for(NSURL* base in candidates) {
                 NSURL* directory=[base URLByAppendingPathComponent:@"BezWriteDiagnostics" isDirectory:YES];
                 std::error_code error;
@@ -140,7 +136,7 @@ void BWDiagnosticsCaptureSystemLog() {
     }@catch(NSException* exception){BWDiagnosticEvent(@"system-log.exception",exception.reason);}
 }
 
-NSURL* BWDiagnosticsSnapshot(NSError** error) {
+NSString* BWDiagnosticsText() {
     BWDiagnosticsCaptureSystemLog();
     std::lock_guard lock(logMutex);
     NSMutableData* report=[NSMutableData new];
@@ -157,9 +153,15 @@ NSURL* BWDiagnosticsSnapshot(NSError** error) {
     }
     add(@"\n--- recent app events (also retained if file writes failed) ---\n");
     for(NSString* record in recentEvents)add(record);
-    NSURL* directory=[[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES] URLByAppendingPathComponent:@"BezWriteDiagnosticExport" isDirectory:YES];
-    if(![NSFileManager.defaultManager createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:error])return nil;
+    NSString* text=[[NSString alloc]initWithData:report encoding:NSUTF8StringEncoding];
+    return text?:[[NSString alloc]initWithData:report encoding:NSISOLatin1StringEncoding]?:@"BezWrite: diagnostic text unavailable";
+}
+NSURL* BWDiagnosticsSnapshot(NSError** error) {
+    NSString* text=BWDiagnosticsText();
+    NSURL* root=bezwrite::writableDataDirectory(nil,error);if(!root)return nil;
+    NSURL* directory=[root URLByAppendingPathComponent:@"BezWriteDiagnosticExports" isDirectory:YES];
+    if(!bezwrite::writableDataDirectory(directory,error))return nil;
     NSURL* output=[directory URLByAppendingPathComponent:@"BezWrite-diagnostics.txt"];
-    if(![report writeToURL:output options:NSDataWritingAtomic error:error])return nil;
+    if(![text writeToURL:output atomically:YES encoding:NSUTF8StringEncoding error:error])return nil;
     return output;
 }

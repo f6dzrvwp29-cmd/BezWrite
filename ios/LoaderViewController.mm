@@ -1,8 +1,6 @@
 #import "LoaderViewController.h"
 #import "Diagnostics.h"
 #import "AppearanceStore.hpp"
-#include "EquipmentFontData.hpp"
-#import <CoreText/CoreText.h>
 #import "BezWriteViewController.h"
 #import "HUDHost.h"
 #include "HUDLaunchFlow.hpp"
@@ -19,7 +17,7 @@ UIColor* MDColor(unsigned rgb,CGFloat alpha=1){
     const auto p=bezwrite::appearancePalette(loaderAppearance,loaderSystemLight);
     switch(rgb){
     case 0x141218:rgb=p.background;break;
-    case 0x211F26:rgb=p.surface;alpha*=loaderAppearance.opacity;break;
+    case 0x211F26:rgb=p.surface;break;
     case 0xEADDFF:rgb=p.elevated;break;
     case 0xD0BCFF:case 0xBFA6F3:rgb=p.accent;break;
     case 0x381E72:case 0x21005D:rgb=p.onAccent;break;
@@ -29,20 +27,7 @@ UIColor* MDColor(unsigned rgb,CGFloat alpha=1){
     }
     return MDRawColor(rgb,alpha);
 }
-bool MDReduceMotion(){return loaderAppearance.reduceMotion||UIAccessibilityIsReduceMotionEnabled();}
-UIFont* MDEquipmentFont(CGFloat size){
-    static NSString* name;static dispatch_once_t once;
-    dispatch_once(&once,^{
-        CFDataRef data=CFDataCreate(kCFAllocatorDefault,bezwrite::artwork::equipmentFont,sizeof(bezwrite::artwork::equipmentFont));
-        if(!data)return;
-        CGDataProviderRef provider=CGDataProviderCreateWithCFData(data);
-        if(!provider){CFRelease(data);return;}
-        CGFontRef font=CGFontCreateWithDataProvider(provider);
-        if(font){CTFontManagerRegisterGraphicsFont(font,nullptr);name=CFBridgingRelease(CGFontCopyPostScriptName(font));CGFontRelease(font);}
-        CGDataProviderRelease(provider);CFRelease(data);
-    });
-    return name?[UIFont fontWithName:name size:size]:nil;
-}
+bool MDReduceMotion(){return UIAccessibilityIsReduceMotionEnabled();}
 UIFont* MDFont(CGFloat size,UIFontWeight weight){
     UIFont* base=[UIFont systemFontOfSize:size weight:weight];
     return [[UIFontMetrics defaultMetrics] scaledFontForFont:base];
@@ -79,7 +64,6 @@ void MDSetLabelColor(UILabel* label,unsigned rgb){if([label isKindOfClass:MDThem
 void MDSetButtonTitle(UIButton* button,NSString* title){if(button.configuration){UIButtonConfiguration* config=[button.configuration copy];config.title=title;button.configuration=config;}else [button setTitle:title forState:UIControlStateNormal];}
 UIStackView* MDColumn(NSArray<UIView*>* views,CGFloat spacing){UIStackView* stack=[[UIStackView alloc]initWithArrangedSubviews:views];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=spacing;stack.translatesAutoresizingMaskIntoConstraints=NO;return stack;}
 UIView* MDCard(NSArray<UIView*>* views){MDPanel* card=[MDPanel new];card.translatesAutoresizingMaskIntoConstraints=NO;card.layer.cornerRadius=22;UIStackView* stack=MDColumn(views,14);[card addSubview:stack];[NSLayoutConstraint activateConstraints:@[[stack.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:20],[stack.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-20],[stack.topAnchor constraintEqualToAnchor:card.topAnchor constant:20],[stack.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-20]]];return card;}
-UILabel* MDWeapon(NSString* glyph,CGFloat size){UILabel* label=MDText(glyph,size,UIFontWeightRegular,0xD0BCFF);UIFont* font=MDEquipmentFont(size);label.font=font?:MDFont(size,UIFontWeightBold);if(!font)label.text=@"BW";label.textAlignment=NSTextAlignmentCenter;label.numberOfLines=1;label.adjustsFontSizeToFitWidth=YES;label.minimumScaleFactor=.35;return label;}
 void MDApplyTheme(UIView* view){
     if([view isKindOfClass:MDThemeLabel.class])((UILabel*)view).textColor=MDColor(((MDThemeLabel*)view).sourceRGB);
     if([view isKindOfClass:MDPanel.class]){view.backgroundColor=MDColor(0x211F26);view.layer.borderWidth=.5;view.layer.borderColor=MDRawColor(bezwrite::appearancePalette(loaderAppearance,loaderSystemLight).border,.6).CGColor;}
@@ -97,6 +81,7 @@ void MDApplyTheme(UIView* view){
 @implementation MDLaunchBackdrop
 - (void)drawRect:(CGRect)rect {
     [MDColor(0x141218) setFill];UIRectFill(self.bounds);
+    if(!bezwrite::appearancePalette(loaderAppearance,loaderSystemLight).light)return;
     const CGFloat w=self.bounds.size.width,h=self.bounds.size.height;
     [MDColor(0xD0BCFF,.065) setFill];[[UIBezierPath bezierPathWithOvalInRect:CGRectMake(w-210,-80,370,370)] fill];
     [MDColor(0xD0BCFF,.025) setFill];[[UIBezierPath bezierPathWithOvalInRect:CGRectMake(-180,h-300,420,420)] fill];
@@ -182,8 +167,7 @@ void MDApplyTheme(UIView* view){
     UISegmentedControl* _tabs;
     UIScrollView* _launchScroll;UIScrollView* _themeScroll;
     UISegmentedControl* _themePalette;UISegmentedControl* _themeMode;
-    UISwitch* _themeContrast;UISwitch* _themeMotion;
-    UISlider* _themeOpacity;UILabel* _themeOpacityValue;
+    UILabel* _appearanceStatus;
     MDStartControl* _start;
     UILabel* _stageTitle;UILabel* _stageDetail;
     UIImageView* _stageIcon;
@@ -225,8 +209,7 @@ void MDApplyTheme(UIView* view){
     [NSLayoutConstraint activateConstraints:@[[header.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:22],[header.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-22],[header.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16],[header.heightAnchor constraintGreaterThanOrEqualToConstant:56],[_tabs.leadingAnchor constraintEqualToAnchor:header.leadingAnchor],[_tabs.trailingAnchor constraintEqualToAnchor:header.trailingAnchor],[_tabs.topAnchor constraintEqualToAnchor:header.bottomAnchor constant:18],[_tabs.heightAnchor constraintEqualToConstant:42],[_telegram.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],[_telegram.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-6]]];
     for(UIScrollView* scroll in @[_launchScroll,_themeScroll])[NSLayoutConstraint activateConstraints:@[[scroll.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor],[scroll.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor],[scroll.topAnchor constraintEqualToAnchor:_tabs.bottomAnchor constant:12],[scroll.bottomAnchor constraintEqualToAnchor:_telegram.topAnchor constant:-4]]];
 
-    UIStackView* equipment=[[UIStackView alloc]initWithArrangedSubviews:@[MDWeapon(@"W",36),MDWeapon(@"Z",36),MDWeapon(@"A",36)]];equipment.distribution=UIStackViewDistributionFillEqually;equipment.spacing=16;[equipment.heightAnchor constraintEqualToConstant:48].active=YES;
-    UIView* hero=MDCard(@[MDText(@"ТВОЯ ПАНЕЛЬ УПРАВЛЕНИЯ",10,UIFontWeightSemibold,0xD0BCFF),MDText(@"Готов к запуску",30,UIFontWeightBold,0xE6E0E9),MDText(@"Standoff 2 · HUD и меню в одном месте",14,UIFontWeightRegular,0xCAC4D0),equipment]);
+    UIView* hero=MDCard(@[MDText(@"ПАНЕЛЬ УПРАВЛЕНИЯ",10,UIFontWeightSemibold,0xD0BCFF),MDText(@"Готов к запуску",30,UIFontWeightBold,0xE6E0E9),MDText(@"Standoff 2 · HUD и меню в одном месте",14,UIFontWeightRegular,0xCAC4D0)]);
     _stageTitle=MDText(@"Запустить игру",17,UIFontWeightSemibold,0xE6E0E9);
     _stageDetail=MDText(@"Start подготовит HUD и затем откроет Standoff 2.",13,UIFontWeightRegular,0xCAC4D0);_stageDetail.numberOfLines=5;
     _stageIcon=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"arrow.up.right.circle"]];_stageIcon.translatesAutoresizingMaskIntoConstraints=NO;_stageIcon.contentMode=UIViewContentModeScaleAspectFit;[_stageIcon.widthAnchor constraintEqualToConstant:25].active=YES;[_stageIcon.heightAnchor constraintEqualToConstant:25].active=YES;
@@ -240,18 +223,11 @@ void MDApplyTheme(UIView* view){
     [self mountStack:MDColumn(@[hero,statusCard,_start,MDCard(@[actions])],16) inScroll:_launchScroll];
 
     _themePalette=[[UISegmentedControl alloc]initWithItems:@[@"Лёд",@"Лиловый",@"Мята",@"Янтарь",@"Графит"]];_themePalette.selectedSegmentIndex=_appearance.palette;_themePalette.apportionsSegmentWidthsByContent=YES;
-    _themeMode=[[UISegmentedControl alloc]initWithItems:@[@"Тёмная",@"Светлая",@"Системная"]];_themeMode.selectedSegmentIndex=_appearance.mode;
+    _themeMode=[[UISegmentedControl alloc]initWithItems:@[@"AMOLED",@"Светлая"]];_themeMode.selectedSegmentIndex=_appearance.mode;
     for(UISegmentedControl* control in @[_themePalette,_themeMode]){[control.heightAnchor constraintEqualToConstant:40].active=YES;[control addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];}
-    _themeContrast=[UISwitch new];_themeContrast.on=_appearance.highContrast;[_themeContrast addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];
-    _themeMotion=[UISwitch new];_themeMotion.on=_appearance.reduceMotion;[_themeMotion addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];
-    _themeOpacity=[UISlider new];_themeOpacity.minimumValue=.7;_themeOpacity.maximumValue=1;_themeOpacity.value=_appearance.opacity;_themeOpacity.continuous=NO;[_themeOpacity addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];
-    _themeOpacityValue=MDText(@"",13,UIFontWeightSemibold,0xD0BCFF);
-    UIStackView* opacityRow=[[UIStackView alloc]initWithArrangedSubviews:@[MDText(@"Плотность панелей",14,UIFontWeightMedium,0xE6E0E9),_themeOpacityValue]];opacityRow.distribution=UIStackViewDistributionEqualSpacing;
-    UIView* preview=MDCard(@[MDText(@"ПРЕДПРОСМОТР",10,UIFontWeightSemibold,0xD0BCFF),MDWeapon(@"Z",46),MDText(@"Твой цвет. Чистый интерфейс.",20,UIFontWeightSemibold,0xE6E0E9),MDText(@"Тема лоадера и игрового меню",13,UIFontWeightRegular,0xCAC4D0)]);
-    UIView* palettes=MDCard(@[MDText(@"Акцент",16,UIFontWeightSemibold,0xE6E0E9),_themePalette,MDText(@"Режим",16,UIFontWeightSemibold,0xE6E0E9),_themeMode]);
-    UIView* options=MDCard(@[[self settingRow:@"Повышенный контраст" control:_themeContrast],[self settingRow:@"Меньше анимаций" control:_themeMotion],opacityRow,_themeOpacity]);
-    UIButton* reset=[self actionButton:@"Сбросить оформление" symbol:@"arrow.counterclockwise" action:@selector(resetTheme)];
-    [self mountStack:MDColumn(@[preview,palettes,options,MDText(@"Лоадер обновляется сразу. Перезапусти HUD, чтобы применить тему к его меню.",12,UIFontWeightRegular,0x938F99),reset],16) inScroll:_themeScroll];
+    _appearanceStatus=MDText(@"",12,UIFontWeightRegular,0xF2B8B5);_appearanceStatus.hidden=YES;
+    UIView* options=MDCard(@[MDText(@"Акцент",16,UIFontWeightSemibold,0xE6E0E9),_themePalette,MDText(@"Режим",16,UIFontWeightSemibold,0xE6E0E9),_themeMode,_appearanceStatus]);
+    [self mountStack:MDColumn(@[options],16) inScroll:_themeScroll];
     [self applyAppearance];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resignActive) name:UIApplicationWillResignActiveNotification object:nil];
 }
@@ -267,24 +243,19 @@ void MDApplyTheme(UIView* view){
 - (void)switchTab {_launchScroll.hidden=_tabs.selectedSegmentIndex!=0;_themeScroll.hidden=_tabs.selectedSegmentIndex!=1;}
 - (void)applyAppearance {
     loaderAppearance=_appearance;
-    UIUserInterfaceStyle style=_appearance.mode==2?UIUserInterfaceStyleUnspecified:_appearance.mode==1?UIUserInterfaceStyleLight:UIUserInterfaceStyleDark;
+    UIUserInterfaceStyle style=_appearance.mode==1?UIUserInterfaceStyleLight:UIUserInterfaceStyleDark;
     if(self.overrideUserInterfaceStyle!=style)self.overrideUserInterfaceStyle=style;
     loaderSystemLight=self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight;
     MDApplyTheme(self.view);[_start refreshTheme];
     _stageIcon.tintColor=MDColor(((MDThemeLabel*)_stageDetail).sourceRGB==0xF2B8B5?0xF2B8B5:0xD0BCFF);
-    _themeOpacityValue.text=[NSString stringWithFormat:@"%.0f%%",_appearance.opacity*100];
     [self setNeedsStatusBarAppearanceUpdate];
 }
 - (void)themeChanged {
-    _appearance.palette=int(_themePalette.selectedSegmentIndex);_appearance.mode=int(_themeMode.selectedSegmentIndex);_appearance.opacity=_themeOpacity.value;_appearance.highContrast=_themeContrast.on;_appearance.reduceMotion=_themeMotion.on;
-    NSError* error=nil;
-    if(!bezwrite::saveAppearance(_appearance,nil,&error)) {
-        UIAlertController* alert=[UIAlertController alertControllerWithTitle:@"Не удалось сохранить тему" message:error.localizedDescription preferredStyle:UIAlertControllerStyleAlert];[alert addAction:[UIAlertAction actionWithTitle:@"Закрыть" style:UIAlertActionStyleCancel handler:nil]];[self presentViewController:alert animated:YES completion:nil];
-    }
+    _appearance.palette=int(_themePalette.selectedSegmentIndex);_appearance.mode=int(_themeMode.selectedSegmentIndex);
+    NSError* error=nil;BOOL saved=bezwrite::saveAppearance(_appearance,nil,&error);
+    _appearanceStatus.hidden=saved;
+    _appearanceStatus.text=saved?@"":@"Не удалось сохранить. Тема действует до закрытия приложения; диагностика доступна через «Поделиться логом».";
     [self applyAppearance];
-}
-- (void)resetTheme {
-    _appearance={};_themePalette.selectedSegmentIndex=_appearance.palette;_themeMode.selectedSegmentIndex=_appearance.mode;_themeOpacity.value=_appearance.opacity;_themeContrast.on=_appearance.highContrast;_themeMotion.on=_appearance.reduceMotion;[self themeChanged];
 }
 - (void)traitCollectionDidChange:(UITraitCollection*)previous {
     [super traitCollectionDidChange:previous];if([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previous]&&_backdrop)[self applyAppearance];
@@ -299,16 +270,14 @@ void MDApplyTheme(UIView* view){
     __weak BWLoaderViewController* weakSelf=self;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
         NSError* error=nil;NSURL* url=BWDiagnosticsSnapshot(&error);
+        NSString* fallback=nil;
+        if(!url){BWDiagnosticEvent(@"export.text-fallback",error.description);fallback=BWDiagnosticsText();}
         dispatch_async(dispatch_get_main_queue(),^{
             BWLoaderViewController* owner=weakSelf;if(!owner)return;owner->_exportPending=NO;owner->_tabs.enabled=YES;owner->_logsButton.enabled=YES;
             MDSetButtonTitle(owner->_logsButton,@"Поделиться логом");
             if(!owner->_visible||owner.presentedViewController||UIApplication.sharedApplication.applicationState!=UIApplicationStateActive)return;
-            if(!url) {
-                UIAlertController* alert=[UIAlertController alertControllerWithTitle:@"Не удалось сохранить лог" message:error.localizedDescription?:@"Каталог экспорта недоступен" preferredStyle:UIAlertControllerStyleAlert];
-                [alert addAction:[UIAlertAction actionWithTitle:@"Закрыть" style:UIAlertActionStyleCancel handler:nil]];
-                [owner presentViewController:alert animated:YES completion:nil];return;
-            }
-            UIActivityViewController* share=[[UIActivityViewController alloc]initWithActivityItems:@[url] applicationActivities:nil];
+            id item=url?:fallback?:@"BezWrite: diagnostic report unavailable";
+            UIActivityViewController* share=[[UIActivityViewController alloc]initWithActivityItems:@[item] applicationActivities:nil];
             share.popoverPresentationController.sourceView=owner->_logsButton;share.popoverPresentationController.sourceRect=owner->_logsButton.bounds;
             [owner presentViewController:share animated:YES completion:nil];
         });

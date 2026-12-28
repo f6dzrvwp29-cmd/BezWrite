@@ -116,8 +116,8 @@ struct Artwork {
     }
     void icon(int i,ImVec2 center,ImU32 tint=IM_COL32_WHITE,ImDrawList* dl=nullptr) {
         if(equipment&&(i==0||i==9||(i>=2&&i<=6))) {
-            static const char* navigation[]={"&","j","!","*","+"};
-            bezwrite::artwork::equipmentGlyph(dl?dl:GetWindowDrawList(),equipment,i==0?"W":i==9?"p":navigation[i-2],center,i==9?24.f:23.f,GetColorU32(tint),i==0?28.f:26.f);return;
+            static const char* navigation[]={"&","p","!","*","+"};
+            bezwrite::artwork::equipmentGlyph(dl?dl:GetWindowDrawList(),equipment,i==0?"!":i==9?"p":navigation[i-2],center,i==9?24.f:23.f,GetColorU32(tint),i==0?28.f:26.f);return;
         }
         auto* a=GetIO().Fonts;
         auto* r=a->GetCustomRectByIndex(ids[i]);
@@ -380,8 +380,8 @@ void Menu::Impl::search() {
 
 void Menu::Impl::draw(Menu& menu) {
     colors=themes[std::clamp(current.theme,0,4)];
-    reduceAnimations=appearance&&appearance->reduceMotion;
-    if(appearance){auto palette=bezwrite::appearancePalette(*appearance,systemLight);auto packed=[](unsigned c){return IM_COL32((c>>16)&255,(c>>8)&255,c&255,255);};colors={packed(palette.accent),packed(palette.onAccent),packed(palette.text),packed(palette.elevated)};dim=packed(palette.secondary);cardBg=alpha(packed(palette.surface),int(appearance->opacity*255));}
+    reduceAnimations=false;
+    if(appearance){auto palette=bezwrite::appearancePalette(*appearance,systemLight);auto packed=[](unsigned c){return IM_COL32((c>>16)&255,(c>>8)&255,c&255,255);};colors={packed(palette.accent),packed(palette.onAccent),packed(palette.text),packed(palette.elevated)};dim=packed(palette.secondary);cardBg=alpha(packed(palette.surface),255);}
     else {dim=alpha(colors.accent,145);cardBg=alpha(colors.dark,118);}
     blurred=menu.blurTexture;
     PushFont(icons.font);
@@ -432,7 +432,7 @@ void Menu::Impl::draw(Menu& menu) {
         auto* dl=GetWindowDrawList();
         dl->PushClipRectFullScreen();
         dl->AddRectFilled(xy(p,4,9),xy(p,width+4,height+9),IM_COL32(0,0,0,70),16);
-        glass(dl,p,{width,height},14,blurred,colors.elevated,appearance?appearance->opacity:1.f);
+        glass(dl,p,{width,height},14,blurred,colors.elevated,1.f);
         dl->AddRect(p,xy(p,width,height),alpha(colors.accent,65),12,0,1);
         dl->AddLine(xy(p,18,1),xy(p,width-18,1),alpha(colors.accent,150),1);
         dl->PopClipRect();

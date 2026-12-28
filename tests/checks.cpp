@@ -166,7 +166,7 @@ int main(){try{
             ImGui::NewFrame();overlay.draw(frame,settings,edges);ImGui::Render();
             require(ImGui::GetDrawData()->TotalVtxCount>0,"box and line-origin variants emit geometry");
         }
-        for(int mode=0;mode<3;++mode)for(int palette=0;palette<5;++palette){Appearance appearance;appearance.mode=mode;appearance.palette=palette;appearance.reduceMotion=true;menu.setAppearance(appearance,true);ImGui::NewFrame();menu.draw();ImGui::Render();require(ImGui::GetDrawData()->TotalVtxCount>0,"all appearance palettes and modes render menu geometry");}
+        for(int mode=0;mode<2;++mode)for(int palette=0;palette<5;++palette){Appearance appearance;appearance.mode=mode;appearance.palette=palette;menu.setAppearance(appearance,true);ImGui::NewFrame();menu.draw();ImGui::Render();require(ImGui::GetDrawData()->TotalVtxCount>0,"all appearance palettes and modes render menu geometry");}
         frame.captured=std::chrono::steady_clock::now()-std::chrono::seconds(1);
         ImGui::NewFrame();overlay.draw(frame,settings,edges);ImGui::Render();
         require(ImGui::GetDrawData()->TotalVtxCount==0,"stale frame never renders game data");

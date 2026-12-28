@@ -1,10 +1,9 @@
-"""Package a complete iPhone app bundle as IPA and byte-identical TIPA."""
+"""Package a complete iPhone app bundle as TIPA only."""
 import argparse
 import os
 from pathlib import Path
 import plistlib
 import re
-import shutil
 import stat
 import struct
 import tempfile
@@ -57,8 +56,8 @@ def main():
             elif path.is_file():entries.append(path)
         args.output_directory.mkdir(parents=True,exist_ok=True)
         with tempfile.TemporaryDirectory(dir=args.output_directory) as temporary:
-            ipa=Path(temporary)/(stem+'.ipa');tipa=ipa.with_suffix('.tipa')
-            with zipfile.ZipFile(ipa,'w',zipfile.ZIP_DEFLATED) as archive:
+            tipa=Path(temporary)/(stem+'.tipa')
+            with zipfile.ZipFile(tipa,'w',zipfile.ZIP_DEFLATED) as archive:
                 for path in entries:
                     name='Payload/'+app.name+'/'+path.relative_to(app).as_posix()
                     if path.is_symlink():
@@ -66,12 +65,14 @@ def main():
                         entry.external_attr=(stat.S_IFLNK|0o777)<<16
                         archive.writestr(entry,os.readlink(path).encode())
                     else:archive.write(path,name)
-            with zipfile.ZipFile(ipa) as archive:
+            with zipfile.ZipFile(tipa) as archive:
                 if archive.testzip() is not None:raise ValueError('Archive CRC check failed')
-            shutil.copyfile(ipa,tipa)
-            for path in (ipa,tipa):
-                output=args.output_directory/path.name;os.replace(path,output);print(output)
+            output=args.output_directory/tipa.name;os.replace(tipa,output)
+            legacy=args.output_directory/(stem+'.ipa')
+            if legacy.is_file():legacy.unlink()
+            print(output)
     except (ValueError,OSError,plistlib.InvalidFileException,struct.error) as error:
         parser.exit(1,str(error)+'\n')
 
 if __name__=='__main__':main()
+

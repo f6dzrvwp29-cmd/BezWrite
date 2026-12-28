@@ -4,6 +4,8 @@
 #import "BezWriteViewController.h"
 #import "Diagnostics.h"
 #include "AppStorage.hpp"
+#include "StoragePaths.hpp"
+#include "AppearanceStore.hpp"
 #import <TargetConditionals.h>
 #import <objc/runtime.h>
 #import <notify.h>
@@ -24,6 +26,7 @@
 #include <sys/file.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <vector>
 
 static constexpr const char* stopNotification="dev.gotovoid.BezWrite.hud.stop";
 static std::atomic<std::uint64_t> launchGeneration=0;
@@ -103,9 +106,10 @@ static void reportReady(NSString* error) {
 
 void BWStartHUD(void (^completion)(BOOL,NSString*)) {
     BWDiagnosticEvent(@"hud.start-request",@"");
-    NSURL* documents=[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
+    NSError* storageError=nil;
+    NSURL* documents=bezwrite::writableDataDirectory(nil,&storageError);
     NSString* executable=NSBundle.mainBundle.executablePath;
-    if(!documents||!executable){completion(NO,@"Не удалось определить пути приложения");return;}
+    if(!documents||!executable){NSString* reason=storageError.localizedDescription?:@"Не удалось определить пути приложения";BWDiagnosticEvent(@"hud.storage-failed",reason);completion(NO,reason);return;}
     std::error_code directoryError;
     if(!bezwrite::prepareDataDirectory(documents.path.fileSystemRepresentation,directoryError)) {
         NSString* message=[NSString stringWithFormat:@"Не удалось подготовить каталог HUD: %s (%d)",directoryError.message().c_str(),directoryError.value()];
@@ -140,8 +144,12 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         if(diagnosticFD>=0&&!error)error=posix_spawn_file_actions_adddup2(&actions,diagnosticFD,199);
         if(diagnosticFD<0)BWDiagnosticEvent(@"hud.log-unavailable",@"Child log could not be opened; readiness errors will still be recorded");
         const char* arguments[]={executable.fileSystemRepresentation,"--bezwrite-hud",documents.path.fileSystemRepresentation,"198",launchStop.UTF8String,nullptr};
+        std::vector<std::string> environment;
+        for(char** item=environ;item&&*item;++item)if(!std::string_view(*item).starts_with("BEZWRITE_APPEARANCE="))environment.emplace_back(*item);
+        environment.push_back("BEZWRITE_APPEARANCE="+bezwrite::serializeAppearance(bezwrite::loadAppearance()));
+        std::vector<char*> environmentPointers;for(auto& item:environment)environmentPointers.push_back(item.data());environmentPointers.push_back(nullptr);
         pid_t child=0;
-        if(!error)error=posix_spawn(&child,arguments[0],&actions,&attributes,const_cast<char**>(arguments),environ);
+        if(!error)error=posix_spawn(&child,arguments[0],&actions,&attributes,const_cast<char**>(arguments),environmentPointers.data());
         if(diagnosticFD>=0)close(diagnosticFD);
         posix_spawn_file_actions_destroy(&actions);posix_spawnattr_destroy(&attributes);close(descriptors[1]);
         if(error){close(descriptors[0]);NSString* message=[NSString stringWithFormat:@"Jailbreak-среда отклонила запуск HUD: %s",strerror(error)];BWDiagnosticEvent(@"hud.spawn-failed",[NSString stringWithFormat:@"code=%d %@",error,message]);dispatch_async(dispatch_get_main_queue(),^{completion(NO,message);});return;}

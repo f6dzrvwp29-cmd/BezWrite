@@ -7,3 +7,4 @@ void BWDiagnosticEvent(NSString* stage,NSString* detail);
 void BWDiagnosticsCaptureSystemLog(void);
 int BWDiagnosticsCreateHUDLog(void);
 NSURL* BWDiagnosticsSnapshot(NSError** error);
+NSString* BWDiagnosticsText(void);

@@ -2,6 +2,7 @@
 #import "MetalRenderer.h"
 #import "Diagnostics.h"
 #include "AppearanceStore.hpp"
+#include "StoragePaths.hpp"
 #import "ProfileLoader.hpp"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include "MachReader.hpp"
@@ -147,7 +148,10 @@ struct BWImGuiScope {
     BWDiagnosticEvent(@"graphics.begin",_externalHUD?@"HUD process":@"application menu");
     _worker=std::make_unique<bezwrite::CaptureWorker>(_memory);
     self.view.opaque=!(_localGame||_externalHUD);
-    self.view.backgroundColor=(_localGame||_externalHUD)?UIColor.clearColor:[UIColor colorWithWhite:.035 alpha:1];
+    const auto appearance=bezwrite::loadAppearance(_externalHUD?_dataDirectory:nil);
+    self.overrideUserInterfaceStyle=appearance.mode==1?UIUserInterfaceStyleLight:UIUserInterfaceStyleDark;
+    const auto background=bezwrite::appearancePalette(appearance,false).background;
+    self.view.backgroundColor=(_localGame||_externalHUD)?UIColor.clearColor:[UIColor colorWithRed:((background>>16)&255)/255.0 green:((background>>8)&255)/255.0 blue:(background&255)/255.0 alpha:1];
     id<MTLDevice> device=MTLCreateSystemDefaultDevice();
     BWDiagnosticEvent(@"metal.device",device.name?:@"MTLCreateSystemDefaultDevice returned nil");
     if(!device){
@@ -166,14 +170,10 @@ struct BWImGuiScope {
         UIPasteboard.generalPasteboard.string=[NSString stringWithUTF8String:value?:""]?:@"";
     };
     io.BackendPlatformName="BezWrite_iOS_UIKit";io.BackendRendererName="BezWrite_Metal";
-    NSURL* documents=_dataDirectory?:[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
-    std::error_code directoryError;
-    if(!documents||!bezwrite::prepareDataDirectory(documents.path.fileSystemRepresentation,directoryError)) {
-        NSString* message=documents?[NSString stringWithFormat:@"Не удалось подготовить каталог меню: %s (%d)",directoryError.message().c_str(),directoryError.value()]:@"Не удалось определить каталог меню";
-        [self showError:message];return;
-    }
-    _menu=std::make_unique<velocity_ui::Menu>(std::filesystem::path(documents.path.UTF8String)/"BezWrite.profiles");
-    _menu->setAppearance(bezwrite::loadAppearance(documents),self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight);
+    NSError* storageError=nil;NSURL* documents=bezwrite::writableDataDirectory(_dataDirectory,&storageError);
+    if(!documents)BWDiagnosticEvent(@"menu.persistence-unavailable",storageError.description);
+    _menu=std::make_unique<velocity_ui::Menu>(documents?std::filesystem::path(documents.path.UTF8String)/"BezWrite.profiles":std::filesystem::path{});
+    _menu->setAppearance((_externalHUD?bezwrite::loadAppearance(documents):bezwrite::loadAppearance()),self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight);
     NSData* bundled=[NSData dataWithBytes:bezwrite::bundledProfile length:sizeof(bezwrite::bundledProfile)-1];
     std::string reason;auto profile=bezwrite::loadProfile(bundled,reason);
     if(profile){_profile=std::make_shared<const bezwrite::Profile>(std::move(*profile));_menu->profileName=_profile->name;_menu->connectionStatus=reason;}
@@ -380,7 +380,7 @@ struct BWImGuiScope {
 - (BOOL)prefersStatusBarHidden{return YES;}
 - (void)traitCollectionDidChange:(UITraitCollection*)previous {
     [super traitCollectionDidChange:previous];
-    if(_menu&&[self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previous])_menu->setAppearance(bezwrite::loadAppearance(_dataDirectory),self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight);
+    if(_menu&&[self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previous])_menu->setAppearance((_externalHUD?bezwrite::loadAppearance(_dataDirectory):bezwrite::loadAppearance()),self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight);
 }
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation{return UIInterfaceOrientationLandscapeRight;}
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations{return _externalHUD?UIInterfaceOrientationMaskPortrait:UIInterfaceOrientationMaskLandscape;}

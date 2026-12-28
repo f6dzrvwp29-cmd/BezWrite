@@ -1,4 +1,17 @@
-# Current task: 0.4.2
+# Active task: video fixes, 0.4.2 (10)
+
+User requests: inspect attached video, remove loader weapon decorations (keep ESP
+icons), appearance only accent + AMOLED/light, no system mode, TIPA only.
+Preserve supplied icon and https://t.me/BezWrite. No delegation requested.
+
+Base head d72094df781a238e126fa9b15827d05d61f3f43c on
+f6dzrvwp29-cmd/BezWrite, codex/background-hud-ios-build.
+Build 9 run 52396438959 succeeded, including actual asset-catalog metadata.
+Current build 10 changes: docs/VIDEO_FIX_BUILD_10.md. Portable make verify passed.
+Next: commit, run Mac native tests + iPhone compilation/signature/assets verification,
+then return TIPA-only artifact. Metal nil remains unverified on the phone.
+
+# Previous work: 0.4.2
 
 Latest request: use the supplied neon B icon for the application/loader and
 change the loader Telegram link to https://t.me/BezWrite. Implemented as 0.4.2 (9).

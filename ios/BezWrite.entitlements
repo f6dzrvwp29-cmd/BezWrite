@@ -4,6 +4,8 @@
 <dict>
 	<key>application-identifier</key>
 	<string>dev.gotovoid.BezWrite</string>
+	<key>com.apple.private.security.container-required</key>
+	<string>dev.gotovoid.BezWrite</string>
 	<key>platform-application</key>
 	<true/>
 	<key>com.apple.QuartzCore.displayable-context</key>
@@ -34,3 +36,4 @@
 	<true/>
 </dict>
 </plist>
+
