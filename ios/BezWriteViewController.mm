@@ -1,6 +1,7 @@
 #import "BezWriteViewController.h"
 #import "MetalRenderer.h"
 #import "Diagnostics.h"
+#include "AppearanceStore.hpp"
 #import "ProfileLoader.hpp"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include "MachReader.hpp"
@@ -172,6 +173,7 @@ struct BWImGuiScope {
         [self showError:message];return;
     }
     _menu=std::make_unique<velocity_ui::Menu>(std::filesystem::path(documents.path.UTF8String)/"BezWrite.profiles");
+    _menu->setAppearance(bezwrite::loadAppearance(documents),self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight);
     NSData* bundled=[NSData dataWithBytes:bezwrite::bundledProfile length:sizeof(bezwrite::bundledProfile)-1];
     std::string reason;auto profile=bezwrite::loadProfile(bundled,reason);
     if(profile){_profile=std::make_shared<const bezwrite::Profile>(std::move(*profile));_menu->profileName=_profile->name;_menu->connectionStatus=reason;}
@@ -376,6 +378,10 @@ struct BWImGuiScope {
     _overlay.reset();if(_imguiContext){BWImGuiScope context(_imguiContext);ImGui::GetIO().AddMouseButtonEvent(0,false);}
 }
 - (BOOL)prefersStatusBarHidden{return YES;}
+- (void)traitCollectionDidChange:(UITraitCollection*)previous {
+    [super traitCollectionDidChange:previous];
+    if(_menu&&[self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previous])_menu->setAppearance(bezwrite::loadAppearance(_dataDirectory),self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight);
+}
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation{return UIInterfaceOrientationLandscapeRight;}
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations{return _externalHUD?UIInterfaceOrientationMaskPortrait:UIInterfaceOrientationMaskLandscape;}
 - (void)dealloc {

@@ -15,7 +15,7 @@ class AppArchiveChecks(unittest.TestCase):
         temporary=ROOT/'.build';temporary.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=temporary) as temp:
             base=Path(temp);app=base/'BezWrite.app';app.mkdir()
-            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.1','CFBundleVersion':'5'}))
+            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.2','CFBundleVersion':'8'}))
             # Archive fixture only; this Mach-O header is not executable game code.
             binary=struct.pack('<8I',0xfeedfacf,0x0100000c,0,2,1,24,0,0)+struct.pack('<6I',0x32,24,2,15<<16,17<<16,0)
             (app/'BezWrite').write_bytes(binary);(app/'BezWrite').chmod(0o755)
@@ -24,7 +24,7 @@ class AppArchiveChecks(unittest.TestCase):
             out=base/'out'
             done=subprocess.run([sys.executable,str(BUILDER),str(app),str(out)],capture_output=True,text=True)
             self.assertEqual(done.returncode,0,done.stderr)
-            ipa=out/'BezWrite-0.4.1.ipa';tipa=out/'BezWrite-0.4.1.tipa'
+            ipa=out/'BezWrite-0.4.2.ipa';tipa=out/'BezWrite-0.4.2.tipa'
             self.assertEqual(ipa.read_bytes(),tipa.read_bytes())
             with zipfile.ZipFile(ipa) as archive:
                 self.assertIsNone(archive.testzip())
@@ -36,7 +36,7 @@ class AppArchiveChecks(unittest.TestCase):
         temporary=ROOT/'.build';temporary.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=temporary) as temp:
             base=Path(temp);app=base/'BezWrite.app';app.mkdir()
-            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.1','CFBundleVersion':'5'}))
+            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.2','CFBundleVersion':'8'}))
             out=base/'out'
             done=subprocess.run([sys.executable,str(BUILDER),str(app),str(out)],capture_output=True,text=True)
             self.assertNotEqual(done.returncode,0)
@@ -44,3 +44,4 @@ class AppArchiveChecks(unittest.TestCase):
             self.assertFalse(list(out.glob('*.ipa'))+list(out.glob('*.tipa')))
 
 if __name__=='__main__':unittest.main()
+

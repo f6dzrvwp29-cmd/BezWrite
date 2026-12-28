@@ -2,6 +2,7 @@
 #include "MachReader.hpp"
 #include "ProfileLoader.hpp"
 #import "Diagnostics.h"
+#include "AppearanceStore.hpp"
 #include <fcntl.h>
 #include <unistd.h>
 #include <array>
@@ -36,6 +37,15 @@ int main(int argc,char** argv) {
             NSArray* retained=[NSFileManager.defaultManager contentsOfDirectoryAtURL:[diagnosticRoot URLByAppendingPathComponent:@"BezWriteDiagnostics"] includingPropertiesForKeys:nil options:0 error:nil];
             require(retained.count<=8,"diagnostics retain at most eight session files");
             [NSFileManager.defaultManager removeItemAtURL:diagnosticRoot error:nil];
+            NSURL* appearanceRoot=[[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES] URLByAppendingPathComponent:NSUUID.UUID.UUIDString isDirectory:YES];
+            Appearance savedTheme;savedTheme.palette=3;savedTheme.mode=2;savedTheme.opacity=.8f;savedTheme.highContrast=true;
+            NSError* appearanceError=nil;
+            require(saveAppearance(savedTheme,appearanceRoot,&appearanceError),"appearance preferences persist to an app-owned file");
+            auto loadedTheme=loadAppearance(appearanceRoot);
+            require(loadedTheme.palette==3&&loadedTheme.mode==2&&loadedTheme.highContrast&&std::abs(loadedTheme.opacity-.8f)<.001f,"appearance survives a fresh read");
+            [@"corrupt settings" writeToURL:[appearanceRoot URLByAppendingPathComponent:@"BezWrite.appearance"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            require(loadAppearance(appearanceRoot).palette==1,"corrupt appearance file restores safe defaults");
+            [NSFileManager.defaultManager removeItemAtURL:appearanceRoot error:nil];
             std::string reason;
             NSData* valid=json(@"{\"schema\":1,\"coordinates\":\"column-major-y-up-world-float32\",\"moduleUuid\":\"967C6E95-A58E-3802-ADB3-2CE1D85999C1\",\"moduleName\":\"UnityFramework\"}");
             auto profile=loadProfile(valid,reason);

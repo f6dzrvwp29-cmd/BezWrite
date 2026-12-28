@@ -1,0 +1,22 @@
+# Current task: 0.4.2
+
+Request: better visuals, CS icons, a second loader tab for theme settings, fix errors, version 0.4.2 and build.
+
+Repository: f6dzrvwp29-cmd/BezWrite, branch codex/background-hud-ios-build.
+Starting head: ce8815da7694e2d891920e7d7f2801e6d4ac38a8.
+Device reported by owner: iPhone 13 Pro Max, iOS 17.2.1, RootHide/Relaxin.
+Previous builds 14/15 never obtained a macOS runner; Linux checks passed.
+Metal nil on the phone is unresolved without the new diagnostic report. Do not claim a device fix.
+
+Plan: docs/superpowers/plans/2026-12-28-v042.md.
+Implement natively in this session; no delegation requested.
+
+Verified artwork source: Kovizim/CsGoFont testl9.ttf, Git blob a9898a0cdf8b1e9d25878071d77cb3076dbef018.
+Inspected the actual font contact sheet: W=AK silhouette, Z=AWP, A=Deagle, S=M4, &=eye, !=crosshair, *=sliders, +=gears, j=grenade.
+Intermediate font is in .build/cs-source.ttf, not a deliverable.
+
+Implemented: appearance parser/palettes, app-owned persistence, Launch/Appearance tabs,
+CS equipment glyph subset, menu theme integration, label/bar polish and version 0.4.2 (8).
+Portable make verify passes, including all 15 palette/mode combinations and real glyph coverage.
+Native appearance/export tests are present but require macOS. Runner changed to documented macos-latest.
+Next: commit, start CI, inspect native/iOS failures, verify artifacts or record the external blocker.

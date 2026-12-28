@@ -3,7 +3,7 @@ name: Build BezWrite IPA and TIPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, codex/background-hud-ios-build]
 
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
 
   build-ios:
     needs: checks
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
@@ -40,9 +40,9 @@ jobs:
       - name: Verify IPA and TIPA payloads
         run: |
           set -euo pipefail
-          test -f dist/BezWrite-0.4.1.ipa
-          test -f dist/BezWrite-0.4.1.tipa
-          cmp dist/BezWrite-0.4.1.ipa dist/BezWrite-0.4.1.tipa
+          test -f dist/BezWrite-0.4.2.ipa
+          test -f dist/BezWrite-0.4.2.tipa
+          cmp dist/BezWrite-0.4.2.ipa dist/BezWrite-0.4.2.tipa
           codesign --verify --strict build-iphoneos/Release-iphoneos/BezWrite.app
           git rev-parse HEAD > dist/COMMIT.txt
           cd dist
@@ -50,7 +50,7 @@ jobs:
       - name: Upload IPA and TIPA
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: BezWrite-0.4.1-ipa-tipa
+          name: BezWrite-0.4.2-ipa-tipa
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -62,3 +62,4 @@ jobs:
           path: build-ios.log
           if-no-files-found: ignore
           retention-days: 7
+

@@ -2,6 +2,7 @@
 #include "Overlay.hpp"
 #include "menu.hpp"
 #include "imgui.h"
+#include "EquipmentIcons.hpp"
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
@@ -137,6 +138,9 @@ int main(){try{
     int vertices=0;
     {
         velocity_ui::Menu menu(config);require(menu.selectProfile("test"),"saved profile selection");auto selected=menu.settings();
+        auto* equipment=artwork::equipmentFontInContext();
+        require(equipment&&equipment->FindGlyphNoFallback('W')&&equipment->FindGlyphNoFallback('Z')&&equipment->FindGlyphNoFallback('A'),"Counter-Strike equipment glyphs are present in the actual font atlas");
+        require(artwork::weaponGlyph("AK-47")&&std::string(artwork::weaponGlyph("AWM"))=="Z"&&!artwork::weaponGlyph("unknown weapon"),"known cosmetic weapon aliases resolve and unknown names retain text");
         require(selected.players[0].enabled&&selected.players[0].box&&selected.objects&&selected.maxDistance==200,"Velocity profile controls linked to typed settings");
         require(selected.players[0].boxStyle==2&&selected.players[0].onlyVisible&&selected.labelScale==1.4f&&selected.players[0].unknown[2]==.2f,"nested settings restored from persistent profile");
         Overlay overlay;VisualSettings settings;
@@ -162,6 +166,7 @@ int main(){try{
             ImGui::NewFrame();overlay.draw(frame,settings,edges);ImGui::Render();
             require(ImGui::GetDrawData()->TotalVtxCount>0,"box and line-origin variants emit geometry");
         }
+        for(int mode=0;mode<3;++mode)for(int palette=0;palette<5;++palette){Appearance appearance;appearance.mode=mode;appearance.palette=palette;appearance.reduceMotion=true;menu.setAppearance(appearance,true);ImGui::NewFrame();menu.draw();ImGui::Render();require(ImGui::GetDrawData()->TotalVtxCount>0,"all appearance palettes and modes render menu geometry");}
         frame.captured=std::chrono::steady_clock::now()-std::chrono::seconds(1);
         ImGui::NewFrame();overlay.draw(frame,settings,edges);ImGui::Render();
         require(ImGui::GetDrawData()->TotalVtxCount==0,"stale frame never renders game data");
@@ -170,3 +175,4 @@ int main(){try{
     std::cout<<"PASS: background worker capture without rendering, failure replacement, stop/restart/destruction and UUID rejection; startup validation, duplicate-start protection, failure and retry; read-only aim selection, filtering, profiles and overlay; recovered decoder; build identity, memory bounds, Unicode, changing snapshots; nested profiles, visual variants, stale-frame rejection; last frame vertices="<<vertices<<"\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL: "<<e.what()<<'\n';return 1;}}
+

@@ -1,5 +1,6 @@
 #include "Overlay.hpp"
 #include "imgui.h"
+#include "EquipmentIcons.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -11,6 +12,7 @@ ImU32 tint(const std::array<float,4>& c,float alpha=1){return ImGui::ColorConver
 void centered(ImDrawList* dl,Vec2 p,const std::string& text,ImU32 color,float scale){
     auto* font=ImGui::GetFont();float size=ImGui::GetFontSize()*scale;
     const auto extent=font->CalcTextSizeA(size,10000,0,text.c_str());
+    dl->AddRectFilled({p.x-extent.x*.5f-4,p.y-2},{p.x+extent.x*.5f+4,p.y+extent.y+2},IM_COL32(8,12,20,165),3);
     dl->AddText(font,size,{p.x-extent.x*.5f+1,p.y+1},IM_COL32(0,0,0,230),text.c_str());
     dl->AddText(font,size,{p.x-extent.x*.5f,p.y},color,text.c_str());
 }
@@ -21,6 +23,7 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
     auto& io=ImGui::GetIO();const float w=io.DisplaySize.x,h=io.DisplaySize.y;
     if(w<=0||h<=0)return;
     auto* dl=ImGui::GetBackgroundDrawList();
+    auto* equipment=artwork::equipmentFontInContext();
     dl->PushClipRect({0,0},{w,h},true);
     auto screen=[&](Vec3 p){return project(p,frame.camera,w,h);};
     const float thick=std::clamp(settings.thickness,.5f,4.f),lifetime=std::clamp(settings.trailSeconds,.1f,5.f);
@@ -54,6 +57,7 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
             const float radius=std::min(w,h)*.40f;
             Vec2 tip{w*.5f+dir->x*radius,h*.5f+dir->y*radius};
             Vec2 back{tip.x-dir->x*14,tip.y-dir->y*14};
+            dl->AddCircleFilled(im(tip),12,IM_COL32(6,10,18,170));
             dl->AddTriangleFilled(im(tip),{back.x-dir->y*6,back.y+dir->x*6},{back.x+dir->y*6,back.y-dir->x*6},color);
         }
         if(opt.skeleton)for(auto edge:edges) {
@@ -66,7 +70,7 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
         float cx=(feet->x+head->x)*.5f,halfWidth=height*std::clamp(opt.widthRatio,.20f,.9f)*.5f;
         float left=cx-halfWidth,right=cx+halfWidth,top=std::min(feet->y,head->y),bottom=std::max(feet->y,head->y);
         if(opt.box) {
-            if(opt.filled)dl->AddRectFilled({left,top},{right,bottom},tint(baseColor,.10f),opt.boxStyle==2?7:0);
+            if(opt.filled)dl->AddRectFilledMultiColor({left,top},{right,bottom},tint(baseColor,.03f),tint(baseColor,.03f),tint(baseColor,.16f),tint(baseColor,.16f));
             if(opt.glow)dl->AddRect({left,top},{right,bottom},tint(baseColor,.18f),3,0,thick+6);
             if(opt.boxStyle==1) {
                 float len=std::min(halfWidth*.65f,height*.2f);
@@ -85,17 +89,21 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
         if(opt.lines)dl->AddLine({w*.5f,opt.lineOrigin==1?h*.5f:opt.lineOrigin==2?0:h},im(*feet),color,thick);
         if(opt.name&&!e.name.empty())label({cx,top-labelStep-2},e.name,color);
         float labelY=bottom+3;
-        if(opt.weapon&&!e.weapon.empty()){label({cx,labelY},e.weapon,color);labelY+=labelStep;}
+        if(opt.weapon&&!e.weapon.empty()) {
+            if(const char* glyph=artwork::weaponGlyph(e.weapon);glyph&&equipment){artwork::equipmentGlyph(dl,equipment,glyph,{cx,labelY+labelStep*.55f},26*labelScale,color,76*labelScale);labelY+=labelStep+6;}
+            else {label({cx,labelY},e.weapon,color);labelY+=labelStep;}
+        }
         if(opt.distance){char text[48];std::snprintf(text,sizeof text,"%.1f ед.",range);label({cx,labelY},text,color);labelY+=labelStep;}
         if(opt.health&&e.health>=0) {
             if(e.maxHealth>0) {
                 float ratio=std::clamp(float(e.health)/e.maxHealth,0.f,1.f);
-                dl->AddRectFilled({left-7,top-1},{left-3,bottom+1},IM_COL32(0,0,0,220));
-                dl->AddRectFilled({left-6,bottom-height*ratio},{left-4,bottom},IM_COL32(100,230,150,255));
+                dl->AddRectFilled({left-8,top-1},{left-3,bottom+1},IM_COL32(6,10,18,230),2);
+                const ImU32 health=IM_COL32(int(245*(1-ratio)+85*ratio),int(88*(1-ratio)+225*ratio),int(98*(1-ratio)+165*ratio),255);
+                dl->AddRectFilled({left-7,bottom-height*ratio},{left-4,bottom},health,1);
             }
             label({left-18,top},std::to_string(e.health),color);
         }
-        if(opt.armor&&e.armor>=0){label({cx,labelY},"Броня: "+std::to_string(e.armor),color);labelY+=labelStep;}
+        if(opt.armor&&e.armor>=0){label({cx,labelY},"Броня: "+std::to_string(e.armor),IM_COL32(166,200,255,255));labelY+=labelStep;}
         if(opt.ammo&&e.ammo>=0){
             std::string text="Патроны: "+std::to_string(e.ammo);
             if(e.maxAmmo>0)text+="/"+std::to_string(e.maxAmmo);
@@ -142,3 +150,4 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
     dl->PopClipRect();
 }
 }
+

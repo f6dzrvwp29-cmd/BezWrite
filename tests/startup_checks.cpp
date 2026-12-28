@@ -2,14 +2,28 @@
 #include "HUDLaunchFlow.hpp"
 #include "AppStorage.hpp"
 #include "DiagnosticLog.hpp"
+#include "Appearance.hpp"
 #include <chrono>
+#include <cmath>
 #include <fstream>
+#include <limits>
 #include <fcntl.h>
 #include <unistd.h>
 #include <stdexcept>
 namespace {void require(bool ok,const char* text){if(!ok)throw std::runtime_error(text);}}
 void startupChecks(){
     using namespace bezwrite;
+    Appearance appearance;appearance.palette=2;appearance.mode=1;appearance.opacity=.82f;appearance.highContrast=true;appearance.reduceMotion=true;
+    auto restored=parseAppearance(serializeAppearance(appearance));
+    require(restored&&restored->palette==2&&restored->mode==1&&std::abs(restored->opacity-.82f)<.001f&&restored->highContrast&&restored->reduceMotion,"appearance settings round-trip independently of game profiles");
+    require(!parseAppearance("bezwrite-appearance-9 2 1 .8 1 1"),"future appearance format cannot be silently misread");
+    require(!parseAppearance("bezwrite-appearance-1 99 0 .8 1 1"),"unknown palette is rejected");
+    require(!parseAppearance("bezwrite-appearance-1 1 0 nan 1 1"),"non-finite opacity is rejected");
+    require(!parseAppearance("bezwrite-appearance-1 1 0 .8 2 1"),"non-boolean appearance values are rejected");
+    require(!parseAppearance("bezwrite-appearance-1 1 0 .8 1 1 trailing"),"trailing appearance data is rejected");
+    Appearance invalid;invalid.palette=-7;invalid.mode=99;invalid.opacity=std::numeric_limits<float>::quiet_NaN();
+    auto fixed=sanitizeAppearance(invalid);require(fixed.palette==1&&fixed.mode==0&&fixed.opacity==.95f,"invalid appearance values use explicit safe defaults");
+    require(appearancePalette(appearance,false).background!=appearancePalette(Appearance{},false).background,"light and dark appearance produce distinct semantic surfaces");
     namespace fs=std::filesystem;
     const auto root=fs::temp_directory_path()/("bezwrite-storage-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     require(fs::create_directory(root),"storage fixture has its own directory");
