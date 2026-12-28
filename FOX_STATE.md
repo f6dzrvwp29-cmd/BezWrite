@@ -11,7 +11,14 @@ fixed. HUDHost, signing entitlements and privilege handling remain unchanged.
 
 Base ee102cc427ff63a25fa3f1bfcdaeef17b8de9abe on the existing feature branch.
 Changes: docs/LOADER_MD3_BUILD_11.md. Original GUI source ce8815da7694e2d891920e7d7f2801e6d4ac38a8.
-Next: portable checks, iPhone build/native checks, return build 11 TIPA.
+Functional commit: 7fd9b837a1976463e16bfaf9574e7d376af06f86.
+Workflow restore head: 22d10cd80d0f55f6722d65065e1fef7d805d336a.
+Run 22: 52402898489. Linux checks passed; Mac job 162095923536 remains QUEUED.
+No build 11 binary has been delivered. Run 21 was superseded/cancelled.
+Original GUI was visually checked via actual ImGui draw data locally.
+Next: wait for run 22, inspect native/iPhone results, return build 11 TIPA.
+User reiterated CS only in ESP and requested EPERM fix. Explained boundary:
+do not bypass privileged-process launch restrictions; that part remains unresolved.
 
 # Active task: video fixes, 0.4.2 (10)
 
