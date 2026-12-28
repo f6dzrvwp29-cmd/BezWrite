@@ -383,7 +383,7 @@ void Menu::Impl::draw(Menu& menu) {
     reduceAnimations=false;
     if(appearance){auto palette=bezwrite::appearancePalette(*appearance,systemLight);auto packed=[](unsigned c){return IM_COL32((c>>16)&255,(c>>8)&255,c&255,255);};colors={packed(palette.accent),packed(palette.onAccent),packed(palette.text),packed(palette.elevated)};dim=packed(palette.secondary);cardBg=alpha(packed(palette.surface),255);}
     else {dim=alpha(colors.accent,145);cardBg=alpha(colors.dark,118);}
-    blurred=menu.blurTexture;
+    blurred=appearance&&appearance->mode==0?ImTextureID{}:menu.blurTexture;
     PushFont(icons.font);
     updateBinds();
     hud(menu);
@@ -432,7 +432,7 @@ void Menu::Impl::draw(Menu& menu) {
         auto* dl=GetWindowDrawList();
         dl->PushClipRectFullScreen();
         dl->AddRectFilled(xy(p,4,9),xy(p,width+4,height+9),IM_COL32(0,0,0,70),16);
-        glass(dl,p,{width,height},14,blurred,colors.elevated,1.f);
+        glass(dl,p,{width,height},14,blurred,appearance&&appearance->mode==0?IM_COL32(0,0,0,255):colors.elevated,1.f);
         dl->AddRect(p,xy(p,width,height),alpha(colors.accent,65),12,0,1);
         dl->AddLine(xy(p,18,1),xy(p,width-18,1),alpha(colors.accent,150),1);
         dl->PopClipRect();
