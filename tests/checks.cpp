@@ -1,5 +1,4 @@
 #include "ReadOnly.hpp"
-#include "ObjModel.hpp"
 #include "Overlay.hpp"
 #include "menu.hpp"
 #include "imgui.h"
@@ -12,6 +11,8 @@
 #include <stdexcept>
 
 bezwrite::Frame recoveredChecks();
+void aimChecks();
+void startupChecks();
 namespace {
 void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 struct FakeMemory final:bezwrite::MemoryReader {
@@ -70,6 +71,8 @@ int main(){try{
     require(utf16ToUtf8(std::array<char16_t,2>{0xd83d,0xde00})=="\xf0\x9f\x98\x80","UTF16 surrogate pair");
     require(utf16ToUtf8(std::array<char16_t,1>{0xd800})=="\xef\xbf\xbd","invalid surrogate replaced");
     auto recoveredFrame=recoveredChecks();
+    aimChecks();
+    startupChecks();
     FakeMemory memory;auto profile=setup(memory);SnapshotReader reader(memory);std::string reason;
     require(reader.inspectModule(FakeMemory::base,reason)==profile.moduleUuid,"runtime identity inspection without fabricated UUID");
     require(reader.verifyModule(FakeMemory::base,profile,reason),"matching UUID");
@@ -105,31 +108,15 @@ int main(){try{
     {
         velocity_ui::Menu menu(config);require(menu.selectProfile("test"),"saved profile selection");auto selected=menu.settings();
         require(selected.players[0].enabled&&selected.players[0].box&&selected.objects&&selected.maxDistance==200,"Velocity profile controls linked to typed settings");
-        require(selected.players[0].boxStyle==2&&selected.players[0].onlyVisible&&selected.players[0].customModel&&selected.players[0].modelScale==1.5f&&selected.labelScale==1.4f&&selected.players[0].unknown[2]==.2f,"nested visual/model settings restored from persistent profile");
+        require(selected.players[0].boxStyle==2&&selected.players[0].onlyVisible&&selected.labelScale==1.4f&&selected.players[0].unknown[2]==.2f,"nested settings restored from persistent profile");
         Overlay overlay;VisualSettings settings;
         auto& features=settings.players[0];features.enabled=features.box=features.skeleton=features.lines=features.health=features.armor=features.ammo=true;
-        features.name=features.weapon=features.distance=features.arrows=features.mesh=features.glow=features.trails=true;
+        features.name=features.weapon=features.distance=features.arrows=features.glow=features.trails=true;
         settings.crosshair=settings.circleGuide=settings.objects=settings.grenades=true;
         auto frame=recoveredFrame;frame.entities[1].bones={Vec3{.4f,0,0},Vec3{.4f,.5f,0}};
-        frame.entities[1].mesh.vertices={{.3f,0,0},{.5f,0,0},{.4f,.5f,0}};frame.entities[1].mesh.indices={0,1,2};
         frame.entities[1].armor=50;frame.entities[1].ammo=15;frame.entities[1].maxAmmo=30;frame.entities[1].weapon="fixture";
         frame.objects={{{.2f,.2f,0},"fixture object",0},{{-.2f,.2f,0},"fixture grenade",1}};
         std::array<Edge,1> edges{{{0,1}}};
-        auto model=parseObj("v -1 0 0\nv 1 0 0\nv 0 2 0\nf 1 2 3\n");
-        auto custom=std::make_shared<const Mesh>(std::move(*model.mesh));overlay.setCustomModel(custom);menu.customModel=custom;
-        VisualSettings modelOnly;modelOnly.players[0].enabled=modelOnly.players[0].customModel=true;
-        frame.captured=std::chrono::steady_clock::now();
-        ImGui::NewFrame();overlay.draw(frame,modelOnly,{});ImGui::Render();
-        require(ImGui::GetDrawData()->TotalVtxCount>0,"imported OBJ renders at captured entity position");
-        modelOnly.players[0].onlyVisible=true;
-        ImGui::NewFrame();overlay.draw(frame,modelOnly,{});ImGui::Render();
-        require(ImGui::GetDrawData()->TotalVtxCount==0,"visible-only filter excludes unknown visibility");
-        frame.entities[1].visibilityKnown=frame.entities[1].visible=true;
-        ImGui::NewFrame();overlay.draw(frame,modelOnly,{});ImGui::Render();
-        require(ImGui::GetDrawData()->TotalVtxCount>0,"visible-only filter admits confirmed visible entity");
-        frame.entities[1].health=0;
-        ImGui::NewFrame();overlay.draw(frame,modelOnly,{});ImGui::Render();
-        require(ImGui::GetDrawData()->TotalVtxCount==0,"known dead entity excluded");frame.entities[1].health=80;
         for(int page=0;page<5;++page) {
             // Exercise every transplanted page with normal ImGui input.
             float y=207.5f+39*page;io.AddMousePosEvent(319,y);io.AddMouseButtonEvent(0,true);
@@ -145,25 +132,11 @@ int main(){try{
             ImGui::NewFrame();overlay.draw(frame,settings,edges);ImGui::Render();
             require(ImGui::GetDrawData()->TotalVtxCount>0,"box and line-origin variants emit geometry");
         }
-        auto click=[&](float x,float y){
-            io.AddMousePosEvent(x,y);io.AddMouseButtonEvent(0,true);
-            ImGui::NewFrame();menu.draw();ImGui::Render();
-            io.AddMouseButtonEvent(0,false);
-            ImGui::NewFrame();menu.draw();ImGui::Render();
-        };
-        // Restore the menu's hit-test window after the overlay-only frames.
-        ImGui::NewFrame();menu.draw();ImGui::Render();
-        click(319,285.5f);click(789,160.5f);
-        ImGui::NewFrame();menu.draw();ImGui::Render();int withModel=ImGui::GetDrawData()->TotalVtxCount;
-        menu.customModel.reset();
-        ImGui::NewFrame();menu.draw();ImGui::Render();
-        require(withModel>ImGui::GetDrawData()->TotalVtxCount,"OBJ preview tab actually displays the loaded model after touch-style navigation");
-        menu.customModel=custom;
         frame.captured=std::chrono::steady_clock::now()-std::chrono::seconds(1);
         ImGui::NewFrame();overlay.draw(frame,settings,edges);ImGui::Render();
         require(ImGui::GetDrawData()->TotalVtxCount==0,"stale frame never renders game data");
     }
     ImGui::DestroyContext();std::filesystem::remove(config);
-    std::cout<<"PASS: recovered decoder; build identity, memory bounds, Unicode, changing snapshots; OBJ parser/placement, nested model profiles, imported-model geometry, visibility/dead filters, visual variants, model preview, stale-frame rejection; last frame vertices="<<vertices<<"\n";
+    std::cout<<"PASS: startup validation, duplicate-start protection, failure and retry; read-only aim selection, filtering, profiles and overlay; recovered decoder; build identity, memory bounds, Unicode, changing snapshots; nested profiles, visual variants, stale-frame rejection; last frame vertices="<<vertices<<"\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL: "<<e.what()<<'\n';return 1;}}

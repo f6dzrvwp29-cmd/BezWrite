@@ -6,14 +6,10 @@ static const std::vector<Card> cards={
         check("Патроны",false),check("Имя",false),check("Оружие",false),check("Расстояние",false),
     }},
     {"detail",0,3,1,{
-        check("Стрелки за краем экрана",false),check("Силуэт по геометрии",false),
+        check("Стрелки за краем экрана",false),
         check("Свечение рамки",false),check("Следы движения",false),
         picker("Цвет видимых"),picker("Цвет закрытых"),
-        check("Своя модель OBJ",false,{
-            number("Масштаб",.25f,3,1,"%.2f"),number("Поворот вокруг Y",-180,180,0,"%.0f°"),
-            number("Смещение по высоте",-2,2,0,"%.2f"),number("Плотность заливки",0,1,.30f,"%.2f"),
-            check("Каркас",true),check("Заливка модели",true),
-        }),picker("Видимость неизвестна"),
+        picker("Видимость неизвестна"),
     }},
     {"world",1,1,0,{
         check("Подписи объектов",false),check("Подписи гранат",false),
@@ -27,5 +23,15 @@ static const std::vector<Card> cards={
     {"guides",2,1,0,{
         check("Перекрестие",false,{number("Длина линий",1,25,5,"%.0f пкс"),number("Отступ от центра",0,20,2,"%.0f пкс"),check("Точка в центре",false)}),check("Круг по центру",false),
         number("Радиус круга",10,400,100,"%.0f пкс"),check("Подпись BezWrite",true),
+    }},
+    {"aim",2,2,0,{
+        check("Read-only аим",false),check("Только видимые цели",false),
+        number("Радиус FOV",10,400,100,"%.0f пкс"),
+        number("Дистанция цели",5,1000,300,"%.0f"),
+        choice("Точка прицеливания",{"Голова","Корпус (оценка)"}),
+        choice("Приоритет цели",{"Ближе к прицелу","Ближе к камере"}),
+    }},
+    {"aimvisual",2,2,1,{
+        check("Круг FOV",true),check("Линия доводки",true),check("Данные цели",true),
     }},
 };

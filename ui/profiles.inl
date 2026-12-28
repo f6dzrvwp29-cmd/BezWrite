@@ -20,6 +20,11 @@ bool decode(std::istream& in,Snapshot& result) {
         for(float& c:v.color)if(!(in>>c)||!std::isfinite(c)||c<0||c>1)return false;
         if(!(in>>std::quoted(input))||input.size()>=sizeof v.input)return false;
         memcpy(v.input,input.c_str(),input.size()+1);
+        // Ignore retired silhouette and OBJ options without shifting other IDs.
+        bool retired=false;
+        for(const char* root:{"detail/1@0","detail/1@1","detail/6@0","detail/6@1"})
+            if(id==root||id.starts_with(string(root)+"/"))retired=true;
+        if(retired)continue;
         if(id=="world/2"||id=="world/3"||id=="world/4")continue;
         if(!tmp.values.emplace(id,v).second)return false;
     }

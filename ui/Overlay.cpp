@@ -1,5 +1,4 @@
 #include "Overlay.hpp"
-#include "ObjModel.hpp"
 #include "imgui.h"
 #include <algorithm>
 #include <cmath>
@@ -27,32 +26,6 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
     const float thick=std::clamp(settings.thickness,.5f,4.f),lifetime=std::clamp(settings.trailSeconds,.1f,5.f);
     const float labelScale=std::clamp(settings.labelScale,.7f,1.6f),labelStep=16*labelScale;
     auto label=[&](Vec2 p,const std::string& text,ImU32 color){centered(dl,p,text,color,labelScale);};
-    std::size_t trianglesLeft=12000;
-    auto drawMesh=[&](const Mesh& mesh,const PlayerOptions& opt,const std::array<float,4>& color) {
-        struct Face {ImVec2 a,b,c;float depth,light;};std::vector<Face> faces;
-        if(mesh.vertices.size()>4096||mesh.indices.size()>24576)return;
-        for(std::size_t i=0;i+2<mesh.indices.size()&&trianglesLeft;i+=3) {
-            --trianglesLeft;auto a=mesh.indices[i],b=mesh.indices[i+1],c=mesh.indices[i+2];
-            if(a>=mesh.vertices.size()||b>=mesh.vertices.size()||c>=mesh.vertices.size())continue;
-            auto p=screen(mesh.vertices[a]),q=screen(mesh.vertices[b]),r=screen(mesh.vertices[c]);
-            if(!p||!q||!r)continue;
-            auto bounded=[&](Vec2 point){return point.x>-w*2&&point.x<w*3&&point.y>-h*2&&point.y<h*3;};
-            if(!bounded(*p)||!bounded(*q)||!bounded(*r))continue;
-            float area=(q->x-p->x)*(r->y-p->y)-(q->y-p->y)*(r->x-p->x);
-            if(std::abs(area)<.01f)continue;
-            auto u=mesh.vertices[a],v=mesh.vertices[b],t=mesh.vertices[c];
-            Vec3 n{(v.y-u.y)*(t.z-u.z)-(v.z-u.z)*(t.y-u.y),(v.z-u.z)*(t.x-u.x)-(v.x-u.x)*(t.z-u.z),(v.x-u.x)*(t.y-u.y)-(v.y-u.y)*(t.x-u.x)};
-            float length=std::hypot(n.x,n.y,n.z),light=length>.00001f?.45f+.55f*std::abs((n.x*.3f+n.y*.8f+n.z*.5f)/length):1;
-            float depth=(distance(u,frame.eye)+distance(v,frame.eye)+distance(t,frame.eye))/3;
-            faces.push_back({im(*p),im(*q),im(*r),depth,std::clamp(light,.4f,1.f)});
-        }
-        std::stable_sort(faces.begin(),faces.end(),[](auto a,auto b){return a.depth>b.depth;});
-        for(const auto& f:faces) {
-            auto shaded=color;for(int i=0;i<3;i++)shaded[i]*=f.light;
-            if(opt.modelFill)dl->AddTriangleFilled(f.a,f.b,f.c,tint(shaded,std::clamp(opt.modelOpacity,0.f,1.f)));
-            if(opt.modelWire)dl->AddTriangle(f.a,f.b,f.c,tint(color,.8f),thick*.65f);
-        }
-    };
     std::set<Address> present;
     for(const auto& e:frame.entities) {
         if(e.local||!finite(e.feet)||!finite(e.head))continue;
@@ -83,8 +56,6 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
             Vec2 back{tip.x-dir->x*14,tip.y-dir->y*14};
             dl->AddTriangleFilled(im(tip),{back.x-dir->y*6,back.y+dir->x*6},{back.x+dir->y*6,back.y-dir->x*6},color);
         }
-        if(opt.mesh)drawMesh(e.mesh,opt,baseColor);
-        if(opt.customModel&&model_&&trianglesLeft)if(auto placed=placeModel(*model_,e.feet,e.head,opt.modelScale,opt.modelYaw,opt.modelLift))drawMesh(*placed,opt,baseColor);
         if(opt.skeleton)for(auto edge:edges) {
             if(edge.a>=e.bones.size()||edge.b>=e.bones.size())continue;
             auto a=screen(e.bones[edge.a]),b=screen(e.bones[edge.b]);
@@ -149,6 +120,25 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
         if(settings.crosshairDot)dl->AddCircleFilled({w*.5f,h*.5f},1.5f,IM_COL32_WHITE);
     }
     if(settings.circleGuide)dl->AddCircle({w*.5f,h*.5f},std::clamp(settings.guideRadius,10.f,400.f),IM_COL32(180,190,255,170),96,1);
+    if(settings.aim.enabled) {
+        const ImVec2 center{w*.5f,h*.5f};
+        if(settings.aim.showFov&&std::isfinite(settings.aim.radius)&&settings.aim.radius>0)
+            dl->AddCircle(center,settings.aim.radius,IM_COL32(180,190,255,170),96,thick);
+        if(auto target=selectAimTarget(frame,settings.aim,w,h,now)) {
+            const auto color=!target->visibilityKnown?IM_COL32(225,204,148,255):
+                target->visible?IM_COL32(122,224,181,255):IM_COL32(173,192,255,255);
+            if(settings.aim.showLine)dl->AddLine(center,im(target->screen),color,thick);
+            dl->AddCircleFilled(im(target->screen),7,IM_COL32(0,0,0,190));
+            dl->AddCircle(im(target->screen),6,color,24,thick);
+            dl->AddCircleFilled(im(target->screen),2,color);
+            if(settings.aim.showLabel) {
+                char text[128];
+                std::snprintf(text,sizeof text,"AIM | %.1f ед. | %.0f пкс%s",target->worldDistance,
+                    target->screenDistance,target->visibilityKnown?"":" | видимость ?");
+                label({target->screen.x,target->screen.y+12},text,color);
+            }
+        }
+    }
     dl->PopClipRect();
 }
 }

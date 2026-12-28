@@ -19,9 +19,6 @@ public:
     std::string profileName="Нет подтверждённого профиля";
     std::string pidText,baseText;
     bool importRequested=false,attachRequested=false,detachRequested=false;
-    bool importModelRequested=false,clearModelRequested=false;
-    std::shared_ptr<const bezwrite::Mesh> customModel;
-    std::string modelName="Модель OBJ не загружена",modelStatus="Импортируйте статическую модель OBJ с осью высоты Y";
     bool connected=false;
     bool inspectRequested=false,pinRequested=false;
     std::string observedUuid;

@@ -15,7 +15,6 @@ struct Vec2 { float x{},y{}; };
 struct Vec3 { float x{},y{},z{}; };
 struct Matrix { std::array<float,16> m{}; };
 struct Edge { std::uint16_t a{},b{}; };
-struct Mesh { std::vector<Vec3> vertices; std::vector<std::uint16_t> indices; };
 struct Entity {
     Address id{};
     int team{-1},health{-1},maxHealth{-1},armor{-1},ammo{-1},maxAmmo{-1};
@@ -23,7 +22,6 @@ struct Entity {
     Vec3 feet{},head{};
     std::string name,weapon;
     std::vector<Vec3> bones;
-    Mesh mesh;
 };
 struct WorldObject { Vec3 position{}; std::string label; int kind{}; };
 struct Frame {
@@ -63,7 +61,7 @@ struct Profile {
     Path feet,head,team,health,maxHealth,armor,ammo,maxAmmo,visible;
     TextLayout entityName,weaponName,objectName;
     Path objectPosition,objectKind;
-    ArrayLayout bones,vertices,indices;
+    ArrayLayout bones;
     std::vector<Edge> skeletonEdges;
     std::vector<int> grenadeKinds;
     std::array<std::uint8_t,6> fieldWidths{4,4,4,4,4,4};

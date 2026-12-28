@@ -36,7 +36,7 @@ struct Page { const char* name; vector<const char*> tabs; };
 const Page pages[] = {
     {"Игроки", {"Противники","Союзники"}},
     {"Мир", {"Объекты"}},
-    {"Вид", {"Прицел","Модели"}},
+    {"Вид", {"Прицел","Аим (read-only)"}},
     {"Сеанс", {"Подключение"}},
     {"Настройки", {"Профили"}}
 };
@@ -145,7 +145,9 @@ Field choice(const char* label,vector<const char*> options) {
 struct Card { string name; int page,mask,column; vector<Field> fields; };
 #include "layout.inl"
 string fieldId(const Card& card,int index,int subtab,int) {
-    string id=card.name+"/"+to_string(index);
+    // Preserve existing profile identifiers when model controls are removed.
+    static constexpr int detailIds[]={0,2,3,4,5,7};
+    string id=card.name+"/"+to_string(card.name=="detail"?detailIds[index]:index);
     if(card.page==0)id+="@"+to_string(subtab);
     return id;
 }
@@ -230,7 +232,6 @@ struct Menu::Impl {
     void widget(const Field&,const string&,int group=0);
     void bindings(Value&,const string&);
     void session(Menu&);
-    void models(Menu&);
     void configs();
     void readProfiles();
     void readCurrent();
@@ -350,7 +351,7 @@ void Menu::Impl::search() {
                 if(hit || (count==1 && IsKeyPressed(ImGuiKey_Enter,false))) {
                     navigate(card.page,t);
                     
-                    target=card.name+"/"+to_string(i);
+                    target=fieldId(card,i,t,0);
                     until=GetTime()+1.4; scrollTo=true;
                     EndChild(); return;
                 }
@@ -364,7 +365,6 @@ void Menu::Impl::search() {
 #include "widgets.inl"
 #include "profiles.inl"
 #include "session.inl"
-#include "models.inl"
 #include "hud.inl"
 
 void Menu::Impl::draw(Menu& menu) {
@@ -429,7 +429,6 @@ void Menu::Impl::draw(Menu& menu) {
         if(searching) search();
         else if(page==3) session(menu);
         else if(page==4) configs();
-        else if(page==2&&tab==1) models(menu);
         else panels();
     }
     End();
@@ -462,14 +461,11 @@ bezwrite::VisualSettings Menu::settings()const {
         p.enabled=flag("player",0);p.box=flag("player",1);p.skeleton=flag("player",2);
         p.lines=flag("player",3);p.health=flag("player",4);p.armor=flag("player",5);
         p.ammo=flag("player",6);p.name=flag("player",7);p.weapon=flag("player",8);p.distance=flag("player",9);
-        p.arrows=flag("detail",0);p.mesh=flag("detail",1);p.glow=flag("detail",2);p.trails=flag("detail",3);
-        auto val=[&](const std::string& card,float fallback){return ui->value(card+"@"+to_string(group),fallback);};
+        p.arrows=flag("detail",0);p.glow=flag("detail",2);p.trails=flag("detail",3);
         auto child=[&](const char* parent,int i,float fallback){return ui->value(string(parent)+"@"+to_string(group)+"/"+to_string(i),fallback);};
         p.onlyVisible=child("player/0",0,0)!=0;p.hideDead=child("player/0",1,1)!=0;
         p.boxStyle=int(child("player/1",0,0));p.filled=child("player/1",1,0)!=0;p.widthRatio=child("player/1",2,.45f);
-        p.lineOrigin=int(child("player/3",0,0));p.customModel=val("detail/6",0)!=0;
-        p.modelScale=child("detail/6",0,1);p.modelYaw=child("detail/6",1,0);p.modelLift=child("detail/6",2,0);
-        p.modelOpacity=child("detail/6",3,.30f);p.modelWire=child("detail/6",4,1)!=0;p.modelFill=child("detail/6",5,1)!=0;
+        p.lineOrigin=int(child("player/3",0,0));
         auto copyColor=[&](int i,auto& out){
             auto it=ui->current.values.find("detail/"+to_string(i)+"@"+to_string(group));
             if(it!=ui->current.values.end())std::copy_n(it->second.color,4,out.begin());
@@ -484,6 +480,13 @@ bezwrite::VisualSettings Menu::settings()const {
     result.guideRadius=ui->value("guides/2",100);result.watermark=yes("guides/3",1);
     result.labelScale=ui->value("limits/3",1);
     result.crosshairSize=ui->value("guides/0/0",5);result.crosshairGap=ui->value("guides/0/1",2);result.crosshairDot=yes("guides/0/2");
+    auto& aim=result.aim;
+    aim.enabled=yes("aim/0");aim.onlyVisible=yes("aim/1");
+    aim.radius=std::clamp(ui->value("aim/2",100),10.f,400.f);
+    aim.maxDistance=std::clamp(ui->value("aim/3",300),5.f,1000.f);
+    aim.point=ui->value("aim/4",0)>=.5f?bezwrite::AimPoint::Torso:bezwrite::AimPoint::Head;
+    aim.priority=ui->value("aim/5",0)>=.5f?bezwrite::AimPriority::Distance:bezwrite::AimPriority::Crosshair;
+    aim.showFov=yes("aimvisual/0",1);aim.showLine=yes("aimvisual/1",1);aim.showLabel=yes("aimvisual/2",1);
     return result;
 }
 }

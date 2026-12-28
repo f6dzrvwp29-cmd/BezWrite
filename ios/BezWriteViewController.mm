@@ -1,9 +1,9 @@
 #import "BezWriteViewController.h"
 #import "MetalRenderer.h"
 #import "ProfileLoader.hpp"
+#import "LauncherPreferences.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include "MachReader.hpp"
-#include "ObjModel.hpp"
 #include "menu.hpp"
 #import <QuartzCore/QuartzCore.h>
 #include <atomic>
@@ -42,8 +42,11 @@
 @end
 
 @interface BezWriteViewController()<MTKViewDelegate,UIDocumentPickerDelegate>
+@property(nonatomic,readwrite,getter=isReady)BOOL ready;
+@property(nonatomic,copy,readwrite)NSString* startupError;
 @end
 @implementation BezWriteViewController {
+    ImGuiContext* _imguiContext;
     BWTouchView* _surface;
     BWMetalRenderer* _renderer;
     id<MTLCommandQueue> _commands;
@@ -59,15 +62,13 @@
     std::atomic<std::uint64_t> _generation;
     dispatch_queue_t _readerQueue;
     CFTimeInterval _lastFrame,_lastRead;
-    BOOL _importingModel;
-    NSURL* _modelURL;
 }
 - (void)viewDidLoad {
     [super viewDidLoad];_busy=false;_generation=0;_moduleBase=0;
     self.view.backgroundColor=[UIColor colorWithWhite:.035 alpha:1];
     id<MTLDevice> device=MTLCreateSystemDefaultDevice();
     if(!device){[self showError:@"Это устройство не поддерживает Metal"];return;}
-    IMGUI_CHECKVERSION();ImGui::CreateContext();
+    IMGUI_CHECKVERSION();_imguiContext=ImGui::CreateContext();
     auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;
     auto& platform=ImGui::GetPlatformIO();
     platform.Platform_GetClipboardTextFn=[](ImGuiContext*)->const char* {
@@ -80,20 +81,12 @@
     io.BackendPlatformName="BezWrite_iOS_UIKit";io.BackendRendererName="BezWrite_Metal";
     NSURL* documents=[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
     _menu=std::make_unique<velocity_ui::Menu>(std::filesystem::path(documents.path.UTF8String)/"BezWrite.profiles");
-    _modelURL=[documents URLByAppendingPathComponent:@"BezWrite.custom.obj"];
-    NSData* savedModel=[NSData dataWithContentsOfURL:_modelURL options:NSDataReadingMappedIfSafe error:nullptr];
-    if(savedModel&&savedModel.length<=bezwrite::modelFileLimit) {
-        auto parsed=bezwrite::parseObj(std::string_view(static_cast<const char*>(savedModel.bytes),savedModel.length));
-        if(parsed.mesh) {
-            _menu->customModel=std::make_shared<const bezwrite::Mesh>(std::move(*parsed.mesh));
-            _overlay.setCustomModel(_menu->customModel);_menu->modelName="Сохранённая модель OBJ";_menu->modelStatus="Модель восстановлена из папки приложения";
-        } else _menu->modelStatus=parsed.error;
-    }
-    NSURL* candidate=[NSBundle.mainBundle URLForResource:@"recovered-remaster" withExtension:@"json"];
+    NSURL* candidate=BWSelectedProfileURL();
     if(candidate) {
         std::string reason;auto profile=bezwrite::loadProfile([NSData dataWithContentsOfURL:candidate],reason);
         if(profile){_profile=std::make_shared<const bezwrite::Profile>(std::move(*profile));_menu->profileName=_profile->name;_menu->connectionStatus=reason;}
-    }
+        else {[self showError:[NSString stringWithUTF8String:reason.c_str()]?:@"Не удалось загрузить профиль"];return;}
+    }else {[self showError:@"Профиль чтения не найден"];return;}
     NSError* error=nil;_renderer=[[BWMetalRenderer alloc]initWithDevice:device error:&error];
     if(!_renderer){[self showError:error.localizedDescription?:@"Не удалось подготовить отрисовку Metal"];return;}
     _commands=[device newCommandQueue];if(!_commands){[self showError:@"Не удалось создать очередь команд Metal"];return;}
@@ -104,8 +97,18 @@
     _surface.preferredFramesPerSecond=60;_surface.delegate=self;[self.view addSubview:_surface];
     _readerQueue=dispatch_queue_create("BezWrite.readonly",DISPATCH_QUEUE_SERIAL);
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(disconnect) name:UIApplicationWillResignActiveNotification object:nil];
+    UIButton* home=[UIButton buttonWithType:UIButtonTypeSystem];home.translatesAutoresizingMaskIntoConstraints=NO;
+    [home setImage:[UIImage systemImageNamed:@"house"] forState:UIControlStateNormal];home.tintColor=UIColor.whiteColor;
+    home.backgroundColor=[UIColor colorWithWhite:.06 alpha:.85];home.layer.cornerRadius=14;
+    home.accessibilityLabel=@"Вернуться в лоадер";[home addTarget:self action:@selector(returnToLoader) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:home];
+    [NSLayoutConstraint activateConstraints:@[[home.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:8],
+        [home.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-8],
+        [home.widthAnchor constraintEqualToConstant:44],[home.heightAnchor constraintEqualToConstant:44]]];
+    self.ready=YES;
 }
 - (void)showError:(NSString*)text {
+    self.ready=NO;self.startupError=text;
     UILabel* label=[[UILabel alloc]initWithFrame:self.view.bounds];label.numberOfLines=0;label.textColor=UIColor.whiteColor;label.text=text;
     label.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:label];
 }
@@ -119,6 +122,19 @@
     else _memory.detach();
     if(ImGui::GetCurrentContext())ImGui::GetIO().AddMouseButtonEvent(0,false);
     [_surface resignFirstResponder];
+}
+- (void)shutdownRendering {
+    if(!_imguiContext)return;
+    _surface.paused=YES;_surface.userInteractionEnabled=NO;_surface.delegate=nil;
+    auto* previous=ImGui::GetCurrentContext();auto* owned=_imguiContext;
+    ImGui::SetCurrentContext(owned);_menu.reset();ImGui::DestroyContext(owned);_imguiContext=nullptr;
+    if(previous&&previous!=owned)ImGui::SetCurrentContext(previous);
+    _renderer=nil;_commands=nil;self.ready=NO;
+}
+- (void)returnToLoader {
+    _surface.paused=YES;[self disconnect];
+    if(_readerQueue)dispatch_sync(_readerQueue,^{});
+    [self shutdownRendering];[self dismissViewControllerAnimated:YES completion:nil];
 }
 - (void)connect {[self connectWithInspection:NO];}
 - (void)connectWithInspection:(BOOL)inspectOnly {
@@ -171,43 +187,19 @@
     [self connect];
 }
 - (void)importProfile {
-    _importingModel=NO;
     UIDocumentPickerViewController* picker=[[UIDocumentPickerViewController alloc]initForOpeningContentTypes:@[UTTypeJSON] asCopy:YES];
     picker.delegate=self;[self presentViewController:picker animated:YES completion:nil];
 }
-- (void)importModel {
-    _importingModel=YES;
-    UTType* type=[UTType typeWithFilenameExtension:@"obj"]?:UTTypeData;
-    UIDocumentPickerViewController* picker=[[UIDocumentPickerViewController alloc]initForOpeningContentTypes:@[type] asCopy:YES];
-    picker.delegate=self;[self presentViewController:picker animated:YES completion:nil];
-}
-- (void)documentPickerWasCancelled:(UIDocumentPickerViewController*)controller {_importingModel=NO;}
-- (void)removeModel {
-    NSError* error=nil;
-    if([NSFileManager.defaultManager fileExistsAtPath:_modelURL.path]&&![NSFileManager.defaultManager removeItemAtURL:_modelURL error:&error]) {
-        _menu->modelStatus=error.localizedDescription.UTF8String;return;
-    }
-    _menu->customModel.reset();_overlay.setCustomModel({});_menu->modelName="Модель OBJ не загружена";_menu->modelStatus="Модель удалена";
-}
 - (void)documentPicker:(UIDocumentPickerViewController*)controller didPickDocumentsAtURLs:(NSArray<NSURL*>*)urls {
-    BOOL model=_importingModel;_importingModel=NO;
     NSURL* url=urls.firstObject;if(!url)return;
     BOOL scoped=[url startAccessingSecurityScopedResource];
     NSNumber* length=nil;NSError* error=nil;[url getResourceValue:&length forKey:NSURLFileSizeKey error:&error];
     if(error||!length||length.unsignedLongLongValue>1024*1024) {
         if(scoped)[url stopAccessingSecurityScopedResource];
-        (model?_menu->modelStatus:_menu->connectionStatus)="Файл недоступен или превышает 1 МиБ";return;
+        _menu->connectionStatus="Файл недоступен или превышает 1 МиБ";return;
     }
     NSData* data=[NSData dataWithContentsOfURL:url options:0 error:&error];if(scoped)[url stopAccessingSecurityScopedResource];
-    if(error||!data){(model?_menu->modelStatus:_menu->connectionStatus)=error?error.localizedDescription.UTF8String:"Не удалось прочитать файл";return;}
-    if(model) {
-        auto parsed=bezwrite::parseObj(std::string_view(static_cast<const char*>(data.bytes),data.length));
-        if(!parsed.mesh){_menu->modelStatus=parsed.error;return;}
-        if(![data writeToURL:_modelURL options:NSDataWritingAtomic error:&error]){_menu->modelStatus=error.localizedDescription.UTF8String;return;}
-        _menu->customModel=std::make_shared<const bezwrite::Mesh>(std::move(*parsed.mesh));
-        _overlay.setCustomModel(_menu->customModel);_menu->modelName=url.lastPathComponent.UTF8String;
-        _menu->modelStatus="Модель сохранена. Включите её для нужной группы игроков";return;
-    }
+    if(error||!data){_menu->connectionStatus=error?error.localizedDescription.UTF8String:"Не удалось прочитать файл";return;}
     std::string reason;auto profile=bezwrite::loadProfile(data,reason);if(!profile){_menu->connectionStatus=reason;return;}
     [self disconnect];_profile=std::make_shared<const bezwrite::Profile>(std::move(*profile));
     _menu->profileName=_profile->name+" | "+_profile->sourceBuild;_menu->connectionStatus=reason;
@@ -231,8 +223,6 @@
     if(_menu->inspectRequested){_menu->inspectRequested=false;[self connectWithInspection:YES];}
     if(_menu->pinRequested){_menu->pinRequested=false;[self pinObservedIdentity];}
     if(_menu->importRequested){_menu->importRequested=false;[self importProfile];}
-    if(_menu->importModelRequested){_menu->importModelRequested=false;[self importModel];}
-    if(_menu->clearModelRequested){_menu->clearModelRequested=false;[self removeModel];}
     if(_menu->detachRequested){_menu->detachRequested=false;[self disconnect];}
     if(_menu->attachRequested){_menu->attachRequested=false;[self connect];}
     if(_moduleBase&&_profile&&now-_lastRead>=1.0/30&&!_busy.exchange(true)) {
@@ -241,12 +231,12 @@
         dispatch_async(_readerQueue,^{
             auto capture=bezwrite::SnapshotReader(self->_memory).capture(base,*profile,options);
             bool valid=capture.frame.valid;auto status=capture.frame.status;
-            std::size_t names=0,bones=0,meshes=0,visibility=0,weapons=0;
+            std::size_t names=0,bones=0,visibility=0,weapons=0;
             for(const auto& entity:capture.frame.entities) {
-                names+=!entity.name.empty();bones+=!entity.bones.empty();meshes+=!entity.mesh.indices.empty();
+                names+=!entity.name.empty();bones+=!entity.bones.empty();
                 visibility+=entity.visibilityKnown;weapons+=!entity.weapon.empty();
             }
-            std::string availability="Игроков: "+std::to_string(capture.frame.entities.size())+" | имён: "+std::to_string(names)+" | скелетов: "+std::to_string(bones)+" | мешей: "+std::to_string(meshes)+" | видимость: "+std::to_string(visibility)+" | оружие: "+std::to_string(weapons);
+            std::string availability="Игроков: "+std::to_string(capture.frame.entities.size())+" | имён: "+std::to_string(names)+" | скелетов: "+std::to_string(bones)+" | видимость: "+std::to_string(visibility)+" | оружие: "+std::to_string(weapons);
             if(self->_generation==generation){std::lock_guard lock(self->_frameMutex);self->_frame=std::make_shared<const bezwrite::Frame>(std::move(capture.frame));}
             self->_busy=false;
             dispatch_async(dispatch_get_main_queue(),^{if(self->_generation==generation){self->_menu->connectionStatus=status;self->_menu->connected=valid;self->_menu->dataStatus=valid?availability:"Нет достоверных данных игры";}});
@@ -257,10 +247,10 @@
     _overlay.reset();if(ImGui::GetCurrentContext())ImGui::GetIO().AddMouseButtonEvent(0,false);
 }
 - (BOOL)prefersStatusBarHidden{return YES;}
+- (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation{return UIInterfaceOrientationLandscapeRight;}
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations{return UIInterfaceOrientationMaskLandscape;}
 - (void)dealloc {
     [NSNotificationCenter.defaultCenter removeObserver:self];_surface.delegate=nil;
-    _menu.reset();
-    if(ImGui::GetCurrentContext())ImGui::DestroyContext();
+    [self shutdownRendering];
 }
 @end

@@ -201,21 +201,6 @@ Capture SnapshotReader::capture(Address moduleBase,const Profile& p,CaptureOptio
                 e.bones.push_back(*bone);
             }
         }
-        if(auto vertices=r.array(*object,p.vertices,4096);vertices&&!p.vertices.indirect) {
-            bool good=true;
-            for(int j=0;j<vertices->count;++j) {
-                auto address=r.element(*vertices,p.vertices,j);auto v=address?r.at<Vec3>(*address):std::nullopt;
-                if(!v||!finite(*v)){good=false;break;}e.mesh.vertices.push_back(*v);
-            }
-            auto indices=r.array(*object,p.indices,24576);
-            if(good&&indices&&!p.indices.indirect&&indices->count%3==0) {
-                for(int j=0;j<indices->count;++j) {
-                    auto address=r.element(*indices,p.indices,j);auto value=address?r.at<std::uint16_t>(*address):std::nullopt;
-                    if(!value||*value>=e.mesh.vertices.size()){good=false;break;}e.mesh.indices.push_back(*value);
-                }
-            } else good=false;
-            if(!good)e.mesh={};
-        }
         frame.entities.push_back(std::move(e));
     }
     if(auto objects=r.array(*world,p.objects,p.maxObjects)) {

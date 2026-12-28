@@ -179,10 +179,20 @@ void Menu::Impl::panels() {
             SetCursorScreenPos(xy(origin,col*(w+gap),y));
             float natural=20;
             for(const auto& field:card.fields)natural+=(field.kind==Number?38:field.kind==Choice||field.kind==Multi?48:field.kind==Picker?28:24);
+            if(card.name=="aimvisual")natural+=180;
             float h=std::min(natural,bodyH-y);
             PushID(tab);
-            if(BeginChild(card.name.c_str(),{w,h},ImGuiChildFlags_AlwaysUseWindowPadding))
+            if(BeginChild(card.name.c_str(),{w,h},ImGuiChildFlags_AlwaysUseWindowPadding)) {
                 for(int i=0;i<int(card.fields.size());++i)widget(card.fields[i],fieldId(card,i,tab,0));
+                if(card.name=="aimvisual") {
+                    Separator();
+                    TextWrapped("Маркер показывает выбранную точку для ручного наведения.");
+                    Spacing();
+                    TextWrapped("Жёлтый: видимость неизвестна. Фильтр видимости пропускает только подтверждённые цели.");
+                    Spacing();
+                    TextWrapped("FOV задан в экранных единицах интерфейса. Корпус — оценка между стопами и головой.");
+                }
+            }
             EndChild();PopID();y+=h+gap;
         }
     }

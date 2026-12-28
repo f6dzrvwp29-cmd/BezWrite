@@ -54,20 +54,6 @@
       "dataOffset": null,
       "stride": null,
       "indirect": false
-    },
-    "vertices": {
-      "pointer": [],
-      "count": [],
-      "dataOffset": null,
-      "stride": null,
-      "indirect": false
-    },
-    "indices": {
-      "pointer": [],
-      "count": [],
-      "dataOffset": null,
-      "stride": null,
-      "indirect": false
     }
   },
   "strings": {},

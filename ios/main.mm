@@ -1,12 +1,12 @@
 #import <UIKit/UIKit.h>
-#import "BezWriteViewController.h"
+#import "LoaderViewController.h"
 @interface BWAppDelegate:UIResponder<UIApplicationDelegate>
 @property(nonatomic,strong)UIWindow* window;
 @end
 @implementation BWAppDelegate
 - (BOOL)application:(UIApplication*)app didFinishLaunchingWithOptions:(NSDictionary*)options {
     self.window=[[UIWindow alloc]initWithFrame:UIScreen.mainScreen.bounds];
-    self.window.rootViewController=[BezWriteViewController new];[self.window makeKeyAndVisible];return YES;
+    self.window.rootViewController=[BWLoaderViewController new];[self.window makeKeyAndVisible];return YES;
 }
 @end
 int main(int argc,char** argv){@autoreleasepool{return UIApplicationMain(argc,argv,nil,NSStringFromClass(BWAppDelegate.class));}}

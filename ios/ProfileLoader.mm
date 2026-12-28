@@ -88,7 +88,7 @@ std::optional<Profile> loadProfile(NSData* data,std::string& reason) {
         p.maxHealth=path(fields[@"maxHealth"]);p.armor=path(fields[@"armor"]);p.ammo=path(fields[@"ammo"]);p.maxAmmo=path(fields[@"maxAmmo"]);p.visible=path(fields[@"visible"]);
         p.objectPosition=path(fields[@"objectPosition"]);p.objectKind=path(fields[@"objectKind"]);
         auto lists=object(d[@"arrays"]);
-        p.entities=array(lists[@"entities"]);p.objects=array(lists[@"objects"]);p.bones=array(lists[@"bones"]);p.vertices=array(lists[@"vertices"]);p.indices=array(lists[@"indices"]);
+        p.entities=array(lists[@"entities"]);p.objects=array(lists[@"objects"]);p.bones=array(lists[@"bones"]);
         auto strings=object(d[@"strings"]);
         p.entityName=stringLayout(strings[@"name"]);p.weaponName=stringLayout(strings[@"weapon"]);p.objectName=stringLayout(strings[@"object"]);
         auto widths=object(d[@"fieldWidths"]);NSArray* keys=@[@"team",@"health",@"maxHealth",@"armor",@"ammo",@"maxAmmo"];
