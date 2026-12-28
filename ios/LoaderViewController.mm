@@ -1,5 +1,7 @@
 #import "LoaderViewController.h"
 #import "BezWriteViewController.h"
+#import "HUDHost.h"
+#include "HUDLaunchFlow.hpp"
 #import "ProfileLoader.hpp"
 #import <QuartzCore/QuartzCore.h>
 #include "StartupFlow.hpp"
@@ -112,6 +114,8 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     UIImageView* _stageIcon;
     UIButton* _telegram;
     UIButton* _menuButton;
+    UIButton* _stopButton;
+    bezwrite::HUDLaunchFlow _hudFlow;
     BOOL _launchPending;
     bezwrite::StartupFlow _flow;
     NSUInteger _startEpoch;
@@ -138,7 +142,7 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     UIStackView* headline=[[UIStackView alloc]initWithArrangedSubviews:@[eyebrow,title,subtitle]];headline.axis=UILayoutConstraintAxisVertical;headline.spacing=7;
     UIView* statusCard=[UIView new];statusCard.translatesAutoresizingMaskIntoConstraints=NO;statusCard.backgroundColor=MDColor(0x211F26);statusCard.layer.cornerRadius=28;
     _stageTitle=MDLabel(@"Запустить игру",18,UIFontWeightSemibold,MDColor(0xE6E0E9));
-    _stageDetail=MDLabel(@"Start открывает Standoff 2. Меню BezWrite работает отдельно.",14,UIFontWeightRegular,MDColor(0xCAC4D0));
+    _stageDetail=MDLabel(@"Start подготовит HUD и затем откроет Standoff 2.",14,UIFontWeightRegular,MDColor(0xCAC4D0));
     UIStackView* stageText=[[UIStackView alloc]initWithArrangedSubviews:@[_stageTitle,_stageDetail]];stageText.axis=UILayoutConstraintAxisVertical;stageText.spacing=6;stageText.translatesAutoresizingMaskIntoConstraints=NO;
     _stageIcon=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"arrow.up.right"]];_stageIcon.translatesAutoresizingMaskIntoConstraints=NO;_stageIcon.tintColor=MDColor(0xD0BCFF);_stageIcon.contentMode=UIViewContentModeScaleAspectFit;
     [statusCard addSubview:stageText];[statusCard addSubview:_stageIcon];
@@ -151,7 +155,9 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     [_menuButton setTitle:@"Меню BezWrite" forState:UIControlStateNormal];_menuButton.tintColor=MDColor(0xD0BCFF);
     [_menuButton.heightAnchor constraintGreaterThanOrEqualToConstant:48].active=YES;
     [_menuButton addTarget:self action:@selector(openMenu) forControlEvents:UIControlEventTouchUpInside];
-    UIStackView* main=[[UIStackView alloc]initWithArrangedSubviews:@[markRow,headline,statusCard,_start,_menuButton]];main.axis=UILayoutConstraintAxisVertical;main.spacing=28;main.translatesAutoresizingMaskIntoConstraints=NO;
+    _stopButton=[UIButton buttonWithType:UIButtonTypeSystem];[_stopButton setTitle:@"Остановить HUD" forState:UIControlStateNormal];
+    _stopButton.tintColor=MDColor(0xD0BCFF);[_stopButton addTarget:self action:@selector(stopHUD) forControlEvents:UIControlEventTouchUpInside];
+    UIStackView* main=[[UIStackView alloc]initWithArrangedSubviews:@[markRow,headline,statusCard,_start,_menuButton,_stopButton]];main.axis=UILayoutConstraintAxisVertical;main.spacing=28;main.translatesAutoresizingMaskIntoConstraints=NO;
     [main setCustomSpacing:38 afterView:headline];[content addSubview:main];
     _telegram=[UIButton buttonWithType:UIButtonTypeSystem];_telegram.translatesAutoresizingMaskIntoConstraints=NO;
     UIButtonConfiguration* support=[UIButtonConfiguration plainButtonConfiguration];support.title=@"Telegram";support.image=[UIImage systemImageNamed:@"paperplane"];
@@ -173,9 +179,9 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resignActive) name:UIApplicationWillResignActiveNotification object:nil];
 }
 - (void)openTelegram {[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://t.me/gotovoid"] options:@{} completionHandler:nil];}
-- (void)setBusy:(BOOL)busy {[_start setBusy:busy];_telegram.enabled=!busy;_menuButton.enabled=!busy;}
+- (void)setBusy:(BOOL)busy {[_start setBusy:busy];_telegram.enabled=!busy;_menuButton.enabled=!busy;_stopButton.enabled=!busy;}
 - (void)resetPresentation {
-    [self setBusy:NO];_stageTitle.text=@"Запустить игру";_stageDetail.text=@"Start открывает Standoff 2. Меню BezWrite работает отдельно.";
+    [self setBusy:NO];_stageTitle.text=@"Запустить игру";_stageDetail.text=@"Start подготовит HUD и затем откроет Standoff 2.";
     _stageDetail.textColor=MDColor(0xCAC4D0);_stageIcon.image=[UIImage systemImageNamed:@"arrow.up.right"];_stageIcon.tintColor=MDColor(0xD0BCFF);
 }
 - (void)startupFailed:(NSString*)reason {
@@ -183,31 +189,40 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
     _stageDetail.textColor=MDColor(0xF2B8B5);_stageIcon.image=[UIImage systemImageNamed:@"exclamationmark.circle"];_stageIcon.tintColor=MDColor(0xF2B8B5);
     UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,reason);
 }
+- (void)stopHUD {
+    BWStopHUD();_hudFlow.reset();_stageTitle.text=@"Остановка HUD";_stageDetail.text=@"Запрос остановки отправлен.";
+}
 - (void)start {
-    if(!_visible||self.presentedViewController||_launchPending||_flow.busy())return;
-    // The supplied game's Info.plist registers this scheme. OS acceptance does
-    // not establish process readiness, task-port access or overlay availability.
+    if(!_visible||self.presentedViewController||_launchPending||_flow.busy()||!_hudFlow.begin())return;
     NSURL* game=[NSURL URLWithString:@"standoff2://"];
     if(![UIApplication.sharedApplication canOpenURL:game]){
-        _stageTitle.text=@"Игра недоступна";
-        _stageDetail.text=@"iOS не нашла обработчик standoff2://. Проверьте установку Standoff 2.";
-        _stageDetail.textColor=MDColor(0xF2B8B5);return;
+        _hudFlow.fail("Игра недоступна");_stageTitle.text=@"Игра недоступна";
+        _stageDetail.text=@"iOS не нашла установленный Standoff 2.";_stageDetail.textColor=MDColor(0xF2B8B5);return;
     }
-    _launchPending=YES;[self setBusy:YES];_stageTitle.text=@"Открываем Standoff 2";
-    _stageDetail.text=@"Передаём запрос iOS.";_stageDetail.textColor=MDColor(0xCAC4D0);
-    __weak BWLoaderViewController* weakSelf=self;
-    [UIApplication.sharedApplication openURL:game options:@{} completionHandler:^(BOOL success){
-        dispatch_async(dispatch_get_main_queue(),^{
-            BWLoaderViewController* owner=weakSelf;if(!owner)return;
-            owner->_launchPending=NO;[owner setBusy:NO];
-            owner->_stageTitle.text=success?@"Запрос открытия принят":@"Не удалось открыть игру";
-            owner->_stageDetail.text=success?@"iOS приняла запрос. Подключение к памяти и окно поверх игры не запущены.":@"iOS отклонила запрос открытия Standoff 2. Можно повторить запуск.";
-            owner->_stageDetail.textColor=MDColor(success?0xCAC4D0:0xF2B8B5);
-            owner->_stageIcon.image=[UIImage systemImageNamed:success?@"arrow.up.right":@"exclamationmark.circle"];
-            owner->_stageIcon.tintColor=MDColor(success?0xD0BCFF:0xF2B8B5);
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,owner->_stageTitle.text);
-        });
-    }];
+    _launchPending=YES;[self setBusy:YES];_stageTitle.text=@"Запускаем HUD";
+    _stageDetail.text=@"Ожидаем готовности окна и чтения.";_stageDetail.textColor=MDColor(0xCAC4D0);
+    const NSUInteger epoch=++_startEpoch;__weak BWLoaderViewController* weakSelf=self;
+    BWStartHUD(^(BOOL ready,NSString* message){
+        BWLoaderViewController* owner=weakSelf;
+        if(!owner||owner->_startEpoch!=epoch)return;
+        if(!ready||!owner->_visible){
+            BWStopHUD();owner->_hudFlow.fail(message.UTF8String?:"HUD startup failed");owner->_launchPending=NO;[owner setBusy:NO];
+            owner->_stageTitle.text=@"HUD не запущен";owner->_stageDetail.text=message;owner->_stageDetail.textColor=MDColor(0xF2B8B5);return;
+        }
+        if(!owner->_hudFlow.hostReady()||!owner->_hudFlow.mayOpenGame())return;
+        owner->_stageTitle.text=@"HUD подготовлен";owner->_stageDetail.text=@"Открываем Standoff 2. Подключение проверяется в HUD.";
+        [UIApplication.sharedApplication openURL:game options:@{} completionHandler:^(BOOL success){
+            dispatch_async(dispatch_get_main_queue(),^{
+                BWLoaderViewController* current=weakSelf;if(!current||current->_startEpoch!=epoch)return;
+                if(!current->_hudFlow.gameOpened(success))return;
+                current->_launchPending=NO;[current setBusy:NO];
+                if(!success)BWStopHUD();
+                current->_stageTitle.text=success?@"Ожидаем игру":@"Не удалось открыть игру";
+                current->_stageDetail.text=success?@"HUD подготовлен. Статус чтения показан поверх игры.":@"iOS отклонила открытие Standoff 2. HUD остановлен.";
+                current->_stageDetail.textColor=MDColor(success?0xCAC4D0:0xF2B8B5);
+            });
+        }];
+    });
 }
 - (void)openMenu {
     if(!_visible||self.presentedViewController||_launchPending||!_flow.begin())return;
@@ -248,6 +263,10 @@ UIBezierPath* MDFlower(CGPoint center,CGFloat radius,NSInteger petals){
 }
 - (void)viewWillDisappear:(BOOL)animated{[super viewWillDisappear:animated];_visible=NO;[_start.activity setRunning:NO];}
 - (void)resignActive {
+    if(_launchPending&&_hudFlow.busy()&&!_hudFlow.mayOpenGame()){
+        ++_startEpoch;_launchPending=NO;_hudFlow.reset();BWStopHUD();[self setBusy:NO];
+        _stageTitle.text=@"Запуск отменён";_stageDetail.text=@"Приложение потеряло активность до готовности HUD.";
+    }
     [_start.activity setRunning:NO];
     if(_flow.busy()){++_startEpoch;_flow.reset();[self resetPresentation];}
 }

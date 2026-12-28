@@ -1,4 +1,4 @@
-name: Build iOS IPA and overlay
+name: Build BezWrite IPA and TIPA
 
 on:
   workflow_dispatch:
@@ -14,13 +14,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Verify core, worker and overlay
+      - name: Verify core, startup gate and app archives
         run: make -j2 verify
 
   build-ios:
     needs: checks
     runs-on: macos-15-intel
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Check toolchain
@@ -33,38 +33,26 @@ jobs:
           cmake -S . -B .build/host -DCMAKE_BUILD_TYPE=Debug
           cmake --build .build/host --parallel 2
           ctest --test-dir .build/host --output-on-failure
-      - name: Build app and overlay for arm64 iPhone
+      - name: Build and package the standalone iPhone app
         run: |
           set -o pipefail
           bash BUILD_IOS.command iphoneos 2>&1 | tee build-ios.log
-      - name: Prepare unsigned IPA and overlay
+      - name: Verify IPA and TIPA payloads
         run: |
           set -euo pipefail
-          app=build-iphoneos/Release-iphoneos/BezWrite.app
-          overlay=build-iphoneos/Release-iphoneos/BezWriteOverlay.dylib
-          test -d "$app"
-          test -f "$overlay"
-          mkdir -p ipa-stage/Payload dist
-          cp -R "$app" ipa-stage/Payload/
-          (cd ipa-stage && zip -qry ../dist/BezWrite-0.4.0-unsigned.ipa Payload)
-          cp "$overlay" ios/BezWriteOverlay.plist dist/
-          xcrun lipo -info "$overlay"
-          xcrun otool -hv "$overlay"
+          test -f dist/BezWrite-0.4.1.ipa
+          test -f dist/BezWrite-0.4.1.tipa
+          cmp dist/BezWrite-0.4.1.ipa dist/BezWrite-0.4.1.tipa
+          codesign --verify --strict build-iphoneos/Release-iphoneos/BezWrite.app
           git rev-parse HEAD > dist/COMMIT.txt
-      - name: Package signed overlay for both layouts
-        run: |
-          sh tools/package_overlay.sh "$PWD/build-iphoneos/Release-iphoneos/BezWriteOverlay.dylib" rootless
-          sh tools/package_overlay.sh "$PWD/build-iphoneos/Release-iphoneos/BezWriteOverlay.dylib" rootful
-          cp .build/BezWriteOverlay-0.4.0-*.deb dist/
           cd dist
-          shasum -a 256 *.ipa *.dylib *.plist *.deb COMMIT.txt > SHA256SUMS
-      - name: Upload built files
-        if: ${{ always() }}
+          shasum -a 256 *.ipa *.tipa COMMIT.txt > SHA256SUMS
+      - name: Upload IPA and TIPA
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: BezWrite-0.4.0-ios-arm64
+          name: BezWrite-0.4.1-ipa-tipa
           path: dist/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
       - name: Upload build log
         if: always()

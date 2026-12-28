@@ -14,7 +14,11 @@ build_dir="$project_dir/build-$sdk"
 cmake -S "$project_dir" -B "$build_dir" -G Xcode \
   -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$sdk" \
   -DCMAKE_OSX_ARCHITECTURES="$architecture" -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
-cmake --build "$build_dir" --config Release --target BezWrite BezWriteOverlay -- CODE_SIGNING_ALLOWED=NO
-echo "Сборка без подписи завершена. Для установки настройте свою подпись в $build_dir/BezWrite.xcodeproj."
-
-echo "Модуль HUD: $build_dir/Release-$sdk/BezWriteOverlay.dylib (требует подписи и установки через существующий tweak-loader)."
+cmake --build "$build_dir" --config Release --target BezWrite -- CODE_SIGNING_ALLOWED=NO
+if [ "$sdk" = iphoneos ]; then
+  app_path="$build_dir/Release-iphoneos/BezWrite.app"
+  codesign --force --sign - --entitlements "$project_dir/ios/BezWrite.entitlements" "$app_path"
+  codesign --verify --strict "$app_path"
+  python3 "$project_dir/tools/package_app.py" "$app_path" "$project_dir/dist"
+  echo "IPA/TIPA сформированы в $project_dir/dist. Права выдаёт активная jailbreak-среда при установке."
+fi

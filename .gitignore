@@ -3,3 +3,8 @@ build-ios/
 .DS_Store
 *.ipa
 *.xcarchive
+
+*.tipa
+dist/
+build-iphoneos/
+build-iphonesimulator/

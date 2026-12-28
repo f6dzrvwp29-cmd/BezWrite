@@ -13,6 +13,12 @@ for folder in ('core','ui','ios'):
         if 'api.telegram.org' in source or 'telegram-data/' in source:issues.append(f'{file.name}: Telegram collector indicator')
 info=plistlib.loads((root/'ios/Info.plist').read_bytes())
 if info.get('CFBundleDisplayName')!='BezWrite':issues.append('wrong product name')
-if list(root.rglob('*.entitlements')):issues.append('unexpected entitlement file: review required')
+expected_entitlements=root/'ios/BezWrite.entitlements'
+for path in root.rglob('*.entitlements'):
+    if path!=expected_entitlements:issues.append('unexpected entitlement file: '+str(path.relative_to(root)))
+rights=plistlib.loads(expected_entitlements.read_bytes())
+if rights.get('application-identifier')!='dev.gotovoid.BezWrite':issues.append('wrong HUD application identity')
+for key in ('com.apple.QuartzCore.secure-mode','com.apple.springboard.disallowControlCenter','com.apple.springboard.disallowNotificationCenter'):
+    if rights.get(key):issues.append('unexpected screen or system-UI restriction: '+key)
 if issues:print('\n'.join(issues));sys.exit(1)
 print('PASS: BezWrite sources contain no checked target-write, injection, network or collector APIs; branding verified. Local profile persistence is intentional.')

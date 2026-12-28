@@ -1,0 +1,302 @@
+// UIKit HUD hosting ABI follows Lessica/TrollSpeed (MIT), pinned in docs/HUD_HOST.md.
+// Uses permissions granted by the installed jailbreak; no exploit or task-port fallback.
+#import "HUDHost.h"
+#import "BezWriteViewController.h"
+#import <TargetConditionals.h>
+#import <objc/runtime.h>
+#import <notify.h>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <csignal>
+#include <cstdlib>
+#include <mach/mach.h>
+#include <atomic>
+#include <cerrno>
+#include <cmath>
+#include <cstring>
+#include <fcntl.h>
+#include <poll.h>
+#include <spawn.h>
+#include <string>
+#include <sys/file.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static constexpr const char* stopNotification="dev.gotovoid.BezWrite.hud.stop";
+static std::atomic<std::uint64_t> launchGeneration=0;
+void BWStopHUD(){++launchGeneration;notify_post(stopNotification);}
+
+#if TARGET_OS_SIMULATOR
+void BWStartHUD(void (^completion)(BOOL,NSString*)){completion(NO,@"Системный HUD требует iPhone и активную jailbreak-среду");}
+int BWRunHUD(int,char**){return 1;}
+#else
+extern "C" char** environ;
+extern "C" int posix_spawnattr_set_persona_np(const posix_spawnattr_t*,uid_t,uint32_t);
+extern "C" int posix_spawnattr_set_persona_uid_np(const posix_spawnattr_t*,uid_t);
+extern "C" int posix_spawnattr_set_persona_gid_np(const posix_spawnattr_t*,gid_t);
+extern "C" {
+void GSInitialize(void) __attribute__((weak_import));
+void GSEventInitialize(Boolean) __attribute__((weak_import));
+void GSEventPushRunLoopMode(CFStringRef) __attribute__((weak_import));
+void BKSDisplayServicesStart(void) __attribute__((weak_import));
+void UIApplicationInitialize(void) __attribute__((weak_import));
+void UIApplicationInstantiateSingleton(id) __attribute__((weak_import));
+typedef struct __IOHIDEvent* IOHIDEventRef;
+typedef struct __IOHIDService* IOHIDServiceRef;
+void* BKSHIDEventRegisterEventCallback(void (*)(void*,void*,IOHIDServiceRef,IOHIDEventRef)) __attribute__((weak_import));
+mach_port_t SBSSpringBoardServerPort(void) __attribute__((weak_import));
+void SBFrontmostApplicationDisplayIdentifier(mach_port_t,char*) __attribute__((weak_import));
+}
+@interface UIApplication(BWHUDPrivate)
+- (void)_accessibilityInit;
+- (void)__completeAndRunAsPlugin;
+@end
+@interface UIWindow(BWHUDPrivate)
+- (unsigned int)_contextId;
+@end
+@protocol BWDispatcher
+- (void)_installEventRunLoopSources:(CFRunLoopRef)loop;
+@end
+@protocol BWHosting
+- (void)registerWindowWithContextID:(unsigned int)context atLevel:(double)level;
+@end
+@protocol BWOrientation
+- (long long)activeInterfaceOrientation;
+- (void)setHandler:(id)handler;
+- (void)invalidate;
+@end
+@protocol BWOrientationUpdate
+- (long long)orientation;
+@end
+@protocol BWAXEvent
++ (instancetype)representationWithHIDEvent:(IOHIDEventRef)event hidStreamIdentifier:(NSString*)identifier;
+- (BOOL)isTouchDown;
+- (BOOL)isMove;
+- (BOOL)isLift;
+- (BOOL)isCancel;
+- (CGPoint)location;
+- (id)handInfo;
+@end
+
+static int readyDescriptor=-1;
+static NSURL* dataDirectory;
+static NSString* hostError;
+static bool hostRegistered=false,hostFailed=false;
+static BezWriteViewController* hudController;
+static std::atomic<bool> targetVisible=false;
+static Class eventClass;
+static void reportReady(NSString* error) {
+    if(readyDescriptor<0)return;
+    hostRegistered=error==nil;hostFailed=error!=nil;
+    NSString* line=error?[@"ERROR:" stringByAppendingString:[error stringByReplacingOccurrencesOfString:@"\n" withString:@" "]]:@"READY";
+    NSData* bytes=[[line stringByAppendingString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding];
+    const auto* p=static_cast<const char*>(bytes.bytes);size_t left=MIN(bytes.length,2048u);
+    while(left){ssize_t n=write(readyDescriptor,p,left);if(n<0&&errno==EINTR)continue;if(n<=0)break;p+=n;left-=n;}
+    close(readyDescriptor);readyDescriptor=-1;
+}
+
+void BWStartHUD(void (^completion)(BOOL,NSString*)) {
+    NSURL* documents=[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
+    NSString* executable=NSBundle.mainBundle.executablePath;
+    if(!documents||!executable){completion(NO,@"Не удалось определить пути приложения");return;}
+    BWStopHUD();const auto generation=launchGeneration.load();
+    NSString* launchStop=[@"dev.gotovoid.BezWrite.hud.launch." stringByAppendingString:NSUUID.UUID.UUIDString];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+        int descriptors[2];
+        if(pipe(descriptors)!=0){dispatch_async(dispatch_get_main_queue(),^{completion(NO,@"Не удалось создать канал готовности HUD");});return;}
+        fcntl(descriptors[0],F_SETFD,FD_CLOEXEC);fcntl(descriptors[1],F_SETFD,FD_CLOEXEC);
+        posix_spawnattr_t attributes;posix_spawn_file_actions_t actions;
+        int error=posix_spawnattr_init(&attributes);
+        if(error){close(descriptors[0]);close(descriptors[1]);dispatch_async(dispatch_get_main_queue(),^{completion(NO,@"Не удалось подготовить запуск HUD");});return;}
+        error=posix_spawn_file_actions_init(&actions);
+        if(error){posix_spawnattr_destroy(&attributes);close(descriptors[0]);close(descriptors[1]);dispatch_async(dispatch_get_main_queue(),^{completion(NO,@"Не удалось подготовить канал HUD");});return;}
+        // Request the existing platform persona; the OS may deny this request.
+        error=posix_spawnattr_set_persona_np(&attributes,99,1);
+        if(!error)error=posix_spawnattr_set_persona_uid_np(&attributes,0);
+        if(!error)error=posix_spawnattr_set_persona_gid_np(&attributes,0);
+        if(!error)error=posix_spawnattr_setpgroup(&attributes,0);
+        short flags=POSIX_SPAWN_SETPGROUP;
+#ifdef POSIX_SPAWN_CLOEXEC_DEFAULT
+        flags|=POSIX_SPAWN_CLOEXEC_DEFAULT;
+#endif
+        if(!error)error=posix_spawnattr_setflags(&attributes,flags);
+        if(!error)error=posix_spawn_file_actions_addclose(&actions,descriptors[0]);
+        if(!error)error=posix_spawn_file_actions_adddup2(&actions,descriptors[1],198);
+        if(!error&&descriptors[1]!=198)error=posix_spawn_file_actions_addclose(&actions,descriptors[1]);
+        const char* arguments[]={executable.fileSystemRepresentation,"--bezwrite-hud",documents.path.fileSystemRepresentation,"198",launchStop.UTF8String,nullptr};
+        pid_t child=0;
+        if(!error)error=posix_spawn(&child,arguments[0],&actions,&attributes,const_cast<char**>(arguments),environ);
+        posix_spawn_file_actions_destroy(&actions);posix_spawnattr_destroy(&attributes);close(descriptors[1]);
+        if(error){close(descriptors[0]);NSString* message=[NSString stringWithFormat:@"Jailbreak-среда отклонила запуск HUD: %s",strerror(error)];dispatch_async(dispatch_get_main_queue(),^{completion(NO,message);});return;}
+        dispatch_source_t reaper=dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC,child,DISPATCH_PROC_EXIT,dispatch_get_global_queue(QOS_CLASS_UTILITY,0));
+        if(reaper){dispatch_source_set_event_handler(reaper,^{int status=0;while(waitpid(child,&status,0)<0&&errno==EINTR){}dispatch_source_cancel(reaper);});dispatch_resume(reaper);}
+        std::string answer;
+        auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+        while(answer.size()<2048&&answer.find('\n')==std::string::npos) {
+            auto left=std::chrono::duration_cast<std::chrono::milliseconds>(deadline-std::chrono::steady_clock::now()).count();
+            if(left<=0)break;pollfd item{descriptors[0],POLLIN,0};int result=poll(&item,1,int(left));
+            if(result<0&&errno==EINTR)continue;if(result<=0)break;
+            std::array<char,256> bytes{};ssize_t n=read(descriptors[0],bytes.data(),bytes.size());
+            if(n<0&&errno==EINTR)continue;if(n<=0)break;answer.append(bytes.data(),size_t(n));
+        }
+        close(descriptors[0]);BOOL ready=answer=="READY\n"&&launchGeneration==generation;
+        NSString* message=ready?@"HUD готов; ожидаем игру":@"HUD не подтвердил готовность. Проверьте активность Relaxin и права установленного приложения.";
+        if(answer.starts_with("ERROR:"))message=[[NSString stringWithUTF8String:answer.substr(6).c_str()] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]?:message;
+        if(!ready)notify_post(launchStop.UTF8String);
+        dispatch_async(dispatch_get_main_queue(),^{completion(ready,message);});
+    });
+}
+
+@interface BWDaemonApplication:UIApplication
+@end
+@implementation BWDaemonApplication
+- (instancetype)init {
+    if((self=[super init])) {
+        @try {
+            id dispatcher=[self valueForKey:@"eventDispatcher"];
+            if(![dispatcher respondsToSelector:@selector(_installEventRunLoopSources:)]){hostError=@"Версия UIKit не предоставляет требуемый event dispatcher";return self;}
+            [(id<BWDispatcher>)dispatcher _installEventRunLoopSources:CFRunLoopGetMain()];
+            Class fetcherClass=NSClassFromString(@"UIEventFetcher");
+            if(!fetcherClass){hostError=@"UIEventFetcher отсутствует";return self;}
+            id fetcher=[[fetcherClass alloc]init];
+            [dispatcher setValue:fetcher forKey:@"eventFetcher"];
+            [fetcher setValue:dispatcher forKey:@"eventFetcherSink"];
+            [self setValue:fetcher forKey:@"eventFetcher"];
+        }@catch(NSException* exception){hostError=[@"Не удалось подготовить события HUD: " stringByAppendingString:exception.reason?:@"UIKit exception"];}
+    }
+    return self;
+}
+@end
+
+@interface BWDaemonWindow:UIWindow
+@property(nonatomic)BOOL buttonWindow;
+@end
+@implementation BWDaemonWindow
++ (BOOL)_isSystemWindow{return YES;}
+- (BOOL)_isWindowServerHostingManaged{return NO;}
+- (BOOL)_ignoresHitTest{return !self.buttonWindow&&!hudController.isMenuVisible;}
+@end
+
+@interface BWDaemonDelegate:UIResponder<UIApplicationDelegate>
+@property(nonatomic,strong)BWDaemonWindow* window;
+@end
+@implementation BWDaemonDelegate {
+    BWDaemonWindow* _button;
+    id<BWHosting> _hosting;
+    id<BWOrientation> _orientation;
+    dispatch_source_t _timer;
+    mach_port_t _springboard;
+    int _frontmostAttempts;
+}
+- (void)tick {
+    std::array<char,4096> identifier{};
+    SBFrontmostApplicationDisplayIdentifier(_springboard,identifier.data());identifier.back()=0;
+    if(readyDescriptor>=0) {
+        if(identifier[0])reportReady(nil);
+        else if(++_frontmostAttempts>=20){reportReady(@"SpringBoard не сообщил активное приложение");CFRunLoopStop(CFRunLoopGetMain());}
+    }
+    BOOL active=std::strcmp(identifier.data(),"com.axlebolt.standoff2")==0;
+    targetVisible=active;[hudController setHostTargetActive:active];
+    self.window.hidden=!active;_button.hidden=!active;
+    if(active) {
+        long long value=[_orientation activeInterfaceOrientation];
+        UIInterfaceOrientation orientation=value>=1&&value<=4?UIInterfaceOrientation(value):UIInterfaceOrientationPortrait;
+        CGRect screen=UIScreen.mainScreen.bounds;CGSize size=screen.size;
+        CGFloat angle=0;
+        if(orientation==UIInterfaceOrientationLandscapeLeft){angle=-M_PI_2;size=CGSizeMake(size.height,size.width);}
+        else if(orientation==UIInterfaceOrientationLandscapeRight){angle=M_PI_2;size=CGSizeMake(size.height,size.width);}
+        else if(orientation==UIInterfaceOrientationPortraitUpsideDown)angle=M_PI;
+        hudController.view.bounds=(CGRect){CGPointZero,size};hudController.view.center=CGPointMake(CGRectGetMidX(screen),CGRectGetMidY(screen));
+        hudController.view.transform=CGAffineTransformMakeRotation(angle);[hudController.view layoutIfNeeded];
+        _button.frame=[hudController hostButtonScreenRect];
+    }
+    if(![NSFileManager.defaultManager fileExistsAtPath:NSBundle.mainBundle.executablePath])CFRunLoopStop(CFRunLoopGetMain());
+}
+- (BOOL)application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)options {
+    (void)application;(void)options;
+    @try {
+        Class hostingClass=NSClassFromString(@"SBSAccessibilityWindowHostingController");
+        Class orientationClass=NSClassFromString(@"FBSOrientationObserver");
+        if(!hostingClass||!orientationClass){reportReady(@"Системные классы HUD недоступны");CFRunLoopStop(CFRunLoopGetMain());return NO;}
+        _hosting=[[hostingClass alloc]init];_orientation=[[orientationClass alloc]init];
+        _springboard=SBSSpringBoardServerPort();
+        if(!_springboard){reportReady(@"SpringBoard не выдал порт HUD");return NO;}
+        hudController=[[BezWriteViewController alloc]initWithHUDDataDirectory:dataDirectory];
+        self.window=[[BWDaemonWindow alloc]initWithFrame:UIScreen.mainScreen.bounds];
+        self.window.backgroundColor=UIColor.clearColor;self.window.opaque=NO;self.window.windowLevel=10000010;
+        self.window.rootViewController=hudController;[hudController loadViewIfNeeded];
+        if(!hudController.isReady){reportReady(hudController.startupError?:@"Не удалось подготовить Metal HUD");return NO;}
+        self.window.hidden=NO;[self.window makeKeyAndVisible];[hudController.view layoutIfNeeded];
+        _button=[[BWDaemonWindow alloc]initWithFrame:[hudController hostButtonScreenRect]];
+        _button.buttonWindow=YES;_button.backgroundColor=UIColor.clearColor;_button.opaque=NO;
+        _button.windowLevel=self.window.windowLevel+1;_button.rootViewController=[UIViewController new];
+        _button.rootViewController.view.backgroundColor=UIColor.clearColor;_button.hidden=NO;
+        if(![_hosting respondsToSelector:@selector(registerWindowWithContextID:atLevel:)]){reportReady(@"Window hosting API недоступен");return NO;}
+        for(UIWindow* window in @[self.window,_button]) {
+            unsigned int context=window._contextId;
+            if(!context){reportReady(@"Не создан графический контекст HUD");return NO;}
+            [_hosting registerWindowWithContextID:context atLevel:window.windowLevel];
+        }
+        _timer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,dispatch_get_main_queue());
+        __weak BWDaemonDelegate* weakSelf=self;
+        dispatch_source_set_timer(_timer,dispatch_time(DISPATCH_TIME_NOW,0),NSEC_PER_SEC/4,NSEC_PER_SEC/40);
+        dispatch_source_set_event_handler(_timer,^{[weakSelf tick];});dispatch_resume(_timer);
+        [self tick];return YES;
+    }@catch(NSException* exception){reportReady(exception.reason?:@"Ошибка регистрации окна HUD");return NO;}
+}
+- (UIInterfaceOrientationMask)application:(UIApplication*)app supportedInterfaceOrientationsForWindow:(UIWindow*)window {(void)app;(void)window;return UIInterfaceOrientationMaskPortrait;}
+- (void)dealloc{if(_timer)dispatch_source_cancel(_timer);[_orientation invalidate];}
+@end
+
+static void touchCallback(void*,void*,IOHIDServiceRef,IOHIDEventRef event) {
+    if(!targetVisible.load()||!eventClass)return;
+    @autoreleasepool {
+        id<BWAXEvent> rep=[(Class<BWAXEvent>)eventClass representationWithHIDEvent:event hidStreamIdentifier:@"UIApplicationEvents"];
+        if(!rep||![rep handInfo])return;
+        UITouchPhase phase;
+        if(rep.isTouchDown)phase=UITouchPhaseBegan;else if(rep.isMove)phase=UITouchPhaseMoved;
+        else if(rep.isCancel)phase=UITouchPhaseCancelled;else if(rep.isLift)phase=UITouchPhaseEnded;else return;
+        CGPoint point=[rep location];
+        dispatch_async(dispatch_get_main_queue(),^{if(targetVisible.load())[hudController handleHostTouchAtScreenPoint:point phase:phase];});
+    }
+}
+
+int BWRunHUD(int argc,char** argv) {
+    if(argc!=5)return 2;
+    std::string launchStop=argv[4];
+    if(!launchStop.starts_with("dev.gotovoid.BezWrite.hud.launch.")||launchStop.size()>128)return 2;
+    char* end=nullptr;long fd=strtol(argv[3],&end,10);if(!end||*end||fd!=198)return 2;
+    readyDescriptor=int(fd);signal(SIGPIPE,SIG_IGN);
+    if(geteuid()!=0){reportReady(@"Среда не выдала HUD права UID 0");return 1;}
+    dataDirectory=[NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[2]] isDirectory:YES];
+    int lockFile=open([[dataDirectory.path stringByAppendingPathComponent:@".BezWrite.hud.lock"] fileSystemRepresentation],O_CREAT|O_RDWR,0600);
+    if(lockFile<0){reportReady(@"Не удалось открыть каталог данных HUD");return 1;}
+    bool locked=false;
+    for(int i=0;i<40;++i){if(flock(lockFile,LOCK_EX|LOCK_NB)==0){locked=true;break;}usleep(50000);}
+    if(!locked){close(lockFile);reportReady(@"Предыдущий HUD ещё завершает работу");return 1;}
+    @try {
+        if(!GSInitialize||!GSEventInitialize||!GSEventPushRunLoopMode||!BKSDisplayServicesStart||!UIApplicationInitialize||!UIApplicationInstantiateSingleton||!BKSHIDEventRegisterEventCallback||!SBSSpringBoardServerPort||!SBFrontmostApplicationDisplayIdentifier){reportReady(@"Необходимые системные API отсутствуют");close(lockFile);return 1;}
+        [[NSBundle bundleWithPath:@"/System/Library/PrivateFrameworks/AccessibilityUtilities.framework"]load];
+        [[NSBundle bundleWithPath:@"/System/Library/PrivateFrameworks/FrontBoardServices.framework"]load];
+        eventClass=NSClassFromString(@"AXEventRepresentation");
+        if(!eventClass){reportReady(@"Accessibility event API недоступен");close(lockFile);return 1;}
+        [UIScreen initialize];CFRunLoopGetCurrent();GSInitialize();BKSDisplayServicesStart();UIApplicationInitialize();
+        UIApplicationInstantiateSingleton(BWDaemonApplication.class);
+        if(hostError){reportReady(hostError);close(lockFile);return 1;}
+        static BWDaemonDelegate* delegate=[BWDaemonDelegate new];UIApplication.sharedApplication.delegate=delegate;
+        [UIApplication.sharedApplication _accessibilityInit];[NSRunLoop currentRunLoop];
+        BKSHIDEventRegisterEventCallback(touchCallback);GSEventInitialize(false);GSEventPushRunLoopMode(kCFRunLoopDefaultMode);
+        int token=-1,launchToken=-1;
+        void (^stop)(int)=^(int){targetVisible=false;[hudController shutdownHost];CFRunLoopStop(CFRunLoopGetMain());};
+        notify_register_dispatch(stopNotification,&token,dispatch_get_main_queue(),stop);
+        notify_register_dispatch(launchStop.c_str(),&launchToken,dispatch_get_main_queue(),stop);
+        [UIApplication.sharedApplication __completeAndRunAsPlugin];
+        // The delegate registers windows during UIKit startup; readiness is acknowledged
+        // only after SpringBoard can identify the foreground application.
+        if(!hostFailed&&hudController.isReady)CFRunLoopRun();
+        if(!hostRegistered&&readyDescriptor>=0)reportReady(@"UIKit не завершил подготовку HUD");
+        if(token>=0)notify_cancel(token);if(launchToken>=0)notify_cancel(launchToken);[hudController shutdownHost];close(lockFile);return 0;
+    }@catch(NSException* exception){reportReady(exception.reason?:@"Ошибка запуска системного HUD");close(lockFile);return 1;}
+}
+#endif
