@@ -118,6 +118,7 @@ void BWDiagnosticsCaptureSystemLog() {
     if(collecting.exchange(true))return;
     struct Reset {~Reset(){collecting=false;}} reset;
     @try {
+        BWDiagnosticEvent(@"system-log.scope",@"Current process only; GPU and access-denial filter. System-wide sandbox and code-signing decisions may be absent; zero matching records does not rule out an OS launch denial.");
         if(@available(iOS 15.0,macOS 12.0,*)) {
             NSError* error=nil;
             OSLogStore* store=[OSLogStore storeWithScope:OSLogStoreCurrentProcessIdentifier error:&error];
@@ -128,10 +129,11 @@ void BWDiagnosticsCaptureSystemLog() {
             if(!entries){BWDiagnosticEvent(@"system-log.unavailable",error.description?:@"enumerator returned nil");return;}
             NSUInteger count=0;
             for(OSLogEntry* entry in entries) {
-                if(++count>64)break;
+                if(count>=64)break;
+                ++count;
                 BWDiagnosticEvent(@"system-log",[NSString stringWithFormat:@"%@ %@",entry.date,entry.composedMessage]);
             }
-            BWDiagnosticEvent(@"system-log.end",[NSString stringWithFormat:@"current-process GPU records=%lu (maximum 64)",static_cast<unsigned long>(MIN(count,64u))]);
+            BWDiagnosticEvent(@"system-log.end",[NSString stringWithFormat:@"current-process matching records=%lu (maximum 64)",static_cast<unsigned long>(count)]);
         }else BWDiagnosticEvent(@"system-log.unavailable",@"OSLogStore current-process scope is unavailable");
     }@catch(NSException* exception){BWDiagnosticEvent(@"system-log.exception",exception.reason);}
 }
@@ -149,7 +151,10 @@ NSString* BWDiagnosticsText() {
         NSError* readError=nil;NSData* contents=[NSData dataWithContentsOfURL:url options:0 error:&readError];
         if(!contents){add([NSString stringWithFormat:@"\nUnreadable %@: %@\n",url.lastPathComponent,readError.description]);continue;}
         if(contents.length>bezwrite::diagnosticLogLimit)continue;
-        add([NSString stringWithFormat:@"\n--- %@ ---\n",url.lastPathComponent]);[report appendData:contents];
+        add([NSString stringWithFormat:@"\n--- %@ ---\n",url.lastPathComponent]);
+        if(contents.length==0&&[url.lastPathComponent hasPrefix:@"hud-"])
+            add(@"No child log records. This file is created by the parent before spawn; its existence does not establish that the HUD process started.\n");
+        [report appendData:contents];
     }
     add(@"\n--- recent app events (also retained if file writes failed) ---\n");
     for(NSString* record in recentEvents)add(record);

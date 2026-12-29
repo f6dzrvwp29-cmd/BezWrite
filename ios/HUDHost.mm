@@ -133,6 +133,8 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         };
         auto failureMessage=[&](int result){
             NSString* message=[NSString stringWithFormat:@"Не удалось запустить HUD [stage=%s code=%d]: %s",failedStage?failedStage:"unknown",result,strerror(result)];
+            if(result==EPERM&&failedStage&&std::strcmp(failedStage,"posix_spawn")==0)
+                message=[message stringByAppendingString:@". ОС отклонила создание процесса HUD; готовность HUD не подтверждена. По EPERM нельзя определить, связан ли отказ с sandbox, подписью или политикой запуска. Для проверки нужны способ установки приложения и системные сообщения устройства за время запуска."];
             BWDiagnosticEvent(@"hud.launch-failed",message);
             return message;
         };
