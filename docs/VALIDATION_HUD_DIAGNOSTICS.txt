@@ -1,0 +1,10 @@
+Historical diagnostics-only validation, before the identity change. See HUD_IDENTITY_0.4.3.md and the GitHub build run for the subsequent change.
+Validation date: 2026-12-29
+Environment: Linux, g++, Python 3; no xcodebuild or clang++ found on PATH.
+First make verify: C++ compilation/link succeeded; checks stopped because /tmp does not exist.
+Retry: TMPDIR=/workspace/scratch/1d88a3f2f604/.tmp make verify
+Result: exit 0. Portable C++ checks PASS, source API audit PASS, Python unittest: 5 tests, OK.
+These checks do not compile ios/HUDHost.mm or ios/LoaderViewController.mm.
+iOS app / TIPA build: NOT RUN (requires macOS/Xcode).
+iPhone launch / EPERM reproduction after changes: NOT RUN (no device access).
+No claim that EPERM or HUD launch has been fixed.

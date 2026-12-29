@@ -1,3 +1,35 @@
+# Current task: 0.4.3 HUD identity fix and GitHub build
+
+User confirms the attached log is the latest and requests a fix plus GitHub build.
+Base verified remotely: 574b10f9a44487a82bd938bbcc11b78938d34c0b,
+repository f6dzrvwp29-cmd/BezWrite, codex/background-hud-ios-build.
+Create an isolated codex/hud-inherit-app-identity branch; preserve the base branch.
+No AGENTS.md files exist in the base tree.
+
+Candidate cause: launch requests persona UID/GID 0 from an app running as 501;
+child also rejects nonroot unconditionally. Actual failed API is unknown in old log.
+Remove forced persona/elevation and root-only guard; inherit app identity instead.
+Remove persona-management entitlement; keep OS authorization of hosting/task ports.
+Keep detailed per-operation errors and UID/GID diagnostics. No OS bypasses.
+Audit first failed for the old persona calls/entitlement, then passed after removal.
+See docs/HUD_IDENTITY_0.4.3.md. iPhone runtime fix remains unverified.
+GitHub build status and artifact will be recorded after the actual run.
+No delegation.
+
+# Current task: HUD launch diagnostics correction, 2026-12-29
+
+Input: BezWrite-0.4.3.zip and BezWrite-diagnostics.txt attached to this chat.
+The diagnostic log is from 0.4.2 (12), iPhone14,3, iOS 17.2.1, uid/euid 501.
+It records code=1 before HUD entry; it does not identify the failing API.
+The exported 0.4.3 source still combines preparation and spawn errors.
+
+Changed only launch error reporting: each executed preparation/spawn API records
+its returned code and stage; the first failing stage is included in the error.
+Loader now preserves that message instead of replacing EPERM details.
+No permissions, persona values, signing, target access or game behavior changed.
+EPERM itself remains unresolved. No bypass was added. No delegation.
+See docs/HUD_DIAGNOSTICS_0.4.3.md for validation and limitations.
+
 # Current task: source export 0.4.3, no build
 
 Owner requested the latest source and version 0.4.3, explicitly no compilation.

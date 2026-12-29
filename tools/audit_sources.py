@@ -2,7 +2,7 @@
 from pathlib import Path
 import plistlib,re,sys
 root=Path(__file__).resolve().parents[1]
-forbidden=re.compile(r'\b(?:mach_vm_write|vm_write|process_vm_writev|task_set_state|thread_set_state|thread_create_running|ptrace|dlopen|dlsym|NSURLSession|NSURLRequest|socket|sendto|execve|system)\s*\(')
+forbidden=re.compile(r'\b(?:mach_vm_write|vm_write|process_vm_writev|task_set_state|thread_set_state|thread_create_running|ptrace|dlopen|dlsym|NSURLSession|NSURLRequest|socket|sendto|execve|system|posix_spawnattr_set_persona(?:_uid|_gid)?_np|setuid|seteuid|setgid|setegid)\s*\(')
 issues=[]
 for folder in ('core','ui','ios'):
     for file in (root/folder).rglob('*'):
@@ -18,6 +18,7 @@ for path in root.rglob('*.entitlements'):
     if path!=expected_entitlements:issues.append('unexpected entitlement file: '+str(path.relative_to(root)))
 rights=plistlib.loads(expected_entitlements.read_bytes())
 if rights.get('application-identifier')!='dev.gotovoid.BezWrite':issues.append('wrong HUD application identity')
+if rights.get('com.apple.private.persona-mgmt'):issues.append('HUD must inherit app identity without persona-management entitlement')
 for key in ('com.apple.QuartzCore.secure-mode','com.apple.springboard.disallowControlCenter','com.apple.springboard.disallowNotificationCenter'):
     if rights.get(key):issues.append('unexpected screen or system-UI restriction: '+key)
 if issues:print('\n'.join(issues));sys.exit(1)

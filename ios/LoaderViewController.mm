@@ -416,7 +416,7 @@ void MDApplyTheme(UIView* view){
             BWStopHUD();owner->_hudFlow.fail(message.UTF8String?:"HUD startup failed");owner->_launchPending=NO;[owner setBusy:NO];
             BOOL denied=[message containsString:@"Operation not permitted"];
             owner->_stageTitle.text=denied?@"Запуск HUD запрещён":@"HUD не запущен";
-            owner->_stageDetail.text=denied?@"Система отклонила подготовку процесса (EPERM). Подробности доступны через «Поделиться логом».":message;
+            owner->_stageDetail.text=message;
             MDSetLabelColor(owner->_stageDetail,0xF2B8B5);owner->_stageIcon.image=[UIImage systemImageNamed:@"exclamationmark.circle"];owner->_stageIcon.tintColor=MDColor(0xF2B8B5);return;
         }
         if(!owner->_hudFlow.hostReady()||!owner->_hudFlow.mayOpenGame())return;
