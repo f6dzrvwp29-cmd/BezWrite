@@ -34,9 +34,13 @@ int main(int argc,char** argv) {
             exported=BWDiagnosticsSnapshot(&exportError);
             report=[NSString stringWithContentsOfURL:exported encoding:NSUTF8StringEncoding error:&exportError];
             require(report&&[report containsString:@"child diagnostic survives export"],"export includes independently written HUD log");
-            for(int i=0;i<12;++i){int log=BWDiagnosticsCreateHUDLog();require(log>=0,"rotated child log opens");close(log);}
+            for(int i=0;i<24;++i){int log=BWDiagnosticsCreateHUDLog();require(log>=0,"rotated child log opens");close(log);}
             NSArray* retained=[NSFileManager.defaultManager contentsOfDirectoryAtURL:[diagnosticRoot URLByAppendingPathComponent:@"BezWriteDiagnostics"] includingPropertiesForKeys:nil options:0 error:nil];
-            require(retained.count<=8,"diagnostics retain at most eight session files");
+            require(retained.count==16,"diagnostics prune old sessions at the sixteen-file retention limit");
+            exported=BWDiagnosticsSnapshot(&exportError);
+            report=[NSString stringWithContentsOfURL:exported encoding:NSUTF8StringEncoding error:&exportError];
+            require(report&&[report containsString:@"diagnostic event survives export"],"retention pruning preserves the active application log");
+            require([report containsString:@"failedWrites="]&&[report containsString:@"session="]&&[report containsString:@"elapsed="],"export includes loss counters and session timing");
             [NSFileManager.defaultManager removeItemAtURL:diagnosticRoot error:nil];
             NSURL* appearanceRoot=[[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES] URLByAppendingPathComponent:NSUUID.UUID.UUIDString isDirectory:YES];
             Appearance savedTheme;savedTheme.palette=3;savedTheme.mode=1;savedTheme.motion=1;savedTheme.ambient=false;

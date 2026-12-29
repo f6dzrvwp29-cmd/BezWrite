@@ -1,7 +1,7 @@
-# Current release: 0.4.6
+# Current release: 0.4.7
 
 All subsequent work uses main. Integrated expanded diagnostics; the attached log
-is the original 0.4.5 EPERM report, not a run of the diagnostic update. The 0.4.6
+is the original 0.4.5 EPERM report, not a run of the diagnostic update. The 0.4.7
 release does not claim that the device execution restriction has been removed.
 See ZIRTREST_STATE.md and docs/DIAGNOSTICS_045.md for current evidence.
 
