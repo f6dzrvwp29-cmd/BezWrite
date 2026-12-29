@@ -135,6 +135,7 @@ void BWDiagnosticsInitialize(NSString* role,NSURL* preferredDataDirectory,int in
     }
     BWDiagnosticEvent(@"session.begin",environmentSummary());
     BWDiagnosticEvent(@"session.executable",executableIdentity());
+    BWDiagnosticEvent(@"session.source",[NSString stringWithFormat:@"commit=%@ manifestSHA256=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"BezWriteSourceRevision"]?:@"unknown",[NSBundle.mainBundle objectForInfoDictionaryKey:@"BezWriteSourceManifestSHA256"]?:@"unknown"]);
     BWDiagnosticEvent(@"session.limits",@"file=4MiB files=16 recentEvents=512 exportPayload=16MiB; installation method is not inferred from TIPA or UID");
     BWDiagnosticEvent(@"storage",logDirectory.path?:@"inherited app-owned log descriptor");
     if(storageFailure)BWDiagnosticEvent(@"storage.warning",storageFailure);

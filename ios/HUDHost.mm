@@ -7,6 +7,7 @@
 #include "StoragePaths.hpp"
 #include "AppearanceStore.hpp"
 #include "HUDReadiness.hpp"
+#include "LaunchRetryGate.hpp"
 #import <TargetConditionals.h>
 #import <objc/runtime.h>
 #import <notify.h>
@@ -31,6 +32,7 @@
 
 static constexpr const char* stopNotification="dev.gotovoid.BezWrite.hud.stop";
 static std::atomic<std::uint64_t> launchGeneration=0;
+static bezwrite::LaunchRetryGate launchRetryGate;
 void BWStopHUD(){++launchGeneration;BWDiagnosticEvent(@"hud.stop-request",@"");notify_post(stopNotification);}
 
 #if TARGET_OS_SIMULATOR
@@ -103,6 +105,11 @@ static void reportReady(NSString* error) {
 }
 
 void BWStartHUD(void (^completion)(BOOL,NSString*)) {
+    const auto retryAfter=launchRetryGate.remaining().count();
+    if(retryAfter>0) {
+        NSString* message=[NSString stringWithFormat:@"ОС отклонила предыдущий запуск HUD. Повторная попытка доступна через %lld с. Это пауза между попытками, а не устранение отказа ОС.",static_cast<long long>(retryAfter)];
+        BWDiagnosticEvent(@"hud.retry-delayed",message);completion(NO,message);return;
+    }
     BWDiagnosticEvent(@"hud.start-request",[NSString stringWithFormat:@"identity=inherited uid=%u euid=%u gid=%u egid=%u",unsigned(getuid()),unsigned(geteuid()),unsigned(getgid()),unsigned(getegid())]);
     NSError* storageError=nil;
     NSURL* documents=bezwrite::writableDataDirectory(nil,&storageError);
@@ -114,15 +121,25 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         BWDiagnosticEvent(@"hud.directory-failed",[@[documents.path?:@"unknown",message] componentsJoinedByString:@": "]);completion(NO,message);return;
     }
     BWDiagnosticEvent(@"hud.directory",documents.path);
-    NSDictionary* executableInfo=[NSFileManager.defaultManager attributesOfItemAtPath:executable error:nil];
-    BWDiagnosticEvent(@"hud.executable",[NSString stringWithFormat:@"path=%@ bytes=%@ permissions=%@ executable=%d",executable,executableInfo[NSFileSize],executableInfo[NSFilePosixPermissions],[NSFileManager.defaultManager isExecutableFileAtPath:executable]]);
+    NSError* metadataError=nil;
+    NSDictionary* executableInfo=[NSFileManager.defaultManager attributesOfItemAtPath:executable error:&metadataError];
+    const int accessResult=access(executable.fileSystemRepresentation,X_OK);
+    const int accessError=accessResult==0?0:errno;
+    BWDiagnosticEvent(@"hud.executable",[NSString stringWithFormat:@"path=%@ bytes=%@ permissions=%#lo accessXOK=%d errno=%d (%s) metadataError=%@; access is advisory and does not establish spawn authorization",executable,executableInfo[NSFileSize],static_cast<unsigned long>([executableInfo[NSFilePosixPermissions] unsignedLongValue]),accessResult,accessError,strerror(accessError),metadataError.description?:@"none"]);
     BWStopHUD();const auto generation=launchGeneration.load();
     NSString* launchStop=[@"dev.gotovoid.BezWrite.hud.launch." stringByAppendingString:NSUUID.UUID.UUIDString];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         if(launchGeneration!=generation){dispatch_async(dispatch_get_main_queue(),^{completion(NO,@"Запуск HUD отменён");});return;}
         int descriptors[2];
         if(pipe(descriptors)!=0){BWDiagnosticEvent(@"hud.pipe-failed",[NSString stringWithFormat:@"errno=%d",errno]);dispatch_async(dispatch_get_main_queue(),^{completion(NO,@"Не удалось создать канал готовности HUD");});return;}
-        fcntl(descriptors[0],F_SETFD,FD_CLOEXEC);fcntl(descriptors[1],F_SETFD,FD_CLOEXEC);
+        for(int index=0;index<2;++index) {
+            if(fcntl(descriptors[index],F_SETFD,FD_CLOEXEC)<0) {
+                const int code=errno;
+                NSString* message=[NSString stringWithFormat:@"Не удалось настроить канал HUD [stage=pipe-cloexec-%d code=%d]: %s",index,code,strerror(code)];
+                close(descriptors[0]);close(descriptors[1]);BWDiagnosticEvent(@"hud.pipe-failed",message);
+                dispatch_async(dispatch_get_main_queue(),^{completion(NO,message);});return;
+            }
+        }
         posix_spawnattr_t attributes;posix_spawn_file_actions_t actions;
         // These APIs return the error directly; errno may belong to another call.
         // Preserve the first failing operation rather than calling every failure
@@ -165,7 +182,10 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         std::vector<char*> environmentPointers;for(auto& item:environment)environmentPointers.push_back(item.data());environmentPointers.push_back(nullptr);
         pid_t child=0;
         if(!error&&launchGeneration!=generation)error=recordStep("launch-cancelled",ECANCELED);
-        if(!error)error=recordStep("posix_spawn",posix_spawn(&child,arguments[0],&actions,&attributes,const_cast<char**>(arguments),environmentPointers.data()));
+        if(!error) {
+            error=recordStep("posix_spawn",posix_spawn(&child,arguments[0],&actions,&attributes,const_cast<char**>(arguments),environmentPointers.data()));
+            launchRetryGate.recordResult(error);
+        }
         if(diagnosticFD>=0)close(diagnosticFD);
         posix_spawn_file_actions_destroy(&actions);posix_spawnattr_destroy(&attributes);close(descriptors[1]);
         if(error){close(descriptors[0]);NSString* message=failureMessage(error);dispatch_async(dispatch_get_main_queue(),^{completion(NO,message);});return;}

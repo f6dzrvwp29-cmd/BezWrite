@@ -4,6 +4,7 @@
 #include "DiagnosticLog.hpp"
 #include "Appearance.hpp"
 #include "HUDReadiness.hpp"
+#include "LaunchRetryGate.hpp"
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -15,6 +16,21 @@
 namespace {void require(bool ok,const char* text){if(!ok)throw std::runtime_error(text);}}
 void startupChecks(){
     using namespace bezwrite;
+    {
+        LaunchRetryGate gate;
+        const auto start=LaunchRetryGate::Clock::time_point{};
+        require(gate.remaining(start).count()==0,"initial HUD launch is not delayed");
+        gate.recordResult(EPERM,start);
+        require(gate.remaining(start).count()==5,"permission denial delays retries for five seconds");
+        require(gate.remaining(start+std::chrono::milliseconds(4999)).count()==1,"retry delay rounds up until expiry");
+        require(gate.remaining(start+std::chrono::seconds(5)).count()==0,"retry delay expires at its deadline");
+        gate.recordResult(EACCES,start);
+        require(gate.remaining(start).count()==5,"access denial also delays retries");
+        gate.recordResult(EINVAL,start);
+        require(gate.remaining(start).count()==0,"unrelated spawn errors do not impose a permission delay");
+        gate.recordResult(EPERM,start);gate.recordResult(0,start);
+        require(gate.remaining(start).count()==0,"successful launch clears previous delay");
+    }
     {
         struct Pipe {
             int fd[2];

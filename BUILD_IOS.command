@@ -21,6 +21,6 @@ if [ "$sdk" = iphoneos ]; then
   codesign --force --sign - --entitlements "$project_dir/ios/BezWrite.entitlements" "$app_path"
   codesign --verify --strict "$app_path"
   python3 "$project_dir/tools/package_app.py" "$app_path" "$project_dir/dist" --require-universal
-  echo "TIPA сформирован в $project_dir/dist. Права выдаёт активная jailbreak-среда при установке."
+  echo "TIPA сформирован в $project_dir/dist. Возможность запуска определяется установленной средой и политикой iOS."
 fi
 

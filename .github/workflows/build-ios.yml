@@ -85,6 +85,7 @@ jobs:
           codesign -d --entitlements :- build-iphoneos/Release-iphoneos/BezWrite.app > .build/app-entitlements.plist 2>/dev/null
           python3 -c 'import pathlib,plistlib; app=pathlib.Path("build-iphoneos/Release-iphoneos/BezWrite.app"); rights=plistlib.loads(pathlib.Path(".build/app-entitlements.plist").read_bytes()); info=plistlib.loads((app/"Info.plist").read_bytes()); assert rights["com.apple.private.security.container-required"]==info["CFBundleIdentifier"]'
           python3 -c 'import pathlib,plistlib; app=pathlib.Path("build-iphoneos/Release-iphoneos/BezWrite.app"); info=plistlib.loads((app/"Info.plist").read_bytes()); assert info["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"]=="AppIcon"; assert (app/"Assets.car").is_file()'
+          python3 -c 'import hashlib,pathlib,plistlib,subprocess; info=plistlib.loads(pathlib.Path("build-iphoneos/Release-iphoneos/BezWrite.app/Info.plist").read_bytes()); assert info["BezWriteSourceRevision"]==subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(); assert info["BezWriteSourceManifestSHA256"]==hashlib.sha256(pathlib.Path("SHA256SUMS").read_bytes()).hexdigest()'
           git rev-parse HEAD > dist/COMMIT.txt
           cd dist
           shasum -a 256 *.tipa COMMIT.txt > SHA256SUMS
