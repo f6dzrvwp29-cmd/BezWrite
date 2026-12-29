@@ -493,7 +493,7 @@ void MDApplyTheme(UIView* view){
     if(self.overrideUserInterfaceStyle!=style)self.overrideUserInterfaceStyle=style;
     MDApplyTheme(self.view);[_backdrop setAnimating:NO];[_backdrop refreshTheme];[_emblem refreshTheme];[_start refreshTheme];
     [_tabs refreshTheme];[_themePalette refreshTheme];[_themeMode refreshTheme];
-    _ambient.onTintColor=MDColor(0xD0BCFF);_more.tintColor=MDColor(0xD0BCFF);UIButtonConfiguration* moreConfig=[_more.configuration copy];moreConfig.baseForegroundColor=MDColor(0xD0BCFF);UIBackgroundConfiguration* moreBackground=[UIBackgroundConfiguration clearConfiguration];moreBackground.backgroundColor=MDColor(0x211F26);moreBackground.cornerRadius=24;moreConfig.background=moreBackground;_more.configuration=moreConfig;
+    _ambient.onTintColor=MDColor(0xD0BCFF);_more.tintColor=MDColor(0xD0BCFF);UIButtonConfiguration* themedMore=[_more.configuration copy];themedMore.baseForegroundColor=MDColor(0xD0BCFF);UIBackgroundConfiguration* moreBackground=[UIBackgroundConfiguration clearConfiguration];moreBackground.backgroundColor=MDColor(0x211F26);moreBackground.cornerRadius=24;themedMore.background=moreBackground;_more.configuration=themedMore;
     [self refreshActions];[self updateMotion];[self setNeedsStatusBarAppearanceUpdate];
 }
 - (void)themeChanged {
