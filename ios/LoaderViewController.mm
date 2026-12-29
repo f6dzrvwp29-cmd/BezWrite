@@ -9,6 +9,7 @@
 namespace {
 bezwrite::Appearance loaderAppearance;
 bool loaderSystemLight=false;
+NSString* MDLocalized(NSString* ru,NSString* en){return loaderAppearance.language==1?en:ru;}
 UIColor* MDRawColor(unsigned rgb,CGFloat alpha=1){return [UIColor colorWithRed:((rgb>>16)&255)/255.0 green:((rgb>>8)&255)/255.0 blue:(rgb&255)/255.0 alpha:alpha];}
 UIColor* MDColor(unsigned rgb,CGFloat alpha=1){
     const auto p=bezwrite::appearancePalette(loaderAppearance,loaderSystemLight);
@@ -74,6 +75,7 @@ void MDApplyTheme(UIView* view){
 @interface MDPillSelector:UIControl
 @property(nonatomic)NSInteger selectedSegmentIndex;
 - (instancetype)initWithTitles:(NSArray<NSString*>*)titles symbols:(NSArray<NSString*>*)symbols compact:(BOOL)compact;
+- (void)setTitles:(NSArray<NSString*>*)titles;
 - (void)refreshTheme;
 @end
 @implementation MDPillSelector {
@@ -106,6 +108,10 @@ void MDApplyTheme(UIView* view){
 - (void)setSelectedSegmentIndex:(NSInteger)index {
     if(index<0||index>=NSInteger(_buttons.count))return;
     _selectedSegmentIndex=index;[self refreshTheme];
+}
+- (void)setTitles:(NSArray<NSString*>*)titles {
+    if(titles.count!=_titles.count)return;
+    _titles=[titles copy];[self refreshTheme];
 }
 - (void)setEnabled:(BOOL)enabled {
     [super setEnabled:enabled];for(UIButton* button in _buttons)button.enabled=enabled;self.alpha=enabled?1:.5;
@@ -405,6 +411,7 @@ void MDApplyTheme(UIView* view){
     UIStackView* _status;
     MDAccentPicker* _themePalette;
     MDPillSelector* _themeMode;
+    MDPillSelector* _language;
     UISwitch* _ambient;
     UILabel* _appearanceStatus;
     UILabel* _stageTitle;
@@ -429,7 +436,7 @@ void MDApplyTheme(UIView* view){
     _more=[UIButton buttonWithType:UIButtonTypeSystem];_more.translatesAutoresizingMaskIntoConstraints=NO;_more.showsMenuAsPrimaryAction=YES;
     UIButtonConfiguration* moreConfig=[UIButtonConfiguration tintedButtonConfiguration];moreConfig.title=@"Меню";moreConfig.image=[UIImage systemImageNamed:@"ellipsis.circle.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold]];moreConfig.imagePlacement=NSDirectionalRectEdgeLeading;moreConfig.imagePadding=6;moreConfig.contentInsets=NSDirectionalEdgeInsetsMake(10,14,10,14);moreConfig.cornerStyle=UIButtonConfigurationCornerStyleCapsule;_more.configuration=moreConfig;
     _more.accessibilityLabel=@"Меню действий";_more.accessibilityIdentifier=@"loader.more";[self.view addSubview:_more];
-    _tabs=[[MDPillSelector alloc]initWithTitles:@[@"Запуск",@"Тема"] symbols:@[@"play.fill",@"paintpalette.fill"] compact:YES];
+    _tabs=[[MDPillSelector alloc]initWithTitles:@[MDLocalized(@"Запуск",@"Launch"),MDLocalized(@"Настройки",@"Settings")] symbols:@[@"play.fill",@"gearshape.fill"] compact:YES];
     _tabs.accessibilityIdentifier=@"loader.navigation";[_tabs addTarget:self action:@selector(switchTab) forControlEvents:UIControlEventValueChanged];[self.view addSubview:_tabs];
     _launchScroll=[UIScrollView new];_themeScroll=[UIScrollView new];
     for(UIScrollView* scroll in @[_launchScroll,_themeScroll]){
@@ -454,17 +461,18 @@ void MDApplyTheme(UIView* view){
     [NSLayoutConstraint activateConstraints:@[[launchContent.leadingAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.leadingAnchor],[launchContent.trailingAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.trailingAnchor],[launchContent.topAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.topAnchor],[launchContent.bottomAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.bottomAnchor],[launchContent.widthAnchor constraintEqualToAnchor:_launchScroll.frameLayoutGuide.widthAnchor],[launchContent.heightAnchor constraintGreaterThanOrEqualToAnchor:_launchScroll.frameLayoutGuide.heightAnchor],[_hero.leadingAnchor constraintEqualToAnchor:launchContent.leadingAnchor constant:28],[_hero.trailingAnchor constraintEqualToAnchor:launchContent.trailingAnchor constant:-28],[_hero.topAnchor constraintEqualToAnchor:launchContent.topAnchor constant:42],[_hero.bottomAnchor constraintLessThanOrEqualToAnchor:launchContent.bottomAnchor constant:-24]]];
     NSLayoutConstraint* fill=[launchContent.heightAnchor constraintEqualToAnchor:_launchScroll.frameLayoutGuide.heightAnchor];fill.priority=UILayoutPriorityDefaultLow;fill.active=YES;
 
-    UILabel* themeTitle=MDText(@"Твой стиль.",36,UIFontWeightBold,0xE6E0E9);
-    UILabel* themeHint=MDText(@"Цвет, настроение и немного движения.",15,UIFontWeightRegular,0xCAC4D0);
+    UILabel* themeTitle=MDText(MDLocalized(@"Настройки",@"Settings"),36,UIFontWeightBold,0xE6E0E9);
+    UILabel* themeHint=MDText(MDLocalized(@"Цвет, язык и выразительное движение.",@"Color, language and expressive motion."),15,UIFontWeightRegular,0xCAC4D0);
     _themePalette=[MDAccentPicker new];_themePalette.selectedSegmentIndex=_appearance.palette;_themePalette.accessibilityIdentifier=@"loader.accent";
-    _themeMode=[[MDPillSelector alloc]initWithTitles:@[@"OLED",@"Светлая"] symbols:@[@"circle.lefthalf.filled",@"sun.max.fill"] compact:NO];_themeMode.selectedSegmentIndex=_appearance.mode;
-    for(UIControl* control in @[_themePalette,_themeMode]){[control.heightAnchor constraintGreaterThanOrEqualToConstant:48].active=YES;[control addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];}
+    _themeMode=[[MDPillSelector alloc]initWithTitles:@[@"OLED",MDLocalized(@"Светлая",@"Light")] symbols:@[@"circle.lefthalf.filled",@"sun.max.fill"] compact:NO];_themeMode.selectedSegmentIndex=_appearance.mode;
+    _language=[[MDPillSelector alloc]initWithTitles:@[@"Русский",@"English"] symbols:@[@"character.book.closed",@"character.book.closed.fill"] compact:NO];_language.selectedSegmentIndex=_appearance.language;_language.accessibilityIdentifier=@"loader.language";
+    for(UIControl* control in @[_themePalette,_themeMode,_language]){[control.heightAnchor constraintGreaterThanOrEqualToConstant:48].active=YES;[control addTarget:self action:@selector(themeChanged:) forControlEvents:UIControlEventValueChanged];}
     _themeMode.accessibilityIdentifier=@"loader.mode";
-    _ambient=[UISwitch new];_ambient.on=_appearance.ambient;_ambient.accessibilityLabel=@"Фоновые эффекты";_ambient.accessibilityIdentifier=@"loader.ambient";[_ambient addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];
+    _ambient=[UISwitch new];_ambient.on=_appearance.ambient;_ambient.accessibilityLabel=MDLocalized(@"Фоновые эффекты",@"Background effects");_ambient.accessibilityIdentifier=@"loader.ambient";[_ambient addTarget:self action:@selector(themeChanged:) forControlEvents:UIControlEventValueChanged];
     UIStackView* ambientRow=[[UIStackView alloc]initWithArrangedSubviews:@[MDText(@"Фоновые эффекты",16,UIFontWeightMedium,0xE6E0E9),_ambient]];ambientRow.spacing=12;ambientRow.alignment=UIStackViewAlignmentCenter;
     _appearanceStatus=MDText(@"",12,UIFontWeightRegular,0xF2B8B5);_appearanceStatus.hidden=YES;
     NSString* version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"";
-    [self mountStack:MDColumn(@[MDColumn(@[themeTitle,themeHint],8),MDCard(@[MDText(@"Акцент",16,UIFontWeightSemibold,0xE6E0E9),_themePalette]),MDCard(@[MDText(@"Тема",16,UIFontWeightSemibold,0xE6E0E9),_themeMode]),MDCard(@[ambientRow,MDText(@"Анимации учитывают настройку уменьшения движения iOS.",12,UIFontWeightRegular,0xCAC4D0)]),_appearanceStatus,MDText([@"BezWrite · " stringByAppendingString:version],12,UIFontWeightRegular,0x938F99)],20) inScroll:_themeScroll];
+    [self mountStack:MDColumn(@[MDColumn(@[themeTitle,themeHint],8),MDCard(@[MDText(MDLocalized(@"Акцент",@"Accent"),16,UIFontWeightSemibold,0xE6E0E9),_themePalette]),MDCard(@[MDText(MDLocalized(@"Тема",@"Theme"),16,UIFontWeightSemibold,0xE6E0E9),_themeMode]),MDCard(@[MDText(MDLocalized(@"Язык",@"Language"),16,UIFontWeightSemibold,0xE6E0E9),_language]),MDCard(@[ambientRow,MDText(MDLocalized(@"Анимации учитывают настройку уменьшения движения iOS.",@"Animations respect iOS Reduce Motion."),12,UIFontWeightRegular,0xCAC4D0)]),_appearanceStatus,MDText([@"BezWrite · " stringByAppendingString:version],12,UIFontWeightRegular,0x938F99)],20) inScroll:_themeScroll];
     [self applyAppearance];
     NSNotificationCenter* center=NSNotificationCenter.defaultCenter;
     [center addObserver:self selector:@selector(resignActive) name:UIApplicationWillResignActiveNotification object:nil];
@@ -496,8 +504,11 @@ void MDApplyTheme(UIView* view){
     _ambient.onTintColor=MDColor(0xD0BCFF);_more.tintColor=MDColor(0xD0BCFF);UIButtonConfiguration* themedMore=[_more.configuration copy];themedMore.baseForegroundColor=MDColor(0xD0BCFF);UIBackgroundConfiguration* moreBackground=[UIBackgroundConfiguration clearConfiguration];moreBackground.backgroundColor=MDColor(0x211F26);moreBackground.cornerRadius=24;themedMore.background=moreBackground;_more.configuration=themedMore;
     [self refreshActions];[self updateMotion];[self setNeedsStatusBarAppearanceUpdate];
 }
-- (void)themeChanged {
+- (void)themeChanged:(UIControl*)sender {
     _appearance.palette=int(_themePalette.selectedSegmentIndex);_appearance.mode=int(_themeMode.selectedSegmentIndex);_appearance.motion=2;_appearance.ambient=_ambient.on;
+    _appearance.language=int(_language.selectedSegmentIndex);
+    loaderAppearance=_appearance;
+    [_tabs setTitles:@[MDLocalized(@"Запуск",@"Launch"),MDLocalized(@"Настройки",@"Settings")]];
     NSError* error=nil;BOOL saved=bezwrite::saveAppearance(_appearance,nil,&error);
     _appearanceStatus.hidden=saved;_appearanceStatus.text=saved?@"":@"Не удалось сохранить оформление. Подробности доступны в журнале.";
     if(!bezwrite::appearanceMotionEnabled(_appearance,UIAccessibilityIsReduceMotionEnabled())){[self applyAppearance];return;}

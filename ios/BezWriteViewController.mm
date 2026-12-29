@@ -2,6 +2,7 @@
 #import "MetalRenderer.h"
 #import "Diagnostics.h"
 #include "StoragePaths.hpp"
+#include "AppearanceStore.hpp"
 #import "ProfileLoader.hpp"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include "MachReader.hpp"
@@ -170,6 +171,8 @@ struct BWImGuiScope {
     NSError* storageError=nil;NSURL* documents=bezwrite::writableDataDirectory(_dataDirectory,&storageError);
     if(!documents)BWDiagnosticEvent(@"menu.persistence-unavailable",storageError.description);
     _menu=std::make_unique<velocity_ui::Menu>(documents?std::filesystem::path(documents.path.UTF8String)/"BezWrite.profiles":std::filesystem::path{});
+    const auto appearance=bezwrite::loadAppearance(_dataDirectory);
+    _menu->accentPalette=appearance.palette;_menu->language=appearance.language;
     NSData* bundled=[NSData dataWithBytes:bezwrite::bundledProfile length:sizeof(bezwrite::bundledProfile)-1];
     std::string reason;auto profile=bezwrite::loadProfile(bundled,reason);
     if(profile){_profile=std::make_shared<const bezwrite::Profile>(std::move(*profile));_menu->profileName=_profile->name;_menu->connectionStatus=reason;}
