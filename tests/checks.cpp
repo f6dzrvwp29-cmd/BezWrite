@@ -162,11 +162,12 @@ int main(){try{
     BezGUI::CreateContext();auto& io=BezGUI::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;io.DisplaySize={1280,720};io.DeltaTime=1.f/60;
     int vertices=0;
     {
-        velocity_ui::Menu menu(config);require(menu.selectProfile("test"),"saved profile selection");auto selected=menu.settings();
+        velocity_ui::Menu menu(config);menu.accentPalette=3;require(menu.selectProfile("test"),"saved profile selection");auto selected=menu.settings();
         auto* equipment=artwork::equipmentFontInContext();
         require(equipment&&equipment->FindGlyphNoFallback('W')&&equipment->FindGlyphNoFallback('Z')&&equipment->FindGlyphNoFallback('A'),"Counter-Strike equipment glyphs are present in the actual font atlas");
         require(artwork::weaponGlyph("AK-47")&&std::string(artwork::weaponGlyph("AWM"))=="Z"&&!artwork::weaponGlyph("unknown weapon"),"known cosmetic weapon aliases resolve and unknown names retain text");
         require(selected.players[0].enabled&&selected.players[0].box&&selected.objects&&selected.maxDistance==200,"Velocity profile controls linked to typed settings");
+        require(menu.accentPalette==3,"GUI accent is supplied by loader-owned appearance state");
         require(selected.players[0].boxStyle==2&&selected.players[0].onlyVisible&&selected.labelScale==1.4f&&selected.players[0].unknown[2]==.2f,"nested settings restored from persistent profile");
         Overlay overlay;VisualSettings settings;
         auto& features=settings.players[0];features.enabled=features.box=features.skeleton=features.lines=features.health=features.armor=features.ammo=true;
