@@ -1,3 +1,21 @@
+# Active task: universal arm64 + arm64e, build 12
+
+User explicitly requested arm64e in addition to arm64. Keep original cheat GUI,
+CS icons only in ESP weapons, MD3 Expressive loader bottom navigation, supplied
+icon, https://t.me/BezWrite and TIPA only. No delegation.
+
+Build 11 is now verified: Intel pool run 23 (52461185296) SUCCESS, native tests,
+iPhone arm64 build, codesign/assets/archive checks passed. Artifact 18118049674.
+CI label macos-26-intel is verified in actions/runner-images official README;
+macos-latest Arm64 job was stuck and initial attempt failed before compilation.
+Latest remote workflow restore 2baab688f4fd5b9ca12e668214edef6cf9c6a47e.
+
+Build 12 changes: docs/UNIVERSAL_BUILD_12.md. Thin-only packager reproduced failure
+on universal Mach-O; now accepts and verifies FAT32/FAT64 plus required two slices.
+Local make verify passes, five Python checks; BUILD_IOS.command shell syntax passes.
+Next: commit, compile both device architectures in Xcode and verify actual slices.
+EPERM remains unresolved. Do not weaken PAC or bypass privileged HUD restrictions.
+
 # Active task: restore GUI and MD3 Expressive loader, build 11
 
 User supplied annotated IMG_3103.jpeg: move top tabs to floating bottom pill
