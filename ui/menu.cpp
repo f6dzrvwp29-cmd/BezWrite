@@ -370,7 +370,8 @@ void Menu::Impl::search() {
 #include "hud.inl"
 
 void Menu::Impl::draw(Menu& menu) {
-    colors=themes[std::clamp(current.theme,0,4)];
+    current.theme=std::clamp(menu.accentPalette,0,4);
+    colors=themes[std::clamp(menu.accentPalette,0,4)];
     dim=alpha(colors.accent,145);
     blurred=menu.blurTexture;
     cardBg=alpha(colors.dark,blurred?92:118);

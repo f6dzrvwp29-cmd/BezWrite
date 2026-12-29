@@ -14,6 +14,8 @@ public:
     bool flushSettings();
     bezwrite::VisualSettings settings() const;
     bool open=true;
+    int accentPalette=1;
+    int language=0;
     ImTextureID blurTexture=0;
     std::string connectionStatus="Для подключения импортируйте профиль чтения игры";
     std::string profileName="Нет подтверждённого профиля";
