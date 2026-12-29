@@ -38,20 +38,20 @@ struct BWBezGUIScope {
 - (void)insertText:(NSString*)text {
     if(!self.ownedContext)return;BWBezGUIScope context(self.ownedContext);
     if(!BezGUI::GetCurrentContext())return;
-    if([text isEqualToString:@"\n"]){BezGUI::GetIO().AddKeyEvent(ImGuiKey_Enter,true);BezGUI::GetIO().AddKeyEvent(ImGuiKey_Enter,false);}
+    if([text isEqualToString:@"\n"]){BezGUI::GetIO().AddKeyEvent(BezGUI::KeyEnter,true);BezGUI::GetIO().AddKeyEvent(BezGUI::KeyEnter,false);}
     else BezGUI::GetIO().AddInputCharactersUTF8(text.UTF8String);
 }
 - (void)deleteBackward {
     if(!self.ownedContext)return;BWBezGUIScope context(self.ownedContext);
     if(!BezGUI::GetCurrentContext())return;
-    BezGUI::GetIO().AddKeyEvent(ImGuiKey_Backspace,true);BezGUI::GetIO().AddKeyEvent(ImGuiKey_Backspace,false);
+    BezGUI::GetIO().AddKeyEvent(BezGUI::KeyBackspace,true);BezGUI::GetIO().AddKeyEvent(BezGUI::KeyBackspace,false);
 }
 - (void)feed:(NSSet<UITouch*>*)touches down:(BOOL)down {
     if(self.manualInput||!self.ownedContext)return;BWBezGUIScope context(self.ownedContext);
     if(!BezGUI::GetCurrentContext())return;
     UITouch* touch=touches.anyObject;if(!touch)return;
     CGPoint p=[touch locationInView:self];float scale=MAX(.01f,self.logicalScale);
-    BezGUI::GetIO().AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+    BezGUI::GetIO().AddMouseSourceEvent(BezGUI::MouseSourceTouchScreen);
     BezGUI::GetIO().AddMousePosEvent(p.x/scale,p.y/scale);BezGUI::GetIO().AddMouseButtonEvent(0,down);
 }
 - (void)touchesBegan:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event{[self feed:touches down:YES];}
@@ -115,7 +115,7 @@ struct BWBezGUIScope {
     CGPoint window=[self.view.window convertPoint:point fromCoordinateSpace:UIScreen.mainScreen.coordinateSpace];
     CGPoint local=[_surface convertPoint:window fromView:self.view.window];
     BWBezGUIScope context(_imguiContext);auto& io=BezGUI::GetIO();
-    io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+    io.AddMouseSourceEvent(BezGUI::MouseSourceTouchScreen);
     io.AddMousePosEvent(local.x/MAX(.01f,_surface.logicalScale),local.y/MAX(.01f,_surface.logicalScale));
     io.AddMouseButtonEvent(0,phase==UITouchPhaseBegan||phase==UITouchPhaseMoved);
 }
@@ -156,7 +156,7 @@ struct BWBezGUIScope {
         NSString* message=[NSString stringWithFormat:@"Metal недоступен процессу %@ (iOS %@, UID %u). MTLCreateSystemDefaultDevice вернул nil; причина не определена.",_externalHUD?@"HUD":@"приложения",UIDevice.currentDevice.systemVersion,unsigned(geteuid())];
         NSLog(@"BezWrite: %@",message);[self showError:message];return;
     }
-    IMGUI_CHECKVERSION();auto* previousContext=BezGUI::GetCurrentContext();_imguiContext=BezGUI::CreateContext();
+    BEZGUI_CHECKVERSION();auto* previousContext=BezGUI::GetCurrentContext();_imguiContext=BezGUI::CreateContext();
     BezGUI::SetCurrentContext(previousContext);BWBezGUIScope context(_imguiContext);
     auto& io=BezGUI::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;
     auto& platform=BezGUI::GetPlatformIO();
