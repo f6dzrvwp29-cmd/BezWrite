@@ -7,7 +7,7 @@ issues=[]
 for folder in ('core','ui','ios'):
     for file in (root/folder).rglob('*'):
         if file.suffix not in ('.h','.hpp','.cpp','.mm','.inl'):continue
-        source=file.read_text()
+        source=file.read_text(encoding="utf-8")
         for match in forbidden.finditer(source):issues.append(f'{file.relative_to(root)}:{source[:match.start()].count(chr(10))+1}: {match.group()}')
         if re.search(r'\b(?:NSURLSession|NSURLRequest|NSURLConnection|WKWebView)\b',source):issues.append(f'{file.name}: network-capable class')
         if 'api.telegram.org' in source or 'telegram-data/' in source:issues.append(f'{file.name}: Telegram collector indicator')
