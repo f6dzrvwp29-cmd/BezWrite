@@ -131,10 +131,10 @@ struct Field {
     const char* fmt="";
     vector<const char*> options;
     vector<Field> popup;
-    ImGuiKey key=ImGuiKey_None;
+    BezGUI::Key key=BezGUI::KeyNone;
     int mode=0;
 };
-Field check(const char* label,bool enabled,vector<Field> children={},ImGuiKey key=ImGuiKey_None,int mode=0) {
+Field check(const char* label,bool enabled,vector<Field> children={},BezGUI::Key key=BezGUI::KeyNone,int mode=0) {
     Field f{};f.kind=Check;f.label=label;f.initial=float(enabled);f.popup=std::move(children);f.key=key;f.mode=mode;return f;
 }
 Field number(const char* label,float lo,float hi,float initial,const char* format) {
@@ -156,7 +156,7 @@ string fieldId(const Card& card,int index,int subtab,int) {
 
 struct Value {
     float n=0;
-    ImGuiKey key=ImGuiKey_None;
+    BezGUI::Key key=BezGUI::KeyNone;
     int mode=0;
     float color[4]={.678f,.753f,1,1};
     char input[65]{};
@@ -184,14 +184,14 @@ void glass(BezGUI::DrawList* dl,BezGUI::Vec2 p,BezGUI::Vec2 size,float r,BezGUI:
     }
     dl->AddRectFilled(p,q,alpha(bg,int((texture?175:255)*opacity)),r);
 }
-const char* keyName(ImGuiKey key) {
+const char* keyName(BezGUI::Key key) {
     switch(key) {
-    case ImGuiKey_None: return "не назначена";
-    case ImGuiKey_MouseX1: return "m4";
-    case ImGuiKey_MouseX2: return "m5";
-    case ImGuiKey_MouseMiddle: return "m3";
-    case ImGuiKey_LeftAlt: return "alt";
-    case ImGuiKey_Space: return "пробел";
+    case BezGUI::KeyNone: return "не назначена";
+    case BezGUI::KeyMouseX1: return "m4";
+    case BezGUI::KeyMouseX2: return "m5";
+    case BezGUI::KeyMouseMiddle: return "m3";
+    case BezGUI::KeyLeftAlt: return "alt";
+    case BezGUI::KeySpace: return "пробел";
     default: return GetKeyName(key);
     }
 }
@@ -245,7 +245,7 @@ struct Menu::Impl {
     float value(const string& id,float fallback=1) const {
         auto it=current.values.find(id);
         if(it==current.values.end()) return fallback;
-        return it->second.key==ImGuiKey_None?it->second.n:float(checked(it->second));
+        return it->second.key==BezGUI::KeyNone?it->second.n:float(checked(it->second));
     }
     BezGUI::U32 color(const string& id) const;
     bool checked(const Value&) const;
@@ -272,7 +272,7 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin) {
         SetCursorScreenPos(p);
         if(InvisibleButton("page",{35,35})) navigate(i,0);
         bool hover=IsItemHovered();
-        if(IsItemHovered(ImGuiHoveredFlags_DelayNormal)) SetTooltip("%s",pages[i].name);
+        if(IsItemHovered(BezGUI::HoveredFlagsDelayNormal)) SetTooltip("%s",pages[i].name);
         float active=animate("active",page==i,13);
         box(p,35,35,alpha(colors.accent,int(255*active)));
         icons.icon(2+i,xy(p,17.5f,17.5f),active>.45f?colors.dark:hover?colors.accent:dim);
@@ -291,7 +291,7 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin) {
     box(top,bodyW-bar-gap,bar,cardBg,10);
     box(util,bar,bar,cardBg,10);
     SetCursorScreenPos(util);
-    if(InvisibleButton("search",{bar,bar}) || (GetIO().KeyCtrl && IsKeyPressed(ImGuiKey_F,false))) {
+    if(InvisibleButton("search",{bar,bar}) || (GetIO().KeyCtrl && IsKeyPressed(BezGUI::KeyF,false))) {
         searching=!searching; focus=searching; query[0]=0;
     }
     BezGUI::U32 tint=IsItemHovered()?colors.text:dim;
@@ -302,10 +302,10 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin) {
         SetCursorScreenPos(xy(top,5,4));
         SetNextItemWidth(bodyW-bar-gap-10);
         if(focus) {SetKeyboardFocusHere(); focus=false;}
-        PushStyleVar(ImGuiStyleVar_FramePadding,{8,5});
+        PushStyleVar(BezGUI::StyleVarFramePadding,{8,5});
         InputTextWithHint("##find","Поиск по настройкам...",query,sizeof query);
         PopStyleVar();
-        if(IsKeyPressed(ImGuiKey_Escape,false)) searching=false;
+        if(IsKeyPressed(BezGUI::KeyEscape,false)) searching=false;
         return;
     }
     icons.icon(1,xy(util,17.5f,17.5f),tint);
@@ -323,7 +323,7 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin) {
 }
 
 void Menu::Impl::search() {
-    BeginChild("results",{bodyW,bodyH},ImGuiChildFlags_AlwaysUseWindowPadding);
+    BeginChild("results",{bodyW,bodyH},BezGUI::ChildFlagsAlwaysUseWindowPadding);
     string q=lower(query);
     int count=0;
     for(const Card& card:cards) {
@@ -346,7 +346,7 @@ void Menu::Impl::search() {
                 text(xy(p,8,4),label.c_str(),colors.text);
                 text(xy(p,8,23),category.c_str(),dim);
                 PopID();
-                if(hit || (count==1 && IsKeyPressed(ImGuiKey_Enter,false))) {
+                if(hit || (count==1 && IsKeyPressed(BezGUI::KeyEnter,false))) {
                     navigate(card.page,t);
                     
                     target=fieldId(card,i,t,0);
@@ -375,44 +375,44 @@ void Menu::Impl::draw(Menu& menu) {
     updateBinds();
     hud(menu);
     if(!menu.open) {PopFont();return;}
-    PushStyleVar(ImGuiStyleVar_WindowRounding,12);
-    PushStyleVar(ImGuiStyleVar_ChildRounding,10);
-    PushStyleVar(ImGuiStyleVar_FrameRounding,5);
-    PushStyleVar(ImGuiStyleVar_PopupRounding,8);
-    PushStyleVar(ImGuiStyleVar_WindowBorderSize,0);
-    PushStyleVar(ImGuiStyleVar_WindowPadding,{10,10});
-    PushStyleVar(ImGuiStyleVar_ItemSpacing,{8,8});
-    PushStyleVar(ImGuiStyleVar_FramePadding,{7,3});
-    PushStyleVar(ImGuiStyleVar_ScrollbarSize,5);
-    PushStyleColor(ImGuiCol_WindowBg,0u);
-    PushStyleColor(ImGuiCol_ChildBg,cardBg);
-    PushStyleColor(ImGuiCol_PopupBg,colors.elevated);
-    PushStyleColor(ImGuiCol_Text,colors.text);
-    PushStyleColor(ImGuiCol_TextDisabled,dim);
-    PushStyleColor(ImGuiCol_Border,alpha(colors.accent,40));
-    PushStyleColor(ImGuiCol_FrameBg,cardBg);
-    PushStyleColor(ImGuiCol_FrameBgHovered,alpha(colors.accent,27));
-    PushStyleColor(ImGuiCol_FrameBgActive,alpha(colors.accent,41));
-    PushStyleColor(ImGuiCol_Button,cardBg);
-    PushStyleColor(ImGuiCol_ButtonHovered,alpha(colors.accent,32));
-    PushStyleColor(ImGuiCol_ButtonActive,alpha(colors.accent,65));
-    PushStyleColor(ImGuiCol_Header,alpha(colors.accent,42));
-    PushStyleColor(ImGuiCol_HeaderHovered,alpha(colors.accent,28));
-    PushStyleColor(ImGuiCol_HeaderActive,alpha(colors.accent,65));
-    PushStyleColor(ImGuiCol_CheckMark,colors.accent);
-    PushStyleColor(ImGuiCol_SliderGrab,colors.accent);
-    PushStyleColor(ImGuiCol_ScrollbarBg,0u);
-    PushStyleColor(ImGuiCol_ScrollbarGrab,alpha(colors.accent,90));
+    PushStyleVar(BezGUI::StyleVarWindowRounding,12);
+    PushStyleVar(BezGUI::StyleVarChildRounding,10);
+    PushStyleVar(BezGUI::StyleVarFrameRounding,5);
+    PushStyleVar(BezGUI::StyleVarPopupRounding,8);
+    PushStyleVar(BezGUI::StyleVarWindowBorderSize,0);
+    PushStyleVar(BezGUI::StyleVarWindowPadding,{10,10});
+    PushStyleVar(BezGUI::StyleVarItemSpacing,{8,8});
+    PushStyleVar(BezGUI::StyleVarFramePadding,{7,3});
+    PushStyleVar(BezGUI::StyleVarScrollbarSize,5);
+    PushStyleColor(BezGUI::ColWindowBg,0u);
+    PushStyleColor(BezGUI::ColChildBg,cardBg);
+    PushStyleColor(BezGUI::ColPopupBg,colors.elevated);
+    PushStyleColor(BezGUI::ColText,colors.text);
+    PushStyleColor(BezGUI::ColTextDisabled,dim);
+    PushStyleColor(BezGUI::ColBorder,alpha(colors.accent,40));
+    PushStyleColor(BezGUI::ColFrameBg,cardBg);
+    PushStyleColor(BezGUI::ColFrameBgHovered,alpha(colors.accent,27));
+    PushStyleColor(BezGUI::ColFrameBgActive,alpha(colors.accent,41));
+    PushStyleColor(BezGUI::ColButton,cardBg);
+    PushStyleColor(BezGUI::ColButtonHovered,alpha(colors.accent,32));
+    PushStyleColor(BezGUI::ColButtonActive,alpha(colors.accent,65));
+    PushStyleColor(BezGUI::ColHeader,alpha(colors.accent,42));
+    PushStyleColor(BezGUI::ColHeaderHovered,alpha(colors.accent,28));
+    PushStyleColor(BezGUI::ColHeaderActive,alpha(colors.accent,65));
+    PushStyleColor(BezGUI::ColCheckMark,colors.accent);
+    PushStyleColor(BezGUI::ColSliderGrab,colors.accent);
+    PushStyleColor(BezGUI::ColScrollbarBg,0u);
+    PushStyleColor(BezGUI::ColScrollbarGrab,alpha(colors.accent,90));
     SetNextWindowSize({width,height});
     const auto* vp=GetMainViewport();
-    if(lastViewport.x==0) SetNextWindowPos(vp->GetCenter(),ImGuiCond_Always,{.5f,.5f});
+    if(lastViewport.x==0) SetNextWindowPos(vp->GetCenter(),BezGUI::CondAlways,{.5f,.5f});
     else if(lastViewport.x!=vp->Size.x || lastViewport.y!=vp->Size.y) {
         BezGUI::Vec2 pos=xy(lastPosition,(vp->Size.x-lastViewport.x)*.5f,(vp->Size.y-lastViewport.y)*.5f);
         pos.x=std::clamp(pos.x,vp->Pos.x,vp->Pos.x+std::max(0.f,vp->Size.x-width));
         pos.y=std::clamp(pos.y,vp->Pos.y,vp->Pos.y+std::max(0.f,vp->Size.y-height));
         SetNextWindowPos(pos);
     }
-    if(Begin("##bezgui",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse)) {
+    if(Begin("##bezgui",nullptr,BezGUI::WindowFlagsNoDecoration|BezGUI::WindowFlagsNoSavedSettings|BezGUI::WindowFlagsNoScrollWithMouse)) {
         auto p=GetWindowPos();
         lastViewport=vp->Size;
         lastPosition=p;
