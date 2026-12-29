@@ -1,24 +1,24 @@
 #pragma once
 #include "EquipmentFontData.hpp"
-#include "imgui.h"
+#include "BezGUI.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cstring>
 #include <string>
 #include <string_view>
 namespace bezwrite::artwork {
-inline ImFont* equipmentFontInContext() {
-    for(auto* font:ImGui::GetIO().Fonts->Fonts)if(std::strcmp(font->GetDebugName(),"CS equipment")==0)return font;
+inline BezGUI::Font* equipmentFontInContext() {
+    for(auto* font:BezGUI::GetIO().Fonts->Fonts)if(std::strcmp(font->GetDebugName(),"CS equipment")==0)return font;
     return nullptr;
 }
-inline ImFont* installEquipmentFont() {
+inline BezGUI::Font* installEquipmentFont() {
     if(auto* font=equipmentFontInContext())return font;
-    ImFontConfig config;config.FontDataOwnedByAtlas=false;config.OversampleH=2;config.OversampleV=2;
+    BezGUI::FontConfig config;config.FontDataOwnedByAtlas=false;config.OversampleH=2;config.OversampleV=2;
     std::strncpy(config.Name,"CS equipment",sizeof(config.Name)-1);
     static const ImWchar range[]={33,121,0};
-    return ImGui::GetIO().Fonts->AddFontFromMemoryTTF((void*)equipmentFont,sizeof(equipmentFont),32,&config,range);
+    return BezGUI::GetIO().Fonts->AddFontFromMemoryTTF((void*)equipmentFont,sizeof(equipmentFont),32,&config,range);
 }
-inline void equipmentGlyph(ImDrawList* draw,ImFont* font,const char* glyph,ImVec2 center,float size,ImU32 color,float maxWidth=100) {
+inline void equipmentGlyph(BezGUI::DrawList* draw,BezGUI::Font* font,const char* glyph,BezGUI::Vec2 center,float size,BezGUI::U32 color,float maxWidth=100) {
     if(!font||!glyph||!font->FindGlyphNoFallback(static_cast<unsigned char>(*glyph)))return;
     auto extent=font->CalcTextSizeA(size,10000,0,glyph);
     if(extent.x>maxWidth){size*=maxWidth/extent.x;extent=font->CalcTextSizeA(size,10000,0,glyph);}

@@ -15,8 +15,8 @@ bool decode(std::istream& in,Snapshot& result) {
     for(int i=0;i<count;i++) {
         string id,input;Value v;int key;
         if(!(in>>id>>v.n>>key>>v.mode)||id.size()>100||!std::isfinite(v.n)||fabsf(v.n)>100000||
-           v.mode<0||v.mode>2||(key!=0&&(key<ImGuiKey_NamedKey_BEGIN||key>ImGuiKey_MouseX2)))return false;
-        v.key=ImGuiKey(key);
+           v.mode<0||v.mode>2||(key!=0&&(key<BezGUI::NamedKeyBegin||key>BezGUI::KeyMouseX2)))return false;
+        v.key=BezGUI::Key(key);
         for(float& c:v.color)if(!(in>>c)||!std::isfinite(c)||c<0||c>1)return false;
         if(!(in>>std::quoted(input))||input.size()>=sizeof v.input)return false;
         memcpy(v.input,input.c_str(),input.size()+1);
@@ -129,13 +129,13 @@ void Menu::Impl::restoreCurrent() {
     selected.clear();profileLabel[0]=0;status=autosaveStatus="Настройки восстановлены из копии";
 }
 void Menu::Impl::configs() {
-    BeginChild("cfg_panel",{bodyW,bodyH},ImGuiChildFlags_AlwaysUseWindowPadding);
+    BeginChild("cfg_panel",{bodyW,bodyH},BezGUI::ChildFlagsAlwaysUseWindowPadding);
     TextUnformatted("ПРОФИЛИ");SameLine();TextDisabled("%zu / %zu",profiles.size(),profileLimit);
     Separator();
     float available=GetContentRegionAvail().x;
     BeginChild("cfg_left",{available*.42f,0});
     SetNextItemWidth(-1);InputTextWithHint("##cfg_search","Поиск профиля...",filter,sizeof filter);
-    BeginChild("cfg_list",{0,-40},ImGuiChildFlags_AlwaysUseWindowPadding);
+    BeginChild("cfg_list",{0,-40},BezGUI::ChildFlagsAlwaysUseWindowPadding);
     bool any=false;
     for(const auto& [name,snapshot]:profiles) {
         if(lower(name).find(lower(filter))==string::npos)continue;

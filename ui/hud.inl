@@ -1,17 +1,17 @@
 namespace {
-bool acceptKeys(){return !GetIO().WantTextInput&&!GetIO().KeyCtrl&&!IsPopupOpen(nullptr,ImGuiPopupFlags_AnyPopup);}
+bool acceptKeys(){return !GetIO().WantTextInput&&!GetIO().KeyCtrl&&!IsPopupOpen(nullptr,BezGUI::PopupFlagsAnyPopup);}
 }
-ImU32 Menu::Impl::color(const string& id)const {
+BezGUI::U32 Menu::Impl::color(const string& id)const {
     auto it=current.values.find(id);return it==current.values.end()?colors.accent:ColorConvertFloat4ToU32({it->second.color[0],it->second.color[1],it->second.color[2],it->second.color[3]});
 }
 bool Menu::Impl::checked(const Value& v)const {
-    if(v.mode&&v.key!=ImGuiKey_None&&acceptKeys()&&IsKeyDown(v.key))return v.mode==1;
+    if(v.mode&&v.key!=BezGUI::KeyNone&&acceptKeys()&&IsKeyDown(v.key))return v.mode==1;
     return v.n!=0;
 }
 void Menu::Impl::updateBinds() {
     if(!acceptKeys()||!listening.empty())return;
     for(auto& [id,v]:current.values)
-        if(v.key!=ImGuiKey_None&&!v.mode&&IsKeyPressed(v.key,false))v.n=!v.n;
+        if(v.key!=BezGUI::KeyNone&&!v.mode&&IsKeyPressed(v.key,false))v.n=!v.n;
 }
 void Menu::Impl::hud(const Menu& host) {
     if(!host.settings().watermark)return;

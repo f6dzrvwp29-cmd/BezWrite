@@ -6,16 +6,16 @@ void Menu::Impl::bindings(Value& v,const string& id) {
     popupGlass();
     if(listening==id) {
         TextDisabled("Нажмите клавишу; Esc снимает назначение");
-        for(int k=ImGuiKey_NamedKey_BEGIN;k<=ImGuiKey_MouseX2;k++) {
-            if(!IsKeyPressed(ImGuiKey(k),false)) continue;
-            v.key=k==ImGuiKey_Escape?ImGuiKey_None:ImGuiKey(k);
+        for(int k=BezGUI::NamedKeyBegin;k<=BezGUI::KeyMouseX2;k++) {
+            if(!IsKeyPressed(BezGUI::Key(k),false)) continue;
+            v.key=k==BezGUI::KeyEscape?BezGUI::KeyNone:BezGUI::Key(k);
             listening.clear();
             break;
         }
     } else if(Button(keyName(v.key),{140,24})) listening=id;
     const char* modes[]={"Переключать","Включать при удержании","Выключать при удержании"};
     for(int i=0;i<3;i++) if(Selectable(modes[i],v.mode==i)) v.mode=i;
-    if(Selectable("Снять назначение")) v.key=ImGuiKey_None;
+    if(Selectable("Снять назначение")) v.key=BezGUI::KeyNone;
     EndPopup();
 }
 
@@ -49,13 +49,13 @@ void Menu::Impl::widget(const Field& f,const string& id,int group) {
         float hit=std::min(w-(f.popup.empty()?0:24),tw+24);
         if(InvisibleButton("check",{hit,16})) v.n=!v.n;
         bool hover=IsItemHovered();
-        if(IsItemClicked(ImGuiMouseButton_Right)) OpenPopup("bind");
+        if(IsItemClicked(BezGUI::MouseButtonRight)) OpenPopup("bind");
         bool on=checked(v);
         float t=animate("Заливка модели",on,19);
         box(p,16,16,alpha(colors.dark,180),4);
         box(p,16,16,alpha(colors.accent,int(t*255)),4);
         text(xy(p,24,0),name,hover||on||highlight?colors.text:dim);
-        if(v.key!=ImGuiKey_None) {
+        if(v.key!=BezGUI::KeyNone) {
             const char* ks=keyName(v.key);
             float kw=CalcTextSize(ks).x+8;
             if(tw+kw+50<w) {
@@ -103,7 +103,7 @@ void Menu::Impl::widget(const Field& f,const string& id,int group) {
             popupGlass();
             if(IsWindowAppearing()) SetKeyboardFocusHere();
             SetNextItemWidth(130);
-            if(InputFloat("##number",&v.n,0,0,integer?"%.0f":"%.3f",ImGuiInputTextFlags_EnterReturnsTrue))
+            if(InputFloat("##number",&v.n,0,0,integer?"%.0f":"%.3f",BezGUI::InputTextFlagsEnterReturnsTrue))
                 CloseCurrentPopup();
             if(!std::isfinite(v.n)) v.n=f.initial;
             v.n=std::clamp(v.n,f.lo,f.hi);
@@ -133,12 +133,12 @@ void Menu::Impl::widget(const Field& f,const string& id,int group) {
         text(p,name,colors.text);
         SetCursorScreenPos(xy(p,0,18));
         SetNextItemWidth(w);
-        PushStyleVar(ImGuiStyleVar_FramePadding,{7,2});
-        if(BeginCombo("##select",preview.c_str(),ImGuiComboFlags_HeightRegular)) {
+        PushStyleVar(BezGUI::StyleVarFramePadding,{7,2});
+        if(BeginCombo("##select",preview.c_str(),BezGUI::ComboFlagsHeightRegular)) {
             popupGlass();
             for(int i=0;i<int(f.options.size());i++) {
                 bool selected=f.kind==Choice ? int(v.n)==i : (int(v.n)&(1<<i))!=0;
-                if(Selectable(f.options[i],selected,f.kind==Choice?0:ImGuiSelectableFlags_NoAutoClosePopups))
+                if(Selectable(f.options[i],selected,f.kind==Choice?0:BezGUI::SelectableFlagsNoAutoClosePopups))
                     v.n=float(f.kind==Choice ? i : int(v.n)^(1<<i));
                 if(selected && f.kind==Choice) SetItemDefaultFocus();
             }
@@ -149,12 +149,12 @@ void Menu::Impl::widget(const Field& f,const string& id,int group) {
         TextUnformatted(name);
         SameLine(GetWindowWidth()-GetStyle().WindowPadding.x-32);
         if(ColorButton("##swatch",{v.color[0],v.color[1],v.color[2],v.color[3]},
-            ImGuiColorEditFlags_AlphaPreviewHalf|ImGuiColorEditFlags_NoTooltip,{26,16})) OpenPopup("color");
+            BezGUI::ColorEditFlagsAlphaPreviewHalf|BezGUI::ColorEditFlagsNoTooltip,{26,16})) OpenPopup("color");
         if(BeginPopup("color")) {
             popupGlass();
             SetNextItemWidth(200);
-            ColorPicker4("##picker",v.color,ImGuiColorEditFlags_AlphaBar|ImGuiColorEditFlags_NoSidePreview|
-                ImGuiColorEditFlags_NoInputs|ImGuiColorEditFlags_NoLabel|ImGuiColorEditFlags_NoTooltip|ImGuiColorEditFlags_NoOptions);
+            ColorPicker4("##picker",v.color,BezGUI::ColorEditFlagsAlphaBar|BezGUI::ColorEditFlagsNoSidePreview|
+                BezGUI::ColorEditFlagsNoInputs|BezGUI::ColorEditFlagsNoLabel|BezGUI::ColorEditFlagsNoTooltip|BezGUI::ColorEditFlagsNoOptions);
             SliderFloat("Красный",&v.color[0],0,1,"%.2f");
             SliderFloat("Зелёный",&v.color[1],0,1,"%.2f");
             SliderFloat("Синий",&v.color[2],0,1,"%.2f");
@@ -182,7 +182,7 @@ void Menu::Impl::panels() {
             if(card.name=="aimvisual")natural+=180;
             float h=std::min(natural,bodyH-y);
             PushID(tab);
-            if(BeginChild(card.name.c_str(),{w,h},ImGuiChildFlags_AlwaysUseWindowPadding)) {
+            if(BeginChild(card.name.c_str(),{w,h},BezGUI::ChildFlagsAlwaysUseWindowPadding)) {
                 for(int i=0;i<int(card.fields.size());++i)widget(card.fields[i],fieldId(card,i,tab,0));
                 if(card.name=="aimvisual") {
                     Separator();

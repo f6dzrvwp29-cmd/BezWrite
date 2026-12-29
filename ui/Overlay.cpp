@@ -1,5 +1,5 @@
 #include "Overlay.hpp"
-#include "imgui.h"
+#include "BezGUI.hpp"
 #include "EquipmentIcons.hpp"
 #include <algorithm>
 #include <cmath>
@@ -7,10 +7,10 @@
 #include <set>
 namespace bezwrite {
 namespace {
-ImVec2 im(Vec2 p){return {p.x,p.y};}
-ImU32 tint(const std::array<float,4>& c,float alpha=1){return ImGui::ColorConvertFloat4ToU32({c[0],c[1],c[2],c[3]*alpha});}
-void centered(ImDrawList* dl,Vec2 p,const std::string& text,ImU32 color,float scale){
-    auto* font=ImGui::GetFont();float size=ImGui::GetFontSize()*scale;
+BezGUI::Vec2 im(Vec2 p){return {p.x,p.y};}
+BezGUI::U32 tint(const std::array<float,4>& c,float alpha=1){return BezGUI::ColorConvertFloat4ToU32({c[0],c[1],c[2],c[3]*alpha});}
+void centered(BezGUI::DrawList* dl,Vec2 p,const std::string& text,BezGUI::U32 color,float scale){
+    auto* font=BezGUI::GetFont();float size=BezGUI::GetFontSize()*scale;
     const auto extent=font->CalcTextSizeA(size,10000,0,text.c_str());
     dl->AddText(font,size,{p.x-extent.x*.5f+1,p.y+1},IM_COL32(0,0,0,230),text.c_str());
     dl->AddText(font,size,{p.x-extent.x*.5f,p.y},color,text.c_str());
@@ -19,15 +19,15 @@ void centered(ImDrawList* dl,Vec2 p,const std::string& text,ImU32 color,float sc
 void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<const Edge> edges) {
     const auto now=std::chrono::steady_clock::now();
     if(!frame.valid||now<frame.captured||now-frame.captured>std::chrono::milliseconds(250)){reset();return;}
-    auto& io=ImGui::GetIO();const float w=io.DisplaySize.x,h=io.DisplaySize.y;
+    auto& io=BezGUI::GetIO();const float w=io.DisplaySize.x,h=io.DisplaySize.y;
     if(w<=0||h<=0)return;
-    auto* dl=ImGui::GetBackgroundDrawList();
+    auto* dl=BezGUI::GetBackgroundDrawList();
     auto* equipment=artwork::equipmentFontInContext();
     dl->PushClipRect({0,0},{w,h},true);
     auto screen=[&](Vec3 p){return project(p,frame.camera,w,h);};
     const float thick=std::clamp(settings.thickness,.5f,4.f),lifetime=std::clamp(settings.trailSeconds,.1f,5.f);
     const float labelScale=std::clamp(settings.labelScale,.7f,1.6f),labelStep=16*labelScale;
-    auto label=[&](Vec2 p,const std::string& text,ImU32 color){centered(dl,p,text,color,labelScale);};
+    auto label=[&](Vec2 p,const std::string& text,BezGUI::U32 color){centered(dl,p,text,color,labelScale);};
     std::set<Address> present;
     for(const auto& e:frame.entities) {
         if(e.local||!finite(e.feet)||!finite(e.head))continue;
@@ -73,8 +73,8 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
             if(opt.boxStyle==1) {
                 float len=std::min(halfWidth*.65f,height*.2f);
                 for(int x:{-1,1})for(int y:{-1,1}) {
-                    ImVec2 corner{cx+x*halfWidth,y<0?top:bottom};
-                    ImVec2 endX{corner.x-x*len,corner.y},endY{corner.x,corner.y-y*len};
+                    BezGUI::Vec2 corner{cx+x*halfWidth,y<0?top:bottom};
+                    BezGUI::Vec2 endX{corner.x-x*len,corner.y},endY{corner.x,corner.y-y*len};
                     dl->AddLine(corner,endX,IM_COL32(0,0,0,200),thick+2);dl->AddLine(corner,endY,IM_COL32(0,0,0,200),thick+2);
                     dl->AddLine(corner,endX,color,thick);dl->AddLine(corner,endY,color,thick);
                 }
@@ -126,7 +126,7 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
     }
     if(settings.circleGuide)dl->AddCircle({w*.5f,h*.5f},std::clamp(settings.guideRadius,10.f,400.f),IM_COL32(180,190,255,170),96,1);
     if(settings.aim.enabled) {
-        const ImVec2 center{w*.5f,h*.5f};
+        const BezGUI::Vec2 center{w*.5f,h*.5f};
         if(settings.aim.showFov&&std::isfinite(settings.aim.radius)&&settings.aim.radius>0)
             dl->AddCircle(center,settings.aim.radius,IM_COL32(180,190,255,170),96,thick);
         if(auto target=selectAimTarget(frame,settings.aim,w,h,now)) {

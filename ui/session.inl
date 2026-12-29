@@ -1,6 +1,6 @@
 void Menu::Impl::session(Menu& host) {
     const bool en=host.language==1;
-    BeginChild("connection",{bodyW,bodyH},ImGuiChildFlags_AlwaysUseWindowPadding);
+    BeginChild("connection",{bodyW,bodyH},BezGUI::ChildFlagsAlwaysUseWindowPadding);
     TextUnformatted("BezWrite");TextUnformatted(en?"Read-only":"Только чтение");Separator();
     TextWrapped("%s",host.profileName.c_str());TextWrapped("%s",host.connectionStatus.c_str());
     TextWrapped("%s",host.dataStatus.c_str());
@@ -8,9 +8,9 @@ void Menu::Impl::session(Menu& host) {
     std::snprintf(pid,sizeof pid,"%s",host.pidText.c_str());
     std::snprintf(base,sizeof base,"%s",host.baseText.c_str());
     SetNextItemWidth(250);
-    if(InputText("PID",pid,sizeof pid,ImGuiInputTextFlags_CharsDecimal))host.pidText=pid;
+    if(InputText("PID",pid,sizeof pid,BezGUI::InputTextFlagsCharsDecimal))host.pidText=pid;
     SetNextItemWidth(250);
-    if(InputText(en?"Module address (hex, empty = search)":"Адрес модуля (hex, пусто — поиск)",base,sizeof base,ImGuiInputTextFlags_CharsHexadecimal))host.baseText=base;
+    if(InputText(en?"Module address (hex, empty = search)":"Адрес модуля (hex, пусто — поиск)",base,sizeof base,BezGUI::InputTextFlagsCharsHexadecimal))host.baseText=base;
     if(Button(en?"Import profile":"Импорт профиля"))host.importRequested=true;
     SameLine();if(Button(en?"Connect":"Подключить"))host.attachRequested=true;
     SameLine();if(Button(en?"Disconnect":"Отключить"))host.detachRequested=true;
