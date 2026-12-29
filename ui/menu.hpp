@@ -1,6 +1,6 @@
 #pragma once
 #include "Overlay.hpp"
-#include "imgui.h"
+#include "BezGUI.hpp"
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -16,7 +16,7 @@ public:
     bool open=true;
     int accentPalette=1;
     int language=0;
-    ImTextureID blurTexture=0;
+    BezGUI::TextureID blurTexture=0;
     std::string connectionStatus="Для подключения импортируйте профиль чтения игры";
     std::string profileName="Нет подтверждённого профиля";
     std::string pidText,baseText;

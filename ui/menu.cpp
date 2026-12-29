@@ -4,7 +4,7 @@
 // ================================================================================
 
 #include "menu.hpp"
-#include "imgui.h"
+#include "BezGUI.hpp"
 #include "EquipmentIcons.hpp"
 #include <algorithm>
 #include <array>
@@ -24,7 +24,7 @@
 
 namespace velocity_ui {
 namespace {
-using namespace ImGui;
+using namespace BezGUI;
 using std::string;
 using std::vector;
 using std::to_string;
@@ -41,8 +41,8 @@ const Page pages[] = {
     {"Сеанс", {"Подключение"}},
     {"Настройки", {"Профили"}}
 };
-struct Theme { ImU32 accent, dark, text, elevated; };
-constexpr ImU32 rgb(int r,int g,int b) { return IM_COL32(r,g,b,255); }
+struct Theme { BezGUI::U32 accent, dark, text, elevated; };
+constexpr BezGUI::U32 rgb(int r,int g,int b) { return IM_COL32(r,g,b,255); }
 constexpr Theme themes[] = {
     {rgb(173,192,255),rgb(17,17,17),rgb(221,229,255),rgb(31,31,35)},
     {rgb(190,164,255),rgb(18,17,23),rgb(235,229,255),rgb(34,31,43)},
@@ -50,16 +50,16 @@ constexpr Theme themes[] = {
     {rgb(255,171,112),rgb(22,17,15),rgb(255,232,214),rgb(43,32,26)},
     {rgb(210,214,224),rgb(18,18,20),rgb(232,235,242),rgb(35,35,39)}
 };
-ImU32 alpha(ImU32 c,int a) { return (c & ~IM_COL32_A_MASK) | (ImU32(a)<<IM_COL32_A_SHIFT); }
-ImVec2 xy(ImVec2 p,float x,float y) { return {p.x+x,p.y+y}; }
-void box(ImVec2 p,float w,float h,ImU32 c,float r=8) {
+BezGUI::U32 alpha(BezGUI::U32 c,int a) { return (c & ~IM_COL32_A_MASK) | (BezGUI::U32(a)<<IM_COL32_A_SHIFT); }
+BezGUI::Vec2 xy(BezGUI::Vec2 p,float x,float y) { return {p.x+x,p.y+y}; }
+void box(BezGUI::Vec2 p,float w,float h,BezGUI::U32 c,float r=8) {
     GetWindowDrawList()->AddRectFilled(p,xy(p,w,h),GetColorU32(c),r);
 }
-void text(ImVec2 p,const char* s,ImU32 c) {
+void text(BezGUI::Vec2 p,const char* s,BezGUI::U32 c) {
     GetWindowDrawList()->AddText({floorf(p.x),floorf(p.y)},GetColorU32(c),s);
 }
-void centered(ImVec2 p,float w,float h,const char* s,ImU32 c) {
-    ImVec2 t=CalcTextSize(s);
+void centered(BezGUI::Vec2 p,float w,float h,const char* s,BezGUI::U32 c) {
+    BezGUI::Vec2 t=CalcTextSize(s);
     text(xy(p,(w-t.x)/2,(h-t.y)/2),s,c);
 }
 float animate(const char* id,bool on,float speed=15) {
@@ -83,11 +83,11 @@ string lower(string s) {
     return s;
 }
 struct Artwork {
-    ImFont* font;
+    BezGUI::Font* font;
     int ids[15];
     Artwork() {
-        ImFontAtlas* atlas=GetIO().Fonts;
-        ImFontConfig cfg;
+        BezGUI::FontAtlas* atlas=GetIO().Fonts;
+        BezGUI::FontConfig cfg;
         cfg.FontDataOwnedByAtlas=false;
         cfg.OversampleH=3;
         static const ImWchar ranges[]={32,255,0x400,0x4ff,0x2010,0x2026,0};
@@ -111,13 +111,13 @@ struct Artwork {
         }
         atlas->TexPixelsUseColors=true;
     }
-    void icon(int i,ImVec2 center,ImU32 tint=IM_COL32_WHITE,ImDrawList* dl=nullptr) {
+    void icon(int i,BezGUI::Vec2 center,BezGUI::U32 tint=IM_COL32_WHITE,BezGUI::DrawList* dl=nullptr) {
         auto* a=GetIO().Fonts;
         auto* r=a->GetCustomRectByIndex(ids[i]);
-        ImVec2 uv0,uv1;
+        BezGUI::Vec2 uv0,uv1;
         a->CalcCustomRectUV(r,&uv0,&uv1);
         float w=dl && i==9?20.f:r->Width,h=dl && i==9?20.f:r->Height;
-        ImVec2 p(floorf(center.x-w*.5f),floorf(center.y-h*.5f));
+        BezGUI::Vec2 p(floorf(center.x-w*.5f),floorf(center.y-h*.5f));
         if(!dl) dl=GetWindowDrawList();
         dl->AddImageRounded(a->TexID,p,xy(p,w,h),uv0,uv1,GetColorU32(tint),i==9?7.f:0.f);
     }
@@ -175,11 +175,11 @@ struct Notice {
     bool miss;
     vector<string> spans;
 };
-void glass(ImDrawList* dl,ImVec2 p,ImVec2 size,float r,ImTextureID texture,ImU32 bg,float opacity=1) {
-    ImVec2 q=xy(p,size.x,size.y);
+void glass(BezGUI::DrawList* dl,BezGUI::Vec2 p,BezGUI::Vec2 size,float r,BezGUI::TextureID texture,BezGUI::U32 bg,float opacity=1) {
+    BezGUI::Vec2 q=xy(p,size.x,size.y);
     if(texture) {
         auto* vp=GetMainViewport();
-        auto uv=[&](ImVec2 v){return ImVec2((v.x-vp->Pos.x)/vp->Size.x,(v.y-vp->Pos.y)/vp->Size.y);};
+        auto uv=[&](BezGUI::Vec2 v){return BezGUI::Vec2((v.x-vp->Pos.x)/vp->Size.x,(v.y-vp->Pos.y)/vp->Size.y);};
         dl->AddImageRounded(texture,p,q,uv(p),uv(q),alpha(IM_COL32_WHITE,int(255*opacity)),r);
     }
     dl->AddRectFilled(p,q,alpha(bg,int((texture?175:255)*opacity)),r);
@@ -211,9 +211,9 @@ struct Menu::Impl {
     bool profilesPrimaryValid=false,currentPrimaryValid=false;
     std::chrono::steady_clock::time_point lastAutosaveAttempt{};
     Theme colors=themes[0];
-    ImU32 dim=0,cardBg=0;
-    ImTextureID blurred=0;
-    ImVec2 lastViewport{},lastPosition{};
+    BezGUI::U32 dim=0,cardBg=0;
+    BezGUI::TextureID blurred=0;
+    BezGUI::Vec2 lastViewport{},lastPosition{};
     int weapon[2]{},playerGroup=0;
     float watermarkWidth=0,smoothedSpeed=0,chartScale=50,scope=0,bindY=0,bindAlpha=0;
     vector<float> history;
@@ -228,7 +228,7 @@ struct Menu::Impl {
         skin=-1; skinFilter[0]=0; query[0]=0;
         target.clear(); listening.clear(); scrollTo=false;
     }
-    void navigation(ImVec2 origin);
+    void navigation(BezGUI::Vec2 origin);
     void search();
     void panels();
     void widget(const Field&,const string&,int group=0);
@@ -247,7 +247,7 @@ struct Menu::Impl {
         if(it==current.values.end()) return fallback;
         return it->second.key==ImGuiKey_None?it->second.n:float(checked(it->second));
     }
-    ImU32 color(const string& id) const;
+    BezGUI::U32 color(const string& id) const;
     bool checked(const Value&) const;
     void updateBinds();
     void hud(const Menu&);
@@ -260,15 +260,15 @@ struct Menu::Impl {
     }
 };
 
-void Menu::Impl::navigation(ImVec2 origin) {
-    const ImVec2 logo=xy(origin,gap,gap), rail=xy(origin,gap,bodyY);
+void Menu::Impl::navigation(BezGUI::Vec2 origin) {
+    const BezGUI::Vec2 logo=xy(origin,gap,gap), rail=xy(origin,gap,bodyY);
     box(logo,side,bar,cardBg,10);
     box(xy(logo,4,4),side-8,bar-8,colors.accent);
     icons.icon(0,xy(logo,21,17.5f));
     box(rail,side,bodyH,cardBg,10);
     for(int i=0;i<int(std::size(pages));i++) {
         PushID(i);
-        ImVec2 p=xy(rail,3.5f,4+39.f*i);
+        BezGUI::Vec2 p=xy(rail,3.5f,4+39.f*i);
         SetCursorScreenPos(p);
         if(InvisibleButton("page",{35,35})) navigate(i,0);
         bool hover=IsItemHovered();
@@ -278,27 +278,23 @@ void Menu::Impl::navigation(ImVec2 origin) {
         icons.icon(2+i,xy(p,17.5f,17.5f),active>.45f?colors.dark:hover?colors.accent:dim);
         PopID();
     }
-    ImVec2 avatar=xy(rail,21,bodyH-21.5f);
+    BezGUI::Vec2 avatar=xy(rail,21,bodyH-21.5f);
     icons.icon(9,avatar);
-    if(!searching) for(int i=0;i<5;i++) {
-        PushID(i);
-        ImVec2 p=xy(avatar,0,-66.5f+9*i);
-        SetCursorScreenPos(xy(p,-8,-4));
-        if(InvisibleButton("swatch",{16,9})) current.theme=i;
-        float radius=3+.75f*animate("hover",IsItemHovered()||current.theme==i);
+    if(!searching) {
         auto* dl=GetWindowDrawList();
-        if(current.theme==i) dl->AddCircleFilled(p,radius+1.25f,GetColorU32(colors.text));
-        dl->AddCircleFilled(p,radius,GetColorU32(themes[i].accent));
-        PopID();
+        dl->AddCircleFilled(xy(avatar,0,-31),7,GetColorU32(colors.text));
+        dl->AddCircleFilled(xy(avatar,0,-31),5,GetColorU32(colors.accent));
+        SetCursorScreenPos(xy(avatar,-45,-20));
+        SetTooltip("%s",menu.language==1?"Accent follows loader":"Акцент следует за loader");
     }
-    ImVec2 top=xy(origin,bodyX,gap),util=xy(origin,width-gap-bar,gap);
+    BezGUI::Vec2 top=xy(origin,bodyX,gap),util=xy(origin,width-gap-bar,gap);
     box(top,bodyW-bar-gap,bar,cardBg,10);
     box(util,bar,bar,cardBg,10);
     SetCursorScreenPos(util);
     if(InvisibleButton("search",{bar,bar}) || (GetIO().KeyCtrl && IsKeyPressed(ImGuiKey_F,false))) {
         searching=!searching; focus=searching; query[0]=0;
     }
-    ImU32 tint=IsItemHovered()?colors.text:dim;
+    BezGUI::U32 tint=IsItemHovered()?colors.text:dim;
     if(searching) {
         auto* dl=GetWindowDrawList();
         dl->AddLine(xy(util,12,12),xy(util,23,23),GetColorU32(tint),1.6f);
@@ -344,7 +340,7 @@ void Menu::Impl::search() {
                     label+=" / "+match->label;
                 }
                 PushID(count++);
-                ImVec2 p=GetCursorScreenPos();
+                BezGUI::Vec2 p=GetCursorScreenPos();
                 bool hit=InvisibleButton("result",{GetContentRegionAvail().x,44});
                 box(p,GetItemRectSize().x,44,IsItemHovered()?alpha(colors.accent,35):cardBg);
                 text(xy(p,8,4),label.c_str(),colors.text);
@@ -411,7 +407,7 @@ void Menu::Impl::draw(Menu& menu) {
     const auto* vp=GetMainViewport();
     if(lastViewport.x==0) SetNextWindowPos(vp->GetCenter(),ImGuiCond_Always,{.5f,.5f});
     else if(lastViewport.x!=vp->Size.x || lastViewport.y!=vp->Size.y) {
-        ImVec2 pos=xy(lastPosition,(vp->Size.x-lastViewport.x)*.5f,(vp->Size.y-lastViewport.y)*.5f);
+        BezGUI::Vec2 pos=xy(lastPosition,(vp->Size.x-lastViewport.x)*.5f,(vp->Size.y-lastViewport.y)*.5f);
         pos.x=std::clamp(pos.x,vp->Pos.x,vp->Pos.x+std::max(0.f,vp->Size.x-width));
         pos.y=std::clamp(pos.y,vp->Pos.y,vp->Pos.y+std::max(0.f,vp->Size.y-height));
         SetNextWindowPos(pos);
