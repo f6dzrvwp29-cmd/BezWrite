@@ -4,38 +4,58 @@
 
 <h1 align="center">BezWrite</h1>
 
-<p align="center"><strong>Load. Make it yours.</strong><br />A focused iOS loader and read-only HUD for Standoff 2.</p>
+<p align="center"><strong>Load. Make it yours.</strong><br />
+RU/EN iOS loader and read-only HUD for Standoff 2.</p>
 
 <p align="center">
   <img alt="Version 0.4.5" src="https://img.shields.io/badge/0.4.5-D0BCFF?style=for-the-badge&labelColor=08080A&color=D0BCFF" />
-  <img alt="TIPA package" src="https://img.shields.io/badge/TIPA-78E5BF?style=for-the-badge&labelColor=08080A&color=78E5BF" />
-  <img alt="arm64 and arm64e" src="https://img.shields.io/badge/arm64%20%2B%20arm64e-A6C8FF?style=for-the-badge&labelColor=08080A&color=A6C8FF" />
+  <img alt="TIPA" src="https://img.shields.io/badge/TIPA-78E5BF?style=for-the-badge&labelColor=08080A&color=78E5BF" />
+  <img alt="arm64 + arm64e" src="https://img.shields.io/badge/arm64%20%2B%20arm64e-A6C8FF?style=for-the-badge&labelColor=08080A&color=A6C8FF" />
 </p>
 
-## What it is
+## Русский
 
-BezWrite is a standalone iOS loader with a Material 3 Expressive-inspired
-interface, a separate HUD host, and a bounded read-only snapshot pipeline.
-The loader waits for a real HUD readiness response before opening the game.
+BezWrite — отдельный iOS loader с HUD-host, bounded read-only capture pipeline
+и интерфейсом в стиле Material 3 Expressive. Перед открытием игры loader ждёт
+подтверждение готовности HUD через readiness pipe.
 
-The interface has two themes:
+В `Настройки` доступны:
 
-- **Light** — a bright surface with deep text, crisp borders, and visible
-  accent shapes.
-- **OLED** — true-black canvas, high-separation accents, glowing rings, and
-  stronger background texture for OLED screens.
+- темы **OLED** и **Светлая**;
+- пять акцентных цветов;
+- язык **Русский / English**;
+- фоновые expressive-эффекты;
+- системная поддержка iOS Reduce Motion.
 
-Both themes use expressive motion by default. iOS **Reduce Motion** always wins
-and disables repeating ambient animations and transition movement.
+Акцент хранится в общем appearance state и используется loader и GUI HUD. Профили
+и настройки сохраняются в обычном app-owned хранилище приложения через
+`NSUserDefaults` и Documents/Application Support. Файлы не маскируются от игры.
+
+## English
+
+BezWrite is a standalone iOS loader with a HUD host, a bounded read-only capture
+pipeline, and a Material 3 Expressive-inspired interface. The loader waits for a
+real HUD readiness response before requesting `standoff2://`.
+
+`Settings` includes:
+
+- **OLED** and **Light** themes;
+- five accent colors;
+- **Русский / English** language selection;
+- expressive background effects;
+- iOS Reduce Motion support.
+
+The accent is stored in one appearance state and shared by the loader and HUD
+GUI. Profiles and settings use ordinary app-owned `NSUserDefaults` and
+Documents/Application Support storage. Files are not hidden from the game.
 
 ## Launch flow
 
-1. Install the TIPA using the package manager available in your environment.
-2. Open BezWrite and press **Load**.
-3. BezWrite starts its HUD host and waits for `READY` over the readiness pipe.
-4. After the real readiness response, the loader requests `standoff2://`.
-5. Use the HUD menu for the session view and the loader's **Меню** button for
-   diagnostics and stopping the HUD.
+1. Install the TIPA in the supported environment.
+2. Open BezWrite and press **Load** / **Запуск**.
+3. The HUD host starts and reports `READY` through the readiness pipe.
+4. The loader requests `standoff2://` only after readiness.
+5. Use **Меню / Menu** for diagnostics, stopping the HUD, and the project link.
 
 ## Architecture
 
@@ -43,82 +63,49 @@ and disables repeating ambient animations and transition movement.
 UIKit loader
   └─ HUDLaunchFlow → HUDHost → readiness pipe → Standoff 2 URL
                          └─ BezWriteViewController
-                              ├─ MachReader / task port
+                              ├─ MachReader / bounded task-port reads
                               ├─ ProfileLoader / UUID gate
-                              ├─ CaptureWorker / bounded snapshots
+                              ├─ CaptureWorker / snapshot consistency
                               ├─ RecoveredRemaster or generic decoder
-                              └─ ImGui → Metal → HUD
+                              └─ ImGui → Metal → read-only HUD
 ```
-
-The capture layer validates module identity, address arithmetic, read limits,
-frame age, list stability, and finite numeric values before a frame reaches the
-overlay.
 
 ## Build
 
-### Portable checks
-
-Requirements: C++20, GNU Make, and Python 3.9+.
+Portable checks:
 
 ```sh
 make -j4 verify
 ```
 
-The portable suite covers core readers, profiles, transforms, worker lifecycle,
-appearance migration, startup state machines, UI draw data, source auditing,
-and archive packaging checks. CI also runs AddressSanitizer and Undefined
-Behavior Sanitizer with leak detection.
-
-### iOS TIPA
-
-Requirements: macOS, Xcode with the iOS SDK, CMake 3.24+, and Python 3.9+.
+iOS TIPA build on macOS:
 
 ```sh
 bash BUILD_IOS.command iphoneos
 ```
 
-The script builds `arm64` and `arm64e`, signs the app with the supplied
-entitlements, verifies the bundle, and creates:
+The expected package is `dist/BezWrite-0.4.5.tipa` with `arm64` and `arm64e`.
 
-```text
-dist/BezWrite-0.4.5.tipa
-```
+## Safety and verification boundary
 
-The GitHub Actions artifact contains the TIPA only.
+BezWrite remains read-only. It does not add target-memory writes, input synthesis,
+touch aim, injection, root escalation, Apple restriction bypass, anti-cheat
+bypass, hidden storage, or a no-ban guarantee.
 
-## Verification boundary
+The latest recorded device run still reports `posix_spawn: EPERM` before
+`hud.entry`. UUID matching validates module identity only; it does not prove all
+runtime layouts or pointer chains. Real device startup, live UnityFramework
+compatibility, VoiceOver, and animation smoothness require device validation.
 
-The repository has broad host and package coverage. It does **not** claim that
-the HUD has been proven on every iPhone or jailbreak environment.
+## Project link
 
-- The latest recorded device run still stops at `posix_spawn: EPERM` before
-  `hud.entry`.
-- The recovered profile targets Standoff 2 1.2.0 build 183190.2 and checks a
-  `UnityFramework` UUID, but UUID equality does not prove every pointer chain
-  or layout.
-- Real device HUD startup, live UnityFramework layout, VoiceOver behavior,
-  and on-device animation smoothness require device validation.
-- Weapon/ammo decoding, full skeleton decoding, reliable visibility/occlusion,
-  input synthesis, memory writes, and injection are outside this project.
-
-## Project map
-
-| Path | Purpose |
-| --- | --- |
-| `core/` | bounded snapshots, recovered decoder, state, appearance |
-| `ios/` | loader, HUD host, Mach adapter, UIKit, Metal, diagnostics |
-| `ui/` | menu, profiles, overlay, artwork and widgets |
-| `profiles/` | JSON profile data |
-| `tests/` | portable, packaging, and Apple-host checks |
-| `tools/` | source audit and TIPA packaging |
-| `docs/` | design notes, validation boundaries, and historical reports |
+Telegram: **[https://t.me/BezWrite](https://t.me/BezWrite)**
 
 ## Licenses
 
-Third-party notices for Dear ImGui, stb headers, Inter, Android font assets,
+Third-party notices for Dear ImGui, stb headers, Inter OFL, Android font assets,
 TrollSpeed HUD hosting references, and the embedded equipment font subset are in
-[`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt). Those notices remain part
-of the app bundle and source distribution.
+[`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt).
 
 BezWrite is not affiliated with or endorsed by Standoff 2, Valve, or any other
-third-party game or rights holder referenced by an asset notice.
+third-party rights holder referenced by an asset notice.
