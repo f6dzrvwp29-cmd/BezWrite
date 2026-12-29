@@ -13,7 +13,22 @@ Latest remote workflow restore 2baab688f4fd5b9ca12e668214edef6cf9c6a47e.
 Build 12 changes: docs/UNIVERSAL_BUILD_12.md. Thin-only packager reproduced failure
 on universal Mach-O; now accepts and verifies FAT32/FAT64 plus required two slices.
 Local make verify passes, five Python checks; BUILD_IOS.command shell syntax passes.
-Next: commit, compile both device architectures in Xcode and verify actual slices.
+Functional commit e8582fd2693a7098ffc9f3ad96470edd73f27d66.
+Workflow restore a1880bb14551f1321b11e83ad62a8a191fab88a1.
+Run 24 (52462033116) compiled and merged actual arm64 + arm64e successfully,
+but the added lipo -verify_arch command consumed the following input path as
+an architecture. Fixed by putting the input path before -verify_arch in both
+BUILD_IOS.command and CI. Functional final commit 35ff34c3a080ea80cecb1d2d0127fa21a24ce3a6.
+Workflow restore f5d797370e34fed3865f3998a412c4991545d80b.
+Run 25: 52463045308 SUCCESS, Mac job 162296454047. Linux/native tests, actual
+arm64+arm64e build, lipo, codesign, assets and TIPA checks all passed.
+Artifact 18121016155, outer ZIP SHA256 734718ff8c0f3818ab03dc5515001caf60e5318280669f750012d1e0eeb41cfe.
+Actual downloaded archive verified: Info.plist 0.4.2 (12), both architectures,
+CRC valid, AppIcon present, only TIPA. TIPA 2489440 bytes, SHA256
+081a8fc988de23a6a58809f9121f7835d7acf0ba0b5bb4e0f4d6b7eb14fd6d13.
+Fresh delivery saved once in Library, source under deliverables/build12;
+existing build 10 file and identity were preserved. Exact receipt retained locally.
+Next: owner tests installed build on phone. EPERM is not fixed or bypassed.
 EPERM remains unresolved. Do not weaken PAC or bypass privileged HUD restrictions.
 
 # Active task: restore GUI and MD3 Expressive loader, build 11
