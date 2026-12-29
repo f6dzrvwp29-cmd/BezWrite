@@ -178,7 +178,7 @@ int main(){try{
         frame.objects={{{.2f,.2f,0},"fixture object",0},{{-.2f,.2f,0},"fixture grenade",1}};
         std::array<Edge,1> edges{{{0,1}}};
         for(int page=0;page<5;++page) {
-            // Exercise every transplanted page with normal ImGui input.
+            // Exercise every transplanted page with normal BezGui input.
             float y=207.5f+39*page;io.AddMousePosEvent(319,y);io.AddMouseButtonEvent(0,true);
             BezGUI::NewFrame();menu.draw();overlay.draw(frame,settings,edges);BezGUI::Render();
             io.AddMouseButtonEvent(0,false);

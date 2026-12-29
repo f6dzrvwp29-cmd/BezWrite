@@ -1,9 +1,21 @@
 """Source-level read-only API check. This is not a formal information-flow proof."""
 from pathlib import Path
-import plistlib,re,sys
+import hashlib,plistlib,re,sys
 root=Path(__file__).resolve().parents[1]
 forbidden=re.compile(r'\b(?:mach_vm_write|vm_write|process_vm_writev|task_set_state|thread_set_state|thread_create_running|ptrace|dlopen|dlsym|NSURLSession|NSURLRequest|socket|sendto|execve|system|posix_spawnattr_set_persona(?:_uid|_gid)?_np|setuid|seteuid|setgid|setegid)\s*\(')
 issues=[]
+# Check product paths and source identifiers, while preserving attribution.
+legacy=re.compile('Im'+'Gui|IM'+'GUI|im'+'gui')
+for folder in ('core','ui','ios','tests','vendor/bezgui'):
+    for file in (root/folder).rglob('*'):
+        if file.suffix not in ('.h','.hpp','.cpp','.mm','.inl'):continue
+        if legacy.search(file.name) or legacy.search(file.read_text(encoding='utf-8')):
+            issues.append(str(file.relative_to(root))+': legacy GUI name')
+license_path=root/'vendor/bezgui/LICENSE.txt'
+if hashlib.sha256(license_path.read_bytes()).hexdigest()!='1408c3e5fd4a667f7397bd27a279bb6bd9b6744645dd929ef818389579f70bbb':
+    issues.append('original UI license text changed')
+for name in ('BezGUI.hpp','menu.cpp','Info.plist','vendor/'+'im'+'gui'):
+    if (root/name).exists():issues.append('obsolete duplicate or implementation path: '+name)
 for folder in ('core','ui','ios'):
     for file in (root/folder).rglob('*'):
         if file.suffix not in ('.h','.hpp','.cpp','.mm','.inl'):continue

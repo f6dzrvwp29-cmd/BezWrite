@@ -1,3 +1,8 @@
+BezGUI contains a renamed fork of Dear ImGui 1.91.9b.
+Upstream: https://github.com/ocornut/imgui
+Project changes rename implementation identifiers and paths; they do not claim independent authorship.
+The original copyright and license texts follow unchanged.
+
 The MIT License (MIT)
 
 Copyright (c) 2014-2025 Omar Cornut

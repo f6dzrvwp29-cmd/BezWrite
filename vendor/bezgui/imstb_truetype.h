@@ -1,8 +1,5 @@
 
 // ================================================================================
-// Shared via @imguisource_bot
-// Follow ImGui Source: https://t.me/ImGui_Source_FIXNEY
-// Follow shit src 🧨: https://t.me/il2cpp_src
 // ================================================================================
 
 #if 0

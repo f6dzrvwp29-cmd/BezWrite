@@ -70,47 +70,13 @@ UIKit loader
                                └─ BezGUI → Metal → read-only HUD
 ```
 
-### BezGUI
-
-Project UI code uses the `BezGUI` facade in `ui/BezGUI.hpp`. Dear ImGui remains
-vendored behind that facade so the upstream implementation, ABI, and required
-MIT attribution stay intact. The menu has no independent accent picker: its
-accent follows the loader's persisted Settings state.
-
-## Build
-
-Portable checks:
-
-```sh
-make -j4 verify
-```
-
-iOS TIPA build on macOS:
-
-```sh
-bash BUILD_IOS.command iphoneos
-```
-
-The expected package is `dist/BezWrite-0.4.5.tipa` with `arm64` and `arm64e`.
-
-## Safety and verification boundary
-
-BezWrite remains read-only. It does not add target-memory writes, input synthesis,
-touch aim, injection, root escalation, Apple restriction bypass, anti-cheat
-bypass, hidden storage, or a no-ban guarantee.
-
-The latest recorded device run still reports `posix_spawn: EPERM` before
-`hud.entry`. UUID matching validates module identity only; it does not prove all
-runtime layouts or pointer chains. Real device startup, live UnityFramework
-compatibility, VoiceOver, and animation smoothness require device validation.
-
 ## Project link
 
 Telegram: **[https://t.me/BezWrite](https://t.me/BezWrite)**
 
 ## Licenses
 
-Third-party notices for Dear ImGui, stb headers, Inter OFL, Android font assets,
+Third-party notices for the UI implementation, stb headers, Inter OFL, Android font assets,
 TrollSpeed HUD hosting references, and the embedded equipment font subset are in
 [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt).
 

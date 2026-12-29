@@ -1,6 +1,5 @@
 
 // ================================================================================
-// TG: @imguisource_bot | @ImGui_Source_FIXNEY | @il2cpp_src
 // ================================================================================
 
 #include "menu.hpp"
@@ -228,7 +227,7 @@ struct Menu::Impl {
         skin=-1; skinFilter[0]=0; query[0]=0;
         target.clear(); listening.clear(); scrollTo=false;
     }
-    void navigation(BezGUI::Vec2 origin);
+    void navigation(BezGUI::Vec2 origin,const Menu& menu);
     void search();
     void panels();
     void widget(const Field&,const string&,int group=0);
@@ -260,7 +259,7 @@ struct Menu::Impl {
     }
 };
 
-void Menu::Impl::navigation(BezGUI::Vec2 origin) {
+void Menu::Impl::navigation(BezGUI::Vec2 origin,const Menu& menu) {
     const BezGUI::Vec2 logo=xy(origin,gap,gap), rail=xy(origin,gap,bodyY);
     box(logo,side,bar,cardBg,10);
     box(xy(logo,4,4),side-8,bar-8,colors.accent);
@@ -284,8 +283,10 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin) {
         auto* dl=GetWindowDrawList();
         dl->AddCircleFilled(xy(avatar,0,-31),7,GetColorU32(colors.text));
         dl->AddCircleFilled(xy(avatar,0,-31),5,GetColorU32(colors.accent));
-        SetCursorScreenPos(xy(avatar,-45,-20));
-        SetTooltip("%s",menu.language==1?"Accent follows loader":"Акцент следует за loader");
+        SetCursorScreenPos(xy(avatar,-10,-41));
+        InvisibleButton("accent_info",{20,20});
+        if(IsItemHovered(BezGUI::HoveredFlagsDelayNormal))
+            SetTooltip("%s",menu.language==1?"Accent follows loader":"Акцент следует за loader");
     }
     BezGUI::Vec2 top=xy(origin,bodyX,gap),util=xy(origin,width-gap-bar,gap);
     box(top,bodyW-bar-gap,bar,cardBg,10);
@@ -423,7 +424,7 @@ void Menu::Impl::draw(Menu& menu) {
         dl->AddRect(p,xy(p,width,height),alpha(colors.accent,65),12,0,1);
         dl->AddLine(xy(p,18,1),xy(p,width-18,1),alpha(colors.accent,150),1);
         dl->PopClipRect();
-        navigation(p);
+        navigation(p,menu);
         SetCursorScreenPos(xy(p,bodyX,bodyY));
         if(searching) search();
         else if(page==3) session(menu);

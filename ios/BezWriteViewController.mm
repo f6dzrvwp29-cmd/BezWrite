@@ -65,7 +65,7 @@ struct BWBezGUIScope {
 @property(nonatomic,copy,readwrite)NSString* startupError;
 @end
 @implementation BezWriteViewController {
-    BezGUI::Context* _imguiContext;
+    BezGUI::Context* _bezguiContext;
     BWTouchView* _surface;
     BWMetalRenderer* _renderer;
     id<MTLCommandQueue> _commands;
@@ -107,14 +107,14 @@ struct BWBezGUIScope {
     return [self.view.window convertRect:rect toCoordinateSpace:UIScreen.mainScreen.coordinateSpace];
 }
 - (void)handleHostTouchAtScreenPoint:(CGPoint)point phase:(UITouchPhase)phase {
-    if(!_externalHUD||!_hostTargetActive||!_imguiContext)return;
+    if(!_externalHUD||!_hostTargetActive||!_bezguiContext)return;
     BOOL button=CGRectContainsPoint([self hostButtonScreenRect],point);
     if(phase==UITouchPhaseBegan)_hostButtonDown=button;
     if(_hostButtonDown){if(phase==UITouchPhaseEnded){_hostButtonDown=NO;if(button)[self toggleHUD];}else if(phase==UITouchPhaseCancelled)_hostButtonDown=NO;return;}
     if(!_menuVisible)return;
     CGPoint window=[self.view.window convertPoint:point fromCoordinateSpace:UIScreen.mainScreen.coordinateSpace];
     CGPoint local=[_surface convertPoint:window fromView:self.view.window];
-    BWBezGUIScope context(_imguiContext);auto& io=BezGUI::GetIO();
+    BWBezGUIScope context(_bezguiContext);auto& io=BezGUI::GetIO();
     io.AddMouseSourceEvent(BezGUI::MouseSourceTouchScreen);
     io.AddMousePosEvent(local.x/MAX(.01f,_surface.logicalScale),local.y/MAX(.01f,_surface.logicalScale));
     io.AddMouseButtonEvent(0,phase==UITouchPhaseBegan||phase==UITouchPhaseMoved);
@@ -129,7 +129,7 @@ struct BWBezGUIScope {
         for(UIWindow* window in windows)if(window.isKeyWindow&&window!=self.view.window){_priorKeyWindow=window;break;}
         [self.view.window makeKeyWindow];
     }else {
-        if(_imguiContext){BWBezGUIScope context(_imguiContext);BezGUI::GetIO().ClearInputKeys();BezGUI::GetIO().ClearInputCharacters();}
+        if(_bezguiContext){BWBezGUIScope context(_bezguiContext);BezGUI::GetIO().ClearInputKeys();BezGUI::GetIO().ClearInputCharacters();}
         [_surface resignFirstResponder];[_priorKeyWindow makeKeyWindow];_priorKeyWindow=nil;
     }
 }
@@ -156,8 +156,8 @@ struct BWBezGUIScope {
         NSString* message=[NSString stringWithFormat:@"Metal недоступен процессу %@ (iOS %@, UID %u). MTLCreateSystemDefaultDevice вернул nil; причина не определена.",_externalHUD?@"HUD":@"приложения",UIDevice.currentDevice.systemVersion,unsigned(geteuid())];
         NSLog(@"BezWrite: %@",message);[self showError:message];return;
     }
-    BEZGUI_CHECKVERSION();auto* previousContext=BezGUI::GetCurrentContext();_imguiContext=BezGUI::CreateContext();
-    BezGUI::SetCurrentContext(previousContext);BWBezGUIScope context(_imguiContext);
+    BEZGUI_CHECKVERSION();auto* previousContext=BezGUI::GetCurrentContext();_bezguiContext=BezGUI::CreateContext();
+    BezGUI::SetCurrentContext(previousContext);BWBezGUIScope context(_bezguiContext);
     auto& io=BezGUI::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;
     auto& platform=BezGUI::GetPlatformIO();
     platform.Platform_GetClipboardTextFn=[](BezGUI::Context*)->const char* {
@@ -185,7 +185,7 @@ struct BWBezGUIScope {
     _surface.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     _surface.colorPixelFormat=MTLPixelFormatBGRA8Unorm;_surface.clearColor=MTLClearColorMake(0,0,0,0);
     _surface.opaque=NO;_surface.backgroundColor=UIColor.clearColor;_surface.multipleTouchEnabled=NO;
-    _surface.manualInput=_externalHUD;_surface.ownedContext=_imguiContext;_surface.userInteractionEnabled=_menuVisible;
+    _surface.manualInput=_externalHUD;_surface.ownedContext=_bezguiContext;_surface.userInteractionEnabled=_menuVisible;
     _surface.preferredFramesPerSecond=60;_surface.delegate=self;[self.view addSubview:_surface];
     _readerQueue=dispatch_queue_create("BezWrite.readonly",DISPATCH_QUEUE_SERIAL);
     if(_externalHUD) {
@@ -244,16 +244,16 @@ struct BWBezGUIScope {
     if(_menu){_menu->connected=false;_menu->connectionStatus="Отключено";_menu->dataStatus="Нет свежих данных игры";}
     if(_readerQueue)dispatch_async(_readerQueue,^{self->_memory.detach();});
     else _memory.detach();
-    if(_imguiContext){BWBezGUIScope context(_imguiContext);BezGUI::GetIO().AddMouseButtonEvent(0,false);}
+    if(_bezguiContext){BWBezGUIScope context(_bezguiContext);BezGUI::GetIO().AddMouseButtonEvent(0,false);}
     [_surface resignFirstResponder];
 }
 - (void)shutdownRendering {
-    if(!_imguiContext)return;
+    if(!_bezguiContext)return;
     if(_worker)_worker->stop();
     if(_displayTimer){dispatch_source_cancel(_displayTimer);_displayTimer=nil;}
     _surface.paused=YES;_surface.userInteractionEnabled=NO;_surface.delegate=nil;_surface.ownedContext=nullptr;
-    auto* previous=BezGUI::GetCurrentContext();auto* owned=_imguiContext;
-    BezGUI::SetCurrentContext(owned);_menu.reset();BezGUI::DestroyContext(owned);_imguiContext=nullptr;
+    auto* previous=BezGUI::GetCurrentContext();auto* owned=_bezguiContext;
+    BezGUI::SetCurrentContext(owned);_menu.reset();BezGUI::DestroyContext(owned);_bezguiContext=nullptr;
     if(previous&&previous!=owned)BezGUI::SetCurrentContext(previous);
     _renderer=nil;_commands=nil;self.ready=NO;
 }
@@ -340,8 +340,8 @@ struct BWBezGUIScope {
     _menu->profileName=_profile->name+" | "+_profile->sourceBuild;_menu->connectionStatus=reason;
 }
 - (void)drawInMTKView:(MTKView*)view {
-    if(!_menu||!_renderer||!_commands||!_imguiContext)return;
-    BWBezGUIScope context(_imguiContext);
+    if(!_menu||!_renderer||!_commands||!_bezguiContext)return;
+    BWBezGUIScope context(_bezguiContext);
     auto pass=view.currentRenderPassDescriptor;auto drawable=view.currentDrawable;if(!pass||!drawable)return;
     CFTimeInterval now=CACurrentMediaTime();auto& io=BezGUI::GetIO();
     float scale=MIN(view.bounds.size.width/748.f,view.bounds.size.height/500.f);scale=MAX(.1f,scale);_surface.logicalScale=scale;
@@ -374,7 +374,7 @@ struct BWBezGUIScope {
 }
 
 - (void)mtkView:(MTKView*)view drawableSizeWillChange:(CGSize)size {
-    _overlay.reset();if(_imguiContext){BWBezGUIScope context(_imguiContext);BezGUI::GetIO().AddMouseButtonEvent(0,false);}
+    _overlay.reset();if(_bezguiContext){BWBezGUIScope context(_bezguiContext);BezGUI::GetIO().AddMouseButtonEvent(0,false);}
 }
 - (BOOL)prefersStatusBarHidden{return YES;}
 

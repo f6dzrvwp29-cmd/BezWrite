@@ -1,21 +1,18 @@
 
 // ================================================================================
-// Uploaded to @imguisource_bot
-// Sub: t.me/ImGui_Source_FIXNEY (ImGui Source)
-// Sub: t.me/il2cpp_src (shit src 🧨)
 // ================================================================================
 
 #if defined(_MSC_VER) && !defined(_CRT_SECURE_NO_WARNINGS)
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 
-#ifndef IMGUI_DEFINE_MATH_OPERATORS
-#define IMGUI_DEFINE_MATH_OPERATORS
+#ifndef BEZGUI_DEFINE_MATH_OPERATORS
+#define BEZGUI_DEFINE_MATH_OPERATORS
 #endif
 
-#include "imgui.h"
-#ifndef IMGUI_DISABLE
-#include "imgui_internal.h"
+#include "bezgui.h"
+#ifndef BEZGUI_DISABLE
+#include "bezgui_internal.h"
 
 #include <stdint.h>
 
@@ -89,16 +86,16 @@ static const ImU64          IM_U64_MAX = ULLONG_MAX;
 static const ImU64          IM_U64_MAX = (2ULL * 9223372036854775807LL + 1);
 #endif
 
-static bool     InputTextFilterCharacter(ImGuiContext* ctx, unsigned int* p_char, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data, bool input_source_is_clipboard = false);
+static bool     InputTextFilterCharacter(BezGuiContext* ctx, unsigned int* p_char, BezGuiInputTextFlags flags, BezGuiInputTextCallback callback, void* user_data, bool input_source_is_clipboard = false);
 static int      InputTextCalcTextLenAndLineCount(const char* text_begin, const char** out_text_end);
-static ImVec2   InputTextCalcTextSize(ImGuiContext* ctx, const char* text_begin, const char* text_end, const char** remaining = NULL, ImVec2* out_offset = NULL, bool stop_on_new_line = false);
+static ImVec2   InputTextCalcTextSize(BezGuiContext* ctx, const char* text_begin, const char* text_end, const char** remaining = NULL, ImVec2* out_offset = NULL, bool stop_on_new_line = false);
 
-void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
+void BezGui::TextEx(const char* text, const char* text_end, BezGuiTextFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
 
     if (text == text_end)
         text = text_end = "";
@@ -142,7 +139,7 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
                     const char* line_end = (const char*)ImMemchr(line, '\n', text_end - line);
                     if (!line_end)
                         line_end = text_end;
-                    if ((flags & ImGuiTextFlags_NoWidthForLargeClippedText) == 0)
+                    if ((flags & BezGuiTextFlags_NoWidthForLargeClippedText) == 0)
                         text_size.x = ImMax(text_size.x, CalcTextSize(line, line_end).x);
                     line = line_end + 1;
                     lines_skipped++;
@@ -176,7 +173,7 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
                 const char* line_end = (const char*)ImMemchr(line, '\n', text_end - line);
                 if (!line_end)
                     line_end = text_end;
-                if ((flags & ImGuiTextFlags_NoWidthForLargeClippedText) == 0)
+                if ((flags & BezGuiTextFlags_NoWidthForLargeClippedText) == 0)
                     text_size.x = ImMax(text_size.x, CalcTextSize(line, line_end).x);
                 line = line_end + 1;
                 lines_skipped++;
@@ -191,12 +188,12 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
     }
 }
 
-void ImGui::TextUnformatted(const char* text, const char* text_end)
+void BezGui::TextUnformatted(const char* text, const char* text_end)
 {
-    TextEx(text, text_end, ImGuiTextFlags_NoWidthForLargeClippedText);
+    TextEx(text, text_end, BezGuiTextFlags_NoWidthForLargeClippedText);
 }
 
-void ImGui::Text(const char* fmt, ...)
+void BezGui::Text(const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -204,18 +201,18 @@ void ImGui::Text(const char* fmt, ...)
     va_end(args);
 }
 
-void ImGui::TextV(const char* fmt, va_list args)
+void BezGui::TextV(const char* fmt, va_list args)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
 
     const char* text, *text_end;
     ImFormatStringToTempBufferV(&text, &text_end, fmt, args);
-    TextEx(text, text_end, ImGuiTextFlags_NoWidthForLargeClippedText);
+    TextEx(text, text_end, BezGuiTextFlags_NoWidthForLargeClippedText);
 }
 
-void ImGui::TextColored(const ImVec4& col, const char* fmt, ...)
+void BezGui::TextColored(const ImVec4& col, const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -223,14 +220,14 @@ void ImGui::TextColored(const ImVec4& col, const char* fmt, ...)
     va_end(args);
 }
 
-void ImGui::TextColoredV(const ImVec4& col, const char* fmt, va_list args)
+void BezGui::TextColoredV(const ImVec4& col, const char* fmt, va_list args)
 {
-    PushStyleColor(ImGuiCol_Text, col);
+    PushStyleColor(BezGuiCol_Text, col);
     TextV(fmt, args);
     PopStyleColor();
 }
 
-void ImGui::TextDisabled(const char* fmt, ...)
+void BezGui::TextDisabled(const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -238,15 +235,15 @@ void ImGui::TextDisabled(const char* fmt, ...)
     va_end(args);
 }
 
-void ImGui::TextDisabledV(const char* fmt, va_list args)
+void BezGui::TextDisabledV(const char* fmt, va_list args)
 {
-    ImGuiContext& g = *GImGui;
-    PushStyleColor(ImGuiCol_Text, g.Style.Colors[ImGuiCol_TextDisabled]);
+    BezGuiContext& g = *GBezGui;
+    PushStyleColor(BezGuiCol_Text, g.Style.Colors[BezGuiCol_TextDisabled]);
     TextV(fmt, args);
     PopStyleColor();
 }
 
-void ImGui::TextWrapped(const char* fmt, ...)
+void BezGui::TextWrapped(const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -254,9 +251,9 @@ void ImGui::TextWrapped(const char* fmt, ...)
     va_end(args);
 }
 
-void ImGui::TextWrappedV(const char* fmt, va_list args)
+void BezGui::TextWrappedV(const char* fmt, va_list args)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     const bool need_backup = (g.CurrentWindow->DC.TextWrapPos < 0.0f);
     if (need_backup)
         PushTextWrapPos(0.0f);
@@ -265,7 +262,7 @@ void ImGui::TextWrappedV(const char* fmt, va_list args)
         PopTextWrapPos();
 }
 
-void ImGui::LabelText(const char* label, const char* fmt, ...)
+void BezGui::LabelText(const char* label, const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -273,14 +270,14 @@ void ImGui::LabelText(const char* label, const char* fmt, ...)
     va_end(args);
 }
 
-void ImGui::LabelTextV(const char* label, const char* fmt, va_list args)
+void BezGui::LabelTextV(const char* label, const char* fmt, va_list args)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
     const float w = CalcItemWidth();
 
     const char* value_text_begin, *value_text_end;
@@ -300,7 +297,7 @@ void ImGui::LabelTextV(const char* label, const char* fmt, va_list args)
         RenderText(ImVec2(value_bb.Max.x + style.ItemInnerSpacing.x, value_bb.Min.y + style.FramePadding.y), label);
 }
 
-void ImGui::BulletText(const char* fmt, ...)
+void BezGui::BulletText(const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -308,14 +305,14 @@ void ImGui::BulletText(const char* fmt, ...)
     va_end(args);
 }
 
-void ImGui::BulletTextV(const char* fmt, va_list args)
+void BezGui::BulletTextV(const char* fmt, va_list args)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
 
     const char* text_begin, *text_end;
     ImFormatStringToTempBufferV(&text_begin, &text_end, fmt, args);
@@ -328,42 +325,42 @@ void ImGui::BulletTextV(const char* fmt, va_list args)
     if (!ItemAdd(bb, 0))
         return;
 
-    ImU32 text_col = GetColorU32(ImGuiCol_Text);
+    ImU32 text_col = GetColorU32(BezGuiCol_Text);
     RenderBullet(window->DrawList, bb.Min + ImVec2(style.FramePadding.x + g.FontSize * 0.5f, g.FontSize * 0.5f), text_col);
     RenderText(bb.Min + ImVec2(g.FontSize + style.FramePadding.x * 2, 0.0f), text_begin, text_end, false);
 }
 
-bool ImGui::ButtonBehavior(const ImRect& bb, ImGuiID id, bool* out_hovered, bool* out_held, ImGuiButtonFlags flags)
+bool BezGui::ButtonBehavior(const ImRect& bb, BezGuiID id, bool* out_hovered, bool* out_held, BezGuiButtonFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = GetCurrentWindow();
 
-    ImGuiItemFlags item_flags = (g.LastItemData.ID == id ? g.LastItemData.ItemFlags : g.CurrentItemFlags);
-    if (flags & ImGuiButtonFlags_AllowOverlap)
-        item_flags |= ImGuiItemFlags_AllowOverlap;
+    BezGuiItemFlags item_flags = (g.LastItemData.ID == id ? g.LastItemData.ItemFlags : g.CurrentItemFlags);
+    if (flags & BezGuiButtonFlags_AllowOverlap)
+        item_flags |= BezGuiItemFlags_AllowOverlap;
 
-    if ((flags & ImGuiButtonFlags_MouseButtonMask_) == 0)
-        flags |= ImGuiButtonFlags_MouseButtonLeft;
+    if ((flags & BezGuiButtonFlags_MouseButtonMask_) == 0)
+        flags |= BezGuiButtonFlags_MouseButtonLeft;
 
-    if ((flags & ImGuiButtonFlags_PressedOnMask_) == 0)
-        flags |= (item_flags & ImGuiItemFlags_ButtonRepeat) ? ImGuiButtonFlags_PressedOnClick : ImGuiButtonFlags_PressedOnDefault_;
+    if ((flags & BezGuiButtonFlags_PressedOnMask_) == 0)
+        flags |= (item_flags & BezGuiItemFlags_ButtonRepeat) ? BezGuiButtonFlags_PressedOnClick : BezGuiButtonFlags_PressedOnDefault_;
 
-    ImGuiWindow* backup_hovered_window = g.HoveredWindow;
-    const bool flatten_hovered_children = (flags & ImGuiButtonFlags_FlattenChildren) && g.HoveredWindow && g.HoveredWindow->RootWindow == window;
+    BezGuiWindow* backup_hovered_window = g.HoveredWindow;
+    const bool flatten_hovered_children = (flags & BezGuiButtonFlags_FlattenChildren) && g.HoveredWindow && g.HoveredWindow->RootWindow == window;
     if (flatten_hovered_children)
         g.HoveredWindow = window;
 
-#ifdef IMGUI_ENABLE_TEST_ENGINE
+#ifdef BEZGUI_ENABLE_TEST_ENGINE
 
     if (g.LastItemData.ID != id)
-        IMGUI_TEST_ENGINE_ITEM_ADD(id, bb, NULL);
+        BEZGUI_TEST_ENGINE_ITEM_ADD(id, bb, NULL);
 #endif
 
     bool pressed = false;
     bool hovered = ItemHoverable(bb, id, item_flags);
 
-    if (g.DragDropActive && (flags & ImGuiButtonFlags_PressedOnDragDropHold) && !(g.DragDropSourceFlags & ImGuiDragDropFlags_SourceNoHoldToOpenOthers))
-        if (IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+    if (g.DragDropActive && (flags & BezGuiButtonFlags_PressedOnDragDropHold) && !(g.DragDropSourceFlags & BezGuiDragDropFlags_SourceNoHoldToOpenOthers))
+        if (IsItemHovered(BezGuiHoveredFlags_AllowWhenBlockedByActiveItem))
         {
             hovered = true;
             SetHoveredID(id);
@@ -378,7 +375,7 @@ bool ImGui::ButtonBehavior(const ImRect& bb, ImGuiID id, bool* out_hovered, bool
     if (flatten_hovered_children)
         g.HoveredWindow = backup_hovered_window;
 
-    const ImGuiID test_owner_id = (flags & ImGuiButtonFlags_NoTestKeyOwner) ? ImGuiKeyOwner_Any : id;
+    const BezGuiID test_owner_id = (flags & BezGuiButtonFlags_NoTestKeyOwner) ? BezGuiKeyOwner_Any : id;
     if (hovered)
     {
         IM_ASSERT(id != 0);
@@ -386,67 +383,67 @@ bool ImGui::ButtonBehavior(const ImRect& bb, ImGuiID id, bool* out_hovered, bool
         int mouse_button_clicked = -1;
         int mouse_button_released = -1;
         for (int button = 0; button < 3; button++)
-            if (flags & (ImGuiButtonFlags_MouseButtonLeft << button))
+            if (flags & (BezGuiButtonFlags_MouseButtonLeft << button))
             {
-                if (IsMouseClicked(button, ImGuiInputFlags_None, test_owner_id) && mouse_button_clicked == -1) { mouse_button_clicked = button; }
+                if (IsMouseClicked(button, BezGuiInputFlags_None, test_owner_id) && mouse_button_clicked == -1) { mouse_button_clicked = button; }
                 if (IsMouseReleased(button, test_owner_id) && mouse_button_released == -1) { mouse_button_released = button; }
             }
 
-        const bool mods_ok = !(flags & ImGuiButtonFlags_NoKeyModsAllowed) || (!g.IO.KeyCtrl && !g.IO.KeyShift && !g.IO.KeyAlt);
+        const bool mods_ok = !(flags & BezGuiButtonFlags_NoKeyModsAllowed) || (!g.IO.KeyCtrl && !g.IO.KeyShift && !g.IO.KeyAlt);
         if (mods_ok)
         {
             if (mouse_button_clicked != -1 && g.ActiveId != id)
             {
-                if (!(flags & ImGuiButtonFlags_NoSetKeyOwner))
+                if (!(flags & BezGuiButtonFlags_NoSetKeyOwner))
                     SetKeyOwner(MouseButtonToKey(mouse_button_clicked), id);
-                if (flags & (ImGuiButtonFlags_PressedOnClickRelease | ImGuiButtonFlags_PressedOnClickReleaseAnywhere))
+                if (flags & (BezGuiButtonFlags_PressedOnClickRelease | BezGuiButtonFlags_PressedOnClickReleaseAnywhere))
                 {
                     SetActiveID(id, window);
                     g.ActiveIdMouseButton = mouse_button_clicked;
-                    if (!(flags & ImGuiButtonFlags_NoNavFocus))
+                    if (!(flags & BezGuiButtonFlags_NoNavFocus))
                     {
                         SetFocusID(id, window);
                         FocusWindow(window);
                     }
                     else
                     {
-                        FocusWindow(window, ImGuiFocusRequestFlags_RestoreFocusedChild);
+                        FocusWindow(window, BezGuiFocusRequestFlags_RestoreFocusedChild);
                     }
                 }
-                if ((flags & ImGuiButtonFlags_PressedOnClick) || ((flags & ImGuiButtonFlags_PressedOnDoubleClick) && g.IO.MouseClickedCount[mouse_button_clicked] == 2))
+                if ((flags & BezGuiButtonFlags_PressedOnClick) || ((flags & BezGuiButtonFlags_PressedOnDoubleClick) && g.IO.MouseClickedCount[mouse_button_clicked] == 2))
                 {
                     pressed = true;
-                    if (flags & ImGuiButtonFlags_NoHoldingActiveId)
+                    if (flags & BezGuiButtonFlags_NoHoldingActiveId)
                         ClearActiveID();
                     else
                         SetActiveID(id, window);
                     g.ActiveIdMouseButton = mouse_button_clicked;
-                    if (!(flags & ImGuiButtonFlags_NoNavFocus))
+                    if (!(flags & BezGuiButtonFlags_NoNavFocus))
                     {
                         SetFocusID(id, window);
                         FocusWindow(window);
                     }
                     else
                     {
-                        FocusWindow(window, ImGuiFocusRequestFlags_RestoreFocusedChild);
+                        FocusWindow(window, BezGuiFocusRequestFlags_RestoreFocusedChild);
                     }
                 }
             }
-            if (flags & ImGuiButtonFlags_PressedOnRelease)
+            if (flags & BezGuiButtonFlags_PressedOnRelease)
             {
                 if (mouse_button_released != -1)
                 {
-                    const bool has_repeated_at_least_once = (item_flags & ImGuiItemFlags_ButtonRepeat) && g.IO.MouseDownDurationPrev[mouse_button_released] >= g.IO.KeyRepeatDelay;
+                    const bool has_repeated_at_least_once = (item_flags & BezGuiItemFlags_ButtonRepeat) && g.IO.MouseDownDurationPrev[mouse_button_released] >= g.IO.KeyRepeatDelay;
                     if (!has_repeated_at_least_once)
                         pressed = true;
-                    if (!(flags & ImGuiButtonFlags_NoNavFocus))
+                    if (!(flags & BezGuiButtonFlags_NoNavFocus))
                         SetFocusID(id, window);
                     ClearActiveID();
                 }
             }
 
-            if (g.ActiveId == id && (item_flags & ImGuiItemFlags_ButtonRepeat))
-                if (g.IO.MouseDownDuration[g.ActiveIdMouseButton] > 0.0f && IsMouseClicked(g.ActiveIdMouseButton, ImGuiInputFlags_Repeat, test_owner_id))
+            if (g.ActiveId == id && (item_flags & BezGuiItemFlags_ButtonRepeat))
+                if (g.IO.MouseDownDuration[g.ActiveIdMouseButton] > 0.0f && IsMouseClicked(g.ActiveIdMouseButton, BezGuiInputFlags_Repeat, test_owner_id))
                     pressed = true;
         }
 
@@ -455,18 +452,18 @@ bool ImGui::ButtonBehavior(const ImRect& bb, ImGuiID id, bool* out_hovered, bool
     }
 
     if (g.NavId == id && g.NavCursorVisible && g.NavHighlightItemUnderNav)
-        if (!(flags & ImGuiButtonFlags_NoHoveredOnFocus))
+        if (!(flags & BezGuiButtonFlags_NoHoveredOnFocus))
             hovered = true;
     if (g.NavActivateDownId == id)
     {
         bool nav_activated_by_code = (g.NavActivateId == id);
         bool nav_activated_by_inputs = (g.NavActivatePressedId == id);
-        if (!nav_activated_by_inputs && (item_flags & ImGuiItemFlags_ButtonRepeat))
+        if (!nav_activated_by_inputs && (item_flags & BezGuiItemFlags_ButtonRepeat))
         {
 
-            const ImGuiKeyData* key1 = GetKeyData(ImGuiKey_Space);
-            const ImGuiKeyData* key2 = GetKeyData(ImGuiKey_Enter);
-            const ImGuiKeyData* key3 = GetKeyData(ImGuiKey_NavGamepadActivate);
+            const BezGuiKeyData* key1 = GetKeyData(BezGuiKey_Space);
+            const BezGuiKeyData* key2 = GetKeyData(BezGuiKey_Enter);
+            const BezGuiKeyData* key3 = GetKeyData(BezGuiKey_NavGamepadActivate);
             const float t1 = ImMax(ImMax(key1->DownDuration, key2->DownDuration), key3->DownDuration);
             nav_activated_by_inputs = CalcTypematicRepeatAmount(t1 - g.IO.DeltaTime, t1, g.IO.KeyRepeatDelay, g.IO.KeyRepeatRate) > 0;
         }
@@ -476,9 +473,9 @@ bool ImGui::ButtonBehavior(const ImRect& bb, ImGuiID id, bool* out_hovered, bool
             pressed = true;
             SetActiveID(id, window);
             g.ActiveIdSource = g.NavInputSource;
-            if (!(flags & ImGuiButtonFlags_NoNavFocus) && !(g.NavActivateFlags & ImGuiActivateFlags_FromShortcut))
+            if (!(flags & BezGuiButtonFlags_NoNavFocus) && !(g.NavActivateFlags & BezGuiActivateFlags_FromShortcut))
                 SetFocusID(id, window);
-            if (g.NavActivateFlags & ImGuiActivateFlags_FromShortcut)
+            if (g.NavActivateFlags & BezGuiActivateFlags_FromShortcut)
                 g.ActiveIdFromShortcut = true;
         }
     }
@@ -486,7 +483,7 @@ bool ImGui::ButtonBehavior(const ImRect& bb, ImGuiID id, bool* out_hovered, bool
     bool held = false;
     if (g.ActiveId == id)
     {
-        if (g.ActiveIdSource == ImGuiInputSource_Mouse)
+        if (g.ActiveIdSource == BezGuiInputSource_Mouse)
         {
             if (g.ActiveIdIsJustActivated)
                 g.ActiveIdClickOffset = g.IO.MousePos - bb.Min;
@@ -503,23 +500,23 @@ bool ImGui::ButtonBehavior(const ImRect& bb, ImGuiID id, bool* out_hovered, bool
             }
             else
             {
-                bool release_in = hovered && (flags & ImGuiButtonFlags_PressedOnClickRelease) != 0;
-                bool release_anywhere = (flags & ImGuiButtonFlags_PressedOnClickReleaseAnywhere) != 0;
+                bool release_in = hovered && (flags & BezGuiButtonFlags_PressedOnClickRelease) != 0;
+                bool release_anywhere = (flags & BezGuiButtonFlags_PressedOnClickReleaseAnywhere) != 0;
                 if ((release_in || release_anywhere) && !g.DragDropActive)
                 {
 
-                    bool is_double_click_release = (flags & ImGuiButtonFlags_PressedOnDoubleClick) && g.IO.MouseReleased[mouse_button] && g.IO.MouseClickedLastCount[mouse_button] == 2;
-                    bool is_repeating_already = (item_flags & ImGuiItemFlags_ButtonRepeat) && g.IO.MouseDownDurationPrev[mouse_button] >= g.IO.KeyRepeatDelay;
+                    bool is_double_click_release = (flags & BezGuiButtonFlags_PressedOnDoubleClick) && g.IO.MouseReleased[mouse_button] && g.IO.MouseClickedLastCount[mouse_button] == 2;
+                    bool is_repeating_already = (item_flags & BezGuiItemFlags_ButtonRepeat) && g.IO.MouseDownDurationPrev[mouse_button] >= g.IO.KeyRepeatDelay;
                     bool is_button_avail_or_owned = TestKeyOwner(MouseButtonToKey(mouse_button), test_owner_id);
                     if (!is_double_click_release && !is_repeating_already && is_button_avail_or_owned)
                         pressed = true;
                 }
                 ClearActiveID();
             }
-            if (!(flags & ImGuiButtonFlags_NoNavFocus) && g.IO.ConfigNavCursorVisibleAuto)
+            if (!(flags & BezGuiButtonFlags_NoNavFocus) && g.IO.ConfigNavCursorVisibleAuto)
                 g.NavCursorVisible = false;
         }
-        else if (g.ActiveIdSource == ImGuiInputSource_Keyboard || g.ActiveIdSource == ImGuiInputSource_Gamepad)
+        else if (g.ActiveIdSource == BezGuiInputSource_Keyboard || g.ActiveIdSource == BezGuiInputSource_Gamepad)
         {
 
             if (g.NavActivateDownId == id)
@@ -540,19 +537,19 @@ bool ImGui::ButtonBehavior(const ImRect& bb, ImGuiID id, bool* out_hovered, bool
     return pressed;
 }
 
-bool ImGui::ButtonEx(const char* label, const ImVec2& size_arg, ImGuiButtonFlags flags)
+bool BezGui::ButtonEx(const char* label, const ImVec2& size_arg, BezGuiButtonFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
-    const ImGuiID id = window->GetID(label);
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
+    const BezGuiID id = window->GetID(label);
     const ImVec2 label_size = CalcTextSize(label, NULL, true);
 
     ImVec2 pos = window->DC.CursorPos;
-    if ((flags & ImGuiButtonFlags_AlignTextBaseLine) && style.FramePadding.y < window->DC.CurrLineTextBaseOffset)
+    if ((flags & BezGuiButtonFlags_AlignTextBaseLine) && style.FramePadding.y < window->DC.CurrLineTextBaseOffset)
         pos.y += window->DC.CurrLineTextBaseOffset - style.FramePadding.y;
     ImVec2 size = CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.0f, label_size.y + style.FramePadding.y * 2.0f);
 
@@ -564,7 +561,7 @@ bool ImGui::ButtonEx(const char* label, const ImVec2& size_arg, ImGuiButtonFlags
     bool hovered, held;
     bool pressed = ButtonBehavior(bb, id, &hovered, &held, flags);
 
-    const ImU32 col = GetColorU32((held && hovered) ? ImGuiCol_ButtonActive : hovered ? ImGuiCol_ButtonHovered : ImGuiCol_Button);
+    const ImU32 col = GetColorU32((held && hovered) ? BezGuiCol_ButtonActive : hovered ? BezGuiCol_ButtonHovered : BezGuiCol_Button);
     RenderNavCursor(bb, id);
     RenderFrame(bb.Min, bb.Max, col, true, style.FrameRounding);
 
@@ -572,57 +569,57 @@ bool ImGui::ButtonEx(const char* label, const ImVec2& size_arg, ImGuiButtonFlags
         LogSetNextTextDecoration("[", "]");
     RenderTextClipped(bb.Min + style.FramePadding, bb.Max - style.FramePadding, label, NULL, &label_size, style.ButtonTextAlign, &bb);
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
     return pressed;
 }
 
-bool ImGui::Button(const char* label, const ImVec2& size_arg)
+bool BezGui::Button(const char* label, const ImVec2& size_arg)
 {
-    return ButtonEx(label, size_arg, ImGuiButtonFlags_None);
+    return ButtonEx(label, size_arg, BezGuiButtonFlags_None);
 }
 
-bool ImGui::SmallButton(const char* label)
+bool BezGui::SmallButton(const char* label)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     float backup_padding_y = g.Style.FramePadding.y;
     g.Style.FramePadding.y = 0.0f;
-    bool pressed = ButtonEx(label, ImVec2(0, 0), ImGuiButtonFlags_AlignTextBaseLine);
+    bool pressed = ButtonEx(label, ImVec2(0, 0), BezGuiButtonFlags_AlignTextBaseLine);
     g.Style.FramePadding.y = backup_padding_y;
     return pressed;
 }
 
-bool ImGui::InvisibleButton(const char* str_id, const ImVec2& size_arg, ImGuiButtonFlags flags)
+bool BezGui::InvisibleButton(const char* str_id, const ImVec2& size_arg, BezGuiButtonFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
     IM_ASSERT(size_arg.x != 0.0f && size_arg.y != 0.0f);
 
-    const ImGuiID id = window->GetID(str_id);
+    const BezGuiID id = window->GetID(str_id);
     ImVec2 size = CalcItemSize(size_arg, 0.0f, 0.0f);
     const ImRect bb(window->DC.CursorPos, window->DC.CursorPos + size);
     ItemSize(size);
-    if (!ItemAdd(bb, id, NULL, (flags & ImGuiButtonFlags_EnableNav) ? ImGuiItemFlags_None : ImGuiItemFlags_NoNav))
+    if (!ItemAdd(bb, id, NULL, (flags & BezGuiButtonFlags_EnableNav) ? BezGuiItemFlags_None : BezGuiItemFlags_NoNav))
         return false;
 
     bool hovered, held;
     bool pressed = ButtonBehavior(bb, id, &hovered, &held, flags);
     RenderNavCursor(bb, id);
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, str_id, g.LastItemData.StatusFlags);
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, str_id, g.LastItemData.StatusFlags);
     return pressed;
 }
 
-bool ImGui::ArrowButtonEx(const char* str_id, ImGuiDir dir, ImVec2 size, ImGuiButtonFlags flags)
+bool BezGui::ArrowButtonEx(const char* str_id, BezGuiDir dir, ImVec2 size, BezGuiButtonFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    const ImGuiID id = window->GetID(str_id);
+    const BezGuiID id = window->GetID(str_id);
     const ImRect bb(window->DC.CursorPos, window->DC.CursorPos + size);
     const float default_size = GetFrameHeight();
     ItemSize(size, (size.y >= default_size) ? g.Style.FramePadding.y : -1.0f);
@@ -632,26 +629,26 @@ bool ImGui::ArrowButtonEx(const char* str_id, ImGuiDir dir, ImVec2 size, ImGuiBu
     bool hovered, held;
     bool pressed = ButtonBehavior(bb, id, &hovered, &held, flags);
 
-    const ImU32 bg_col = GetColorU32((held && hovered) ? ImGuiCol_ButtonActive : hovered ? ImGuiCol_ButtonHovered : ImGuiCol_Button);
-    const ImU32 text_col = GetColorU32(ImGuiCol_Text);
+    const ImU32 bg_col = GetColorU32((held && hovered) ? BezGuiCol_ButtonActive : hovered ? BezGuiCol_ButtonHovered : BezGuiCol_Button);
+    const ImU32 text_col = GetColorU32(BezGuiCol_Text);
     RenderNavCursor(bb, id);
     RenderFrame(bb.Min, bb.Max, bg_col, true, g.Style.FrameRounding);
     RenderArrow(window->DrawList, bb.Min + ImVec2(ImMax(0.0f, (size.x - g.FontSize) * 0.5f), ImMax(0.0f, (size.y - g.FontSize) * 0.5f)), text_col, dir);
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, str_id, g.LastItemData.StatusFlags);
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, str_id, g.LastItemData.StatusFlags);
     return pressed;
 }
 
-bool ImGui::ArrowButton(const char* str_id, ImGuiDir dir)
+bool BezGui::ArrowButton(const char* str_id, BezGuiDir dir)
 {
     float sz = GetFrameHeight();
-    return ArrowButtonEx(str_id, dir, ImVec2(sz, sz), ImGuiButtonFlags_None);
+    return ArrowButtonEx(str_id, dir, ImVec2(sz, sz), BezGuiButtonFlags_None);
 }
 
-bool ImGui::CloseButton(ImGuiID id, const ImVec2& pos)
+bool BezGui::CloseButton(BezGuiID id, const ImVec2& pos)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
 
     const ImRect bb(pos, pos + ImVec2(g.FontSize, g.FontSize));
     ImRect bb_interact = bb;
@@ -666,11 +663,11 @@ bool ImGui::CloseButton(ImGuiID id, const ImVec2& pos)
     if (is_clipped)
         return pressed;
 
-    ImU32 bg_col = GetColorU32(held ? ImGuiCol_ButtonActive : ImGuiCol_ButtonHovered);
+    ImU32 bg_col = GetColorU32(held ? BezGuiCol_ButtonActive : BezGuiCol_ButtonHovered);
     if (hovered)
         window->DrawList->AddRectFilled(bb.Min, bb.Max, bg_col);
-    RenderNavCursor(bb, id, ImGuiNavRenderCursorFlags_Compact);
-    ImU32 cross_col = GetColorU32(ImGuiCol_Text);
+    RenderNavCursor(bb, id, BezGuiNavRenderCursorFlags_Compact);
+    ImU32 cross_col = GetColorU32(BezGuiCol_Text);
     ImVec2 cross_center = bb.GetCenter() - ImVec2(0.5f, 0.5f);
     float cross_extent = g.FontSize * 0.5f * 0.7071f - 1.0f;
     window->DrawList->AddLine(cross_center + ImVec2(+cross_extent, +cross_extent), cross_center + ImVec2(-cross_extent, -cross_extent), cross_col, 1.0f);
@@ -679,24 +676,24 @@ bool ImGui::CloseButton(ImGuiID id, const ImVec2& pos)
     return pressed;
 }
 
-bool ImGui::CollapseButton(ImGuiID id, const ImVec2& pos)
+bool BezGui::CollapseButton(BezGuiID id, const ImVec2& pos)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
 
     ImRect bb(pos, pos + ImVec2(g.FontSize, g.FontSize));
     bool is_clipped = !ItemAdd(bb, id);
     bool hovered, held;
-    bool pressed = ButtonBehavior(bb, id, &hovered, &held, ImGuiButtonFlags_None);
+    bool pressed = ButtonBehavior(bb, id, &hovered, &held, BezGuiButtonFlags_None);
     if (is_clipped)
         return pressed;
 
-    ImU32 bg_col = GetColorU32((held && hovered) ? ImGuiCol_ButtonActive : hovered ? ImGuiCol_ButtonHovered : ImGuiCol_Button);
-    ImU32 text_col = GetColorU32(ImGuiCol_Text);
+    ImU32 bg_col = GetColorU32((held && hovered) ? BezGuiCol_ButtonActive : hovered ? BezGuiCol_ButtonHovered : BezGuiCol_Button);
+    ImU32 text_col = GetColorU32(BezGuiCol_Text);
     if (hovered || held)
         window->DrawList->AddRectFilled(bb.Min, bb.Max, bg_col);
-    RenderNavCursor(bb, id, ImGuiNavRenderCursorFlags_Compact);
-    RenderArrow(window->DrawList, bb.Min, text_col, window->Collapsed ? ImGuiDir_Right : ImGuiDir_Down, 1.0f);
+    RenderNavCursor(bb, id, BezGuiNavRenderCursorFlags_Compact);
+    RenderArrow(window->DrawList, bb.Min, text_col, window->Collapsed ? BezGuiDir_Right : BezGuiDir_Down, 1.0f);
 
     if (IsItemActive() && IsMouseDragging(0))
         StartMouseMovingWindow(window);
@@ -704,35 +701,35 @@ bool ImGui::CollapseButton(ImGuiID id, const ImVec2& pos)
     return pressed;
 }
 
-ImGuiID ImGui::GetWindowScrollbarID(ImGuiWindow* window, ImGuiAxis axis)
+BezGuiID BezGui::GetWindowScrollbarID(BezGuiWindow* window, BezGuiAxis axis)
 {
-    return window->GetID(axis == ImGuiAxis_X ? "#SCROLLX" : "#SCROLLY");
+    return window->GetID(axis == BezGuiAxis_X ? "#SCROLLX" : "#SCROLLY");
 }
 
-ImRect ImGui::GetWindowScrollbarRect(ImGuiWindow* window, ImGuiAxis axis)
+ImRect BezGui::GetWindowScrollbarRect(BezGuiWindow* window, BezGuiAxis axis)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     const ImRect outer_rect = window->Rect();
     const ImRect inner_rect = window->InnerRect;
     const float scrollbar_size = window->ScrollbarSizes[axis ^ 1];
     IM_ASSERT(scrollbar_size >= 0.0f);
     const float border_size = IM_ROUND(window->WindowBorderSize * 0.5f);
-    const float border_top = (window->Flags & ImGuiWindowFlags_MenuBar) ? IM_ROUND(g.Style.FrameBorderSize * 0.5f) : 0.0f;
-    if (axis == ImGuiAxis_X)
+    const float border_top = (window->Flags & BezGuiWindowFlags_MenuBar) ? IM_ROUND(g.Style.FrameBorderSize * 0.5f) : 0.0f;
+    if (axis == BezGuiAxis_X)
         return ImRect(inner_rect.Min.x + border_size, ImMax(outer_rect.Min.y + border_size, outer_rect.Max.y - border_size - scrollbar_size), inner_rect.Max.x - border_size, outer_rect.Max.y - border_size);
     else
         return ImRect(ImMax(outer_rect.Min.x, outer_rect.Max.x - border_size - scrollbar_size), inner_rect.Min.y + border_top, outer_rect.Max.x - border_size, inner_rect.Max.y - border_size);
 }
 
-void ImGui::Scrollbar(ImGuiAxis axis)
+void BezGui::Scrollbar(BezGuiAxis axis)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
-    const ImGuiID id = GetWindowScrollbarID(window, axis);
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
+    const BezGuiID id = GetWindowScrollbarID(window, axis);
 
     ImRect bb = GetWindowScrollbarRect(window, axis);
     ImDrawFlags rounding_corners = ImDrawFlags_RoundCornersNone;
-    if (axis == ImGuiAxis_X)
+    if (axis == BezGuiAxis_X)
     {
         rounding_corners |= ImDrawFlags_RoundCornersBottomLeft;
         if (!window->ScrollbarY)
@@ -740,7 +737,7 @@ void ImGui::Scrollbar(ImGuiAxis axis)
     }
     else
     {
-        if ((window->Flags & ImGuiWindowFlags_NoTitleBar) && !(window->Flags & ImGuiWindowFlags_MenuBar))
+        if ((window->Flags & BezGuiWindowFlags_NoTitleBar) && !(window->Flags & BezGuiWindowFlags_MenuBar))
             rounding_corners |= ImDrawFlags_RoundCornersTopRight;
         if (!window->ScrollbarX)
             rounding_corners |= ImDrawFlags_RoundCornersBottomRight;
@@ -752,10 +749,10 @@ void ImGui::Scrollbar(ImGuiAxis axis)
     window->Scroll[axis] = (float)scroll;
 }
 
-bool ImGui::ScrollbarEx(const ImRect& bb_frame, ImGuiID id, ImGuiAxis axis, ImS64* p_scroll_v, ImS64 size_visible_v, ImS64 size_contents_v, ImDrawFlags draw_rounding_flags)
+bool BezGui::ScrollbarEx(const ImRect& bb_frame, BezGuiID id, BezGuiAxis axis, ImS64* p_scroll_v, ImS64 size_visible_v, ImS64 size_contents_v, ImDrawFlags draw_rounding_flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
         return false;
 
@@ -765,18 +762,18 @@ bool ImGui::ScrollbarEx(const ImRect& bb_frame, ImGuiID id, ImGuiAxis axis, ImS6
         return false;
 
     float alpha = 1.0f;
-    if ((axis == ImGuiAxis_Y) && bb_frame_height < bb_frame_width)
+    if ((axis == BezGuiAxis_Y) && bb_frame_height < bb_frame_width)
         alpha = ImSaturate(bb_frame_height / ImMax(bb_frame_width * 2.0f, 1.0f));
     if (alpha <= 0.0f)
         return false;
 
-    const ImGuiStyle& style = g.Style;
+    const BezGuiStyle& style = g.Style;
     const bool allow_interaction = (alpha >= 1.0f);
 
     ImRect bb = bb_frame;
     bb.Expand(ImVec2(-ImClamp(IM_TRUNC((bb_frame_width - 2.0f) * 0.5f), 0.0f, 3.0f), -ImClamp(IM_TRUNC((bb_frame_height - 2.0f) * 0.5f), 0.0f, 3.0f)));
 
-    const float scrollbar_size_v = (axis == ImGuiAxis_X) ? bb.GetWidth() : bb.GetHeight();
+    const float scrollbar_size_v = (axis == BezGuiAxis_X) ? bb.GetWidth() : bb.GetHeight();
 
     IM_ASSERT(ImMax(size_contents_v, size_visible_v) > 0.0f);
     const ImS64 win_size_v = ImMax(ImMax(size_contents_v, size_visible_v), (ImS64)1);
@@ -786,8 +783,8 @@ bool ImGui::ScrollbarEx(const ImRect& bb_frame, ImGuiID id, ImGuiAxis axis, ImS6
 
     bool held = false;
     bool hovered = false;
-    ItemAdd(bb_frame, id, NULL, ImGuiItemFlags_NoNav);
-    ButtonBehavior(bb, id, &hovered, &held, ImGuiButtonFlags_NoNavFocus);
+    ItemAdd(bb_frame, id, NULL, BezGuiItemFlags_NoNav);
+    ButtonBehavior(bb, id, &hovered, &held, BezGuiButtonFlags_NoNavFocus);
 
     const ImS64 scroll_max = ImMax((ImS64)1, size_contents_v - size_visible_v);
     float scroll_ratio = ImSaturate((float)*p_scroll_v / (float)scroll_max);
@@ -817,7 +814,7 @@ bool ImGui::ScrollbarEx(const ImRect& bb_frame, ImGuiID id, ImGuiAxis axis, ImS6
         else
         {
 
-            if (IsMouseClicked(ImGuiMouseButton_Left, ImGuiInputFlags_Repeat) && held_dir == g.ScrollbarSeekMode)
+            if (IsMouseClicked(BezGuiMouseButton_Left, BezGuiInputFlags_Repeat) && held_dir == g.ScrollbarSeekMode)
             {
                 float page_dir = (g.ScrollbarSeekMode > 0.0f) ? +1.0f : -1.0f;
                 *p_scroll_v = ImClamp(*p_scroll_v + (ImS64)(page_dir * size_visible_v), (ImS64)0, scroll_max);
@@ -829,11 +826,11 @@ bool ImGui::ScrollbarEx(const ImRect& bb_frame, ImGuiID id, ImGuiAxis axis, ImS6
 
     }
 
-    const ImU32 bg_col = GetColorU32(ImGuiCol_ScrollbarBg);
-    const ImU32 grab_col = GetColorU32(held ? ImGuiCol_ScrollbarGrabActive : hovered ? ImGuiCol_ScrollbarGrabHovered : ImGuiCol_ScrollbarGrab, alpha);
+    const ImU32 bg_col = GetColorU32(BezGuiCol_ScrollbarBg);
+    const ImU32 grab_col = GetColorU32(held ? BezGuiCol_ScrollbarGrabActive : hovered ? BezGuiCol_ScrollbarGrabHovered : BezGuiCol_ScrollbarGrab, alpha);
     window->DrawList->AddRectFilled(bb_frame.Min, bb_frame.Max, bg_col, window->WindowRounding, draw_rounding_flags);
     ImRect grab_rect;
-    if (axis == ImGuiAxis_X)
+    if (axis == BezGuiAxis_X)
         grab_rect = ImRect(ImLerp(bb.Min.x, bb.Max.x, grab_v_norm), bb.Min.y, ImLerp(bb.Min.x, bb.Max.x, grab_v_norm) + grab_h_pixels, bb.Max.y);
     else
         grab_rect = ImRect(bb.Min.x, ImLerp(bb.Min.y, bb.Max.y, grab_v_norm), bb.Max.x, ImLerp(bb.Min.y, bb.Max.y, grab_v_norm) + grab_h_pixels);
@@ -842,10 +839,10 @@ bool ImGui::ScrollbarEx(const ImRect& bb_frame, ImGuiID id, ImGuiAxis axis, ImS6
     return held;
 }
 
-void ImGui::ImageWithBg(ImTextureID user_texture_id, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1, const ImVec4& bg_col, const ImVec4& tint_col)
+void BezGui::ImageWithBg(ImTextureID user_texture_id, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1, const ImVec4& bg_col, const ImVec4& tint_col)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
 
@@ -856,33 +853,33 @@ void ImGui::ImageWithBg(ImTextureID user_texture_id, const ImVec2& image_size, c
         return;
 
     if (g.Style.ImageBorderSize > 0.0f)
-        window->DrawList->AddRect(bb.Min, bb.Max, GetColorU32(ImGuiCol_Border), 0.0f, ImDrawFlags_None, g.Style.ImageBorderSize);
+        window->DrawList->AddRect(bb.Min, bb.Max, GetColorU32(BezGuiCol_Border), 0.0f, ImDrawFlags_None, g.Style.ImageBorderSize);
     if (bg_col.w > 0.0f)
         window->DrawList->AddRectFilled(bb.Min + padding, bb.Max - padding, GetColorU32(bg_col));
     window->DrawList->AddImage(user_texture_id, bb.Min + padding, bb.Max - padding, uv0, uv1, GetColorU32(tint_col));
 }
 
-void ImGui::Image(ImTextureID user_texture_id, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1)
+void BezGui::Image(ImTextureID user_texture_id, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1)
 {
     ImageWithBg(user_texture_id, image_size, uv0, uv1);
 }
 
-#ifndef IMGUI_DISABLE_OBSOLETE_FUNCTIONS
-void ImGui::Image(ImTextureID user_texture_id, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1, const ImVec4& tint_col, const ImVec4& border_col)
+#ifndef BEZGUI_DISABLE_OBSOLETE_FUNCTIONS
+void BezGui::Image(ImTextureID user_texture_id, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1, const ImVec4& tint_col, const ImVec4& border_col)
 {
-    ImGuiContext& g = *GImGui;
-    PushStyleVar(ImGuiStyleVar_ImageBorderSize, (border_col.w > 0.0f) ? ImMax(1.0f, g.Style.ImageBorderSize) : 0.0f);
-    PushStyleColor(ImGuiCol_Border, border_col);
+    BezGuiContext& g = *GBezGui;
+    PushStyleVar(BezGuiStyleVar_ImageBorderSize, (border_col.w > 0.0f) ? ImMax(1.0f, g.Style.ImageBorderSize) : 0.0f);
+    PushStyleColor(BezGuiCol_Border, border_col);
     ImageWithBg(user_texture_id, image_size, uv0, uv1, ImVec4(0, 0, 0, 0), tint_col);
     PopStyleColor();
     PopStyleVar();
 }
 #endif
 
-bool ImGui::ImageButtonEx(ImGuiID id, ImTextureID user_texture_id, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1, const ImVec4& bg_col, const ImVec4& tint_col, ImGuiButtonFlags flags)
+bool BezGui::ImageButtonEx(BezGuiID id, ImTextureID user_texture_id, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1, const ImVec4& bg_col, const ImVec4& tint_col, BezGuiButtonFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
@@ -895,7 +892,7 @@ bool ImGui::ImageButtonEx(ImGuiID id, ImTextureID user_texture_id, const ImVec2&
     bool hovered, held;
     bool pressed = ButtonBehavior(bb, id, &hovered, &held, flags);
 
-    const ImU32 col = GetColorU32((held && hovered) ? ImGuiCol_ButtonActive : hovered ? ImGuiCol_ButtonHovered : ImGuiCol_Button);
+    const ImU32 col = GetColorU32((held && hovered) ? BezGuiCol_ButtonActive : hovered ? BezGuiCol_ButtonHovered : BezGuiCol_Button);
     RenderNavCursor(bb, id);
     RenderFrame(bb.Min, bb.Max, col, true, ImClamp((float)ImMin(padding.x, padding.y), 0.0f, g.Style.FrameRounding));
     if (bg_col.w > 0.0f)
@@ -905,29 +902,29 @@ bool ImGui::ImageButtonEx(ImGuiID id, ImTextureID user_texture_id, const ImVec2&
     return pressed;
 }
 
-bool ImGui::ImageButton(const char* str_id, ImTextureID user_texture_id, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1, const ImVec4& bg_col, const ImVec4& tint_col)
+bool BezGui::ImageButton(const char* str_id, ImTextureID user_texture_id, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1, const ImVec4& bg_col, const ImVec4& tint_col)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
         return false;
 
     return ImageButtonEx(window->GetID(str_id), user_texture_id, image_size, uv0, uv1, bg_col, tint_col);
 }
 
-#ifndef IMGUI_DISABLE_OBSOLETE_FUNCTIONS
+#ifndef BEZGUI_DISABLE_OBSOLETE_FUNCTIONS
 
 #endif
 
-bool ImGui::Checkbox(const char* label, bool* v)
+bool BezGui::Checkbox(const char* label, bool* v)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
-    const ImGuiID id = window->GetID(label);
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
+    const BezGuiID id = window->GetID(label);
     const ImVec2 label_size = CalcTextSize(label, NULL, true);
 
     const float square_sz = GetFrameHeight();
@@ -935,11 +932,11 @@ bool ImGui::Checkbox(const char* label, bool* v)
     const ImRect total_bb(pos, pos + ImVec2(square_sz + (label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f), label_size.y + style.FramePadding.y * 2.0f));
     ItemSize(total_bb, style.FramePadding.y);
     const bool is_visible = ItemAdd(total_bb, id);
-    const bool is_multi_select = (g.LastItemData.ItemFlags & ImGuiItemFlags_IsMultiSelect) != 0;
+    const bool is_multi_select = (g.LastItemData.ItemFlags & BezGuiItemFlags_IsMultiSelect) != 0;
     if (!is_visible)
         if (!is_multi_select || !g.BoxSelectState.UnclipMode || !g.BoxSelectState.UnclipRect.Overlaps(total_bb))
         {
-            IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | ImGuiItemStatusFlags_Checkable | (*v ? ImGuiItemStatusFlags_Checked : 0));
+            BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | BezGuiItemStatusFlags_Checkable | (*v ? BezGuiItemStatusFlags_Checked : 0));
             return false;
         }
 
@@ -963,12 +960,12 @@ bool ImGui::Checkbox(const char* label, bool* v)
     }
 
     const ImRect check_bb(pos, pos + ImVec2(square_sz, square_sz));
-    const bool mixed_value = (g.LastItemData.ItemFlags & ImGuiItemFlags_MixedValue) != 0;
+    const bool mixed_value = (g.LastItemData.ItemFlags & BezGuiItemFlags_MixedValue) != 0;
     if (is_visible)
     {
         RenderNavCursor(total_bb, id);
-        RenderFrame(check_bb.Min, check_bb.Max, GetColorU32((held && hovered) ? ImGuiCol_FrameBgActive : hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg), true, style.FrameRounding);
-        ImU32 check_col = GetColorU32(ImGuiCol_CheckMark);
+        RenderFrame(check_bb.Min, check_bb.Max, GetColorU32((held && hovered) ? BezGuiCol_FrameBgActive : hovered ? BezGuiCol_FrameBgHovered : BezGuiCol_FrameBg), true, style.FrameRounding);
+        ImU32 check_col = GetColorU32(BezGuiCol_CheckMark);
         if (mixed_value)
         {
 
@@ -987,20 +984,20 @@ bool ImGui::Checkbox(const char* label, bool* v)
     if (is_visible && label_size.x > 0.0f)
         RenderText(label_pos, label);
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | ImGuiItemStatusFlags_Checkable | (*v ? ImGuiItemStatusFlags_Checked : 0));
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | BezGuiItemStatusFlags_Checkable | (*v ? BezGuiItemStatusFlags_Checked : 0));
     return pressed;
 }
 
 template<typename T>
-bool ImGui::CheckboxFlagsT(const char* label, T* flags, T flags_value)
+bool BezGui::CheckboxFlagsT(const char* label, T* flags, T flags_value)
 {
     bool all_on = (*flags & flags_value) == flags_value;
     bool any_on = (*flags & flags_value) != 0;
     bool pressed;
     if (!all_on && any_on)
     {
-        ImGuiContext& g = *GImGui;
-        g.NextItemData.ItemFlags |= ImGuiItemFlags_MixedValue;
+        BezGuiContext& g = *GBezGui;
+        g.NextItemData.ItemFlags |= BezGuiItemFlags_MixedValue;
         pressed = Checkbox(label, &all_on);
     }
     else
@@ -1018,35 +1015,35 @@ bool ImGui::CheckboxFlagsT(const char* label, T* flags, T flags_value)
     return pressed;
 }
 
-bool ImGui::CheckboxFlags(const char* label, int* flags, int flags_value)
+bool BezGui::CheckboxFlags(const char* label, int* flags, int flags_value)
 {
     return CheckboxFlagsT(label, flags, flags_value);
 }
 
-bool ImGui::CheckboxFlags(const char* label, unsigned int* flags, unsigned int flags_value)
+bool BezGui::CheckboxFlags(const char* label, unsigned int* flags, unsigned int flags_value)
 {
     return CheckboxFlagsT(label, flags, flags_value);
 }
 
-bool ImGui::CheckboxFlags(const char* label, ImS64* flags, ImS64 flags_value)
+bool BezGui::CheckboxFlags(const char* label, ImS64* flags, ImS64 flags_value)
 {
     return CheckboxFlagsT(label, flags, flags_value);
 }
 
-bool ImGui::CheckboxFlags(const char* label, ImU64* flags, ImU64 flags_value)
+bool BezGui::CheckboxFlags(const char* label, ImU64* flags, ImU64 flags_value)
 {
     return CheckboxFlagsT(label, flags, flags_value);
 }
 
-bool ImGui::RadioButton(const char* label, bool active)
+bool BezGui::RadioButton(const char* label, bool active)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
-    const ImGuiID id = window->GetID(label);
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
+    const BezGuiID id = window->GetID(label);
     const ImVec2 label_size = CalcTextSize(label, NULL, true);
 
     const float square_sz = GetFrameHeight();
@@ -1069,17 +1066,17 @@ bool ImGui::RadioButton(const char* label, bool active)
 
     RenderNavCursor(total_bb, id);
     const int num_segment = window->DrawList->_CalcCircleAutoSegmentCount(radius);
-    window->DrawList->AddCircleFilled(center, radius, GetColorU32((held && hovered) ? ImGuiCol_FrameBgActive : hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg), num_segment);
+    window->DrawList->AddCircleFilled(center, radius, GetColorU32((held && hovered) ? BezGuiCol_FrameBgActive : hovered ? BezGuiCol_FrameBgHovered : BezGuiCol_FrameBg), num_segment);
     if (active)
     {
         const float pad = ImMax(1.0f, IM_TRUNC(square_sz / 6.0f));
-        window->DrawList->AddCircleFilled(center, radius - pad, GetColorU32(ImGuiCol_CheckMark));
+        window->DrawList->AddCircleFilled(center, radius - pad, GetColorU32(BezGuiCol_CheckMark));
     }
 
     if (style.FrameBorderSize > 0.0f)
     {
-        window->DrawList->AddCircle(center + ImVec2(1, 1), radius, GetColorU32(ImGuiCol_BorderShadow), num_segment, style.FrameBorderSize);
-        window->DrawList->AddCircle(center, radius, GetColorU32(ImGuiCol_Border), num_segment, style.FrameBorderSize);
+        window->DrawList->AddCircle(center + ImVec2(1, 1), radius, GetColorU32(BezGuiCol_BorderShadow), num_segment, style.FrameBorderSize);
+        window->DrawList->AddCircle(center, radius, GetColorU32(BezGuiCol_Border), num_segment, style.FrameBorderSize);
     }
 
     ImVec2 label_pos = ImVec2(check_bb.Max.x + style.ItemInnerSpacing.x, check_bb.Min.y + style.FramePadding.y);
@@ -1088,11 +1085,11 @@ bool ImGui::RadioButton(const char* label, bool active)
     if (label_size.x > 0.0f)
         RenderText(label_pos, label);
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
     return pressed;
 }
 
-bool ImGui::RadioButton(const char* label, int* v, int v_button)
+bool BezGui::RadioButton(const char* label, int* v, int v_button)
 {
     const bool pressed = RadioButton(label, *v == v_button);
     if (pressed)
@@ -1100,14 +1097,14 @@ bool ImGui::RadioButton(const char* label, int* v, int v_button)
     return pressed;
 }
 
-void ImGui::ProgressBar(float fraction, const ImVec2& size_arg, const char* overlay)
+void BezGui::ProgressBar(float fraction, const ImVec2& size_arg, const char* overlay)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
 
     ImVec2 pos = window->DC.CursorPos;
     ImVec2 size = CalcItemSize(size_arg, CalcItemWidth(), g.FontSize + style.FramePadding.y * 2.0f);
@@ -1131,9 +1128,9 @@ void ImGui::ProgressBar(float fraction, const ImVec2& size_arg, const char* over
         fill_n0 = ImSaturate(fill_n0);
     }
 
-    RenderFrame(bb.Min, bb.Max, GetColorU32(ImGuiCol_FrameBg), true, style.FrameRounding);
+    RenderFrame(bb.Min, bb.Max, GetColorU32(BezGuiCol_FrameBg), true, style.FrameRounding);
     bb.Expand(ImVec2(-style.FrameBorderSize, -style.FrameBorderSize));
-    RenderRectFilledRangeH(window->DrawList, bb, GetColorU32(ImGuiCol_PlotHistogram), fill_n0, fill_n1, style.FrameRounding);
+    RenderRectFilledRangeH(window->DrawList, bb, GetColorU32(BezGuiCol_PlotHistogram), fill_n0, fill_n1, style.FrameRounding);
 
     char overlay_buf[32];
     if (!is_indeterminate || overlay != NULL)
@@ -1153,14 +1150,14 @@ void ImGui::ProgressBar(float fraction, const ImVec2& size_arg, const char* over
     }
 }
 
-void ImGui::Bullet()
+void BezGui::Bullet()
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
     const float line_height = ImMax(ImMin(window->DC.CurrLineSize.y, g.FontSize + style.FramePadding.y * 2), g.FontSize);
     const ImRect bb(window->DC.CursorPos, window->DC.CursorPos + ImVec2(g.FontSize, line_height));
     ItemSize(bb);
@@ -1170,19 +1167,19 @@ void ImGui::Bullet()
         return;
     }
 
-    ImU32 text_col = GetColorU32(ImGuiCol_Text);
+    ImU32 text_col = GetColorU32(BezGuiCol_Text);
     RenderBullet(window->DrawList, bb.Min + ImVec2(style.FramePadding.x + g.FontSize * 0.5f, line_height * 0.5f), text_col);
     SameLine(0, style.FramePadding.x * 2.0f);
 }
 
-bool ImGui::TextLink(const char* label)
+bool BezGui::TextLink(const char* label)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiID id = window->GetID(label);
+    BezGuiContext& g = *GBezGui;
+    const BezGuiID id = window->GetID(label);
     const char* label_end = FindRenderedTextEnd(label);
 
     ImVec2 pos(window->DC.CursorPos.x, window->DC.CursorPos.y + window->DC.CurrLineTextBaseOffset);
@@ -1197,9 +1194,9 @@ bool ImGui::TextLink(const char* label)
     RenderNavCursor(bb, id);
 
     if (hovered)
-        SetMouseCursor(ImGuiMouseCursor_Hand);
+        SetMouseCursor(BezGuiMouseCursor_Hand);
 
-    ImVec4 text_colf = g.Style.Colors[ImGuiCol_TextLink];
+    ImVec4 text_colf = g.Style.Colors[BezGuiCol_TextLink];
     ImVec4 line_colf = text_colf;
     {
 
@@ -1218,42 +1215,42 @@ bool ImGui::TextLink(const char* label)
     float line_y = bb.Max.y + ImFloor(g.Font->Descent * g.FontScale * 0.20f);
     window->DrawList->AddLine(ImVec2(bb.Min.x, line_y), ImVec2(bb.Max.x, line_y), GetColorU32(line_colf));
 
-    PushStyleColor(ImGuiCol_Text, GetColorU32(text_colf));
+    PushStyleColor(BezGuiCol_Text, GetColorU32(text_colf));
     RenderText(bb.Min, label, label_end);
     PopStyleColor();
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
     return pressed;
 }
 
-void ImGui::TextLinkOpenURL(const char* label, const char* url)
+void BezGui::TextLinkOpenURL(const char* label, const char* url)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     if (url == NULL)
         url = label;
     if (TextLink(label))
         if (g.PlatformIO.Platform_OpenInShellFn != NULL)
             g.PlatformIO.Platform_OpenInShellFn(&g, url);
-    SetItemTooltip(LocalizeGetMsg(ImGuiLocKey_OpenLink_s), url);
+    SetItemTooltip(LocalizeGetMsg(BezGuiLocKey_OpenLink_s), url);
     if (BeginPopupContextItem())
     {
-        if (MenuItem(LocalizeGetMsg(ImGuiLocKey_CopyLink)))
+        if (MenuItem(LocalizeGetMsg(BezGuiLocKey_CopyLink)))
             SetClipboardText(url);
         EndPopup();
     }
 }
 
-void ImGui::Spacing()
+void BezGui::Spacing()
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
     ItemSize(ImVec2(0, 0));
 }
 
-void ImGui::Dummy(const ImVec2& size)
+void BezGui::Dummy(const ImVec2& size)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
 
@@ -1262,15 +1259,15 @@ void ImGui::Dummy(const ImVec2& size)
     ItemAdd(bb, 0);
 }
 
-void ImGui::NewLine()
+void BezGui::NewLine()
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiLayoutType backup_layout_type = window->DC.LayoutType;
-    window->DC.LayoutType = ImGuiLayoutType_Vertical;
+    BezGuiContext& g = *GBezGui;
+    const BezGuiLayoutType backup_layout_type = window->DC.LayoutType;
+    window->DC.LayoutType = BezGuiLayoutType_Vertical;
     window->DC.IsSameLine = false;
     if (window->DC.CurrLineSize.y > 0.0f)
         ItemSize(ImVec2(0, 0));
@@ -1279,28 +1276,28 @@ void ImGui::NewLine()
     window->DC.LayoutType = backup_layout_type;
 }
 
-void ImGui::AlignTextToFramePadding()
+void BezGui::AlignTextToFramePadding()
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     window->DC.CurrLineSize.y = ImMax(window->DC.CurrLineSize.y, g.FontSize + g.Style.FramePadding.y * 2);
     window->DC.CurrLineTextBaseOffset = ImMax(window->DC.CurrLineTextBaseOffset, g.Style.FramePadding.y);
 }
 
-void ImGui::SeparatorEx(ImGuiSeparatorFlags flags, float thickness)
+void BezGui::SeparatorEx(BezGuiSeparatorFlags flags, float thickness)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
 
-    ImGuiContext& g = *GImGui;
-    IM_ASSERT(ImIsPowerOfTwo(flags & (ImGuiSeparatorFlags_Horizontal | ImGuiSeparatorFlags_Vertical)));
+    BezGuiContext& g = *GBezGui;
+    IM_ASSERT(ImIsPowerOfTwo(flags & (BezGuiSeparatorFlags_Horizontal | BezGuiSeparatorFlags_Vertical)));
     IM_ASSERT(thickness > 0.0f);
 
-    if (flags & ImGuiSeparatorFlags_Vertical)
+    if (flags & BezGuiSeparatorFlags_Vertical)
     {
 
         float y1 = window->DC.CursorPos.y;
@@ -1310,17 +1307,17 @@ void ImGui::SeparatorEx(ImGuiSeparatorFlags flags, float thickness)
         if (!ItemAdd(bb, 0))
             return;
 
-        window->DrawList->AddRectFilled(bb.Min, bb.Max, GetColorU32(ImGuiCol_Separator));
+        window->DrawList->AddRectFilled(bb.Min, bb.Max, GetColorU32(BezGuiCol_Separator));
         if (g.LogEnabled)
             LogText(" |");
     }
-    else if (flags & ImGuiSeparatorFlags_Horizontal)
+    else if (flags & BezGuiSeparatorFlags_Horizontal)
     {
 
         float x1 = window->DC.CursorPos.x;
         float x2 = window->WorkRect.Max.x;
 
-        ImGuiOldColumns* columns = (flags & ImGuiSeparatorFlags_SpanAllColumns) ? window->DC.CurrentColumns : NULL;
+        BezGuiOldColumns* columns = (flags & BezGuiSeparatorFlags_SpanAllColumns) ? window->DC.CurrentColumns : NULL;
         if (columns)
         {
             x1 = window->Pos.x + window->DC.Indent.x;
@@ -1335,7 +1332,7 @@ void ImGui::SeparatorEx(ImGuiSeparatorFlags flags, float thickness)
         if (ItemAdd(bb, 0))
         {
 
-            window->DrawList->AddRectFilled(bb.Min, bb.Max, GetColorU32(ImGuiCol_Separator));
+            window->DrawList->AddRectFilled(bb.Min, bb.Max, GetColorU32(BezGuiCol_Separator));
             if (g.LogEnabled)
                 LogRenderedText(&bb.Min, "--------------------------------\n");
 
@@ -1348,26 +1345,26 @@ void ImGui::SeparatorEx(ImGuiSeparatorFlags flags, float thickness)
     }
 }
 
-void ImGui::Separator()
+void BezGui::Separator()
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
         return;
 
-    ImGuiSeparatorFlags flags = (window->DC.LayoutType == ImGuiLayoutType_Horizontal) ? ImGuiSeparatorFlags_Vertical : ImGuiSeparatorFlags_Horizontal;
+    BezGuiSeparatorFlags flags = (window->DC.LayoutType == BezGuiLayoutType_Horizontal) ? BezGuiSeparatorFlags_Vertical : BezGuiSeparatorFlags_Horizontal;
 
     if (window->DC.CurrentColumns)
-        flags |= ImGuiSeparatorFlags_SpanAllColumns;
+        flags |= BezGuiSeparatorFlags_SpanAllColumns;
 
     SeparatorEx(flags, 1.0f);
 }
 
-void ImGui::SeparatorTextEx(ImGuiID id, const char* label, const char* label_end, float extra_w)
+void BezGui::SeparatorTextEx(BezGuiID id, const char* label, const char* label_end, float extra_w)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
-    ImGuiStyle& style = g.Style;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
+    BezGuiStyle& style = g.Style;
 
     const ImVec2 label_size = CalcTextSize(label, label_end, false);
     const ImVec2 pos = window->DC.CursorPos;
@@ -1390,7 +1387,7 @@ void ImGui::SeparatorTextEx(ImGuiID id, const char* label, const char* label_end
 
     window->DC.CursorPosPrevLine.x = label_pos.x + label_size.x;
 
-    const ImU32 separator_col = GetColorU32(ImGuiCol_Separator);
+    const ImU32 separator_col = GetColorU32(BezGuiCol_Separator);
     if (label_size.x > 0.0f)
     {
         const float sep1_x2 = label_pos.x - style.ItemSpacing.x;
@@ -1412,37 +1409,37 @@ void ImGui::SeparatorTextEx(ImGuiID id, const char* label, const char* label_end
     }
 }
 
-void ImGui::SeparatorText(const char* label)
+void BezGui::SeparatorText(const char* label)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
 
     SeparatorTextEx(0, label, FindRenderedTextEnd(label), 0.0f);
 }
 
-bool ImGui::SplitterBehavior(const ImRect& bb, ImGuiID id, ImGuiAxis axis, float* size1, float* size2, float min_size1, float min_size2, float hover_extend, float hover_visibility_delay, ImU32 bg_col)
+bool BezGui::SplitterBehavior(const ImRect& bb, BezGuiID id, BezGuiAxis axis, float* size1, float* size2, float min_size1, float min_size2, float hover_extend, float hover_visibility_delay, ImU32 bg_col)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
 
-    if (!ItemAdd(bb, id, NULL, ImGuiItemFlags_NoNav))
+    if (!ItemAdd(bb, id, NULL, BezGuiItemFlags_NoNav))
         return false;
 
-    ImGuiButtonFlags button_flags = ImGuiButtonFlags_FlattenChildren;
-#ifndef IMGUI_DISABLE_OBSOLETE_FUNCTIONS
-    button_flags |= ImGuiButtonFlags_AllowOverlap;
+    BezGuiButtonFlags button_flags = BezGuiButtonFlags_FlattenChildren;
+#ifndef BEZGUI_DISABLE_OBSOLETE_FUNCTIONS
+    button_flags |= BezGuiButtonFlags_AllowOverlap;
 #endif
 
     bool hovered, held;
     ImRect bb_interact = bb;
-    bb_interact.Expand(axis == ImGuiAxis_Y ? ImVec2(0.0f, hover_extend) : ImVec2(hover_extend, 0.0f));
+    bb_interact.Expand(axis == BezGuiAxis_Y ? ImVec2(0.0f, hover_extend) : ImVec2(hover_extend, 0.0f));
     ButtonBehavior(bb_interact, id, &hovered, &held, button_flags);
     if (hovered)
-        g.LastItemData.StatusFlags |= ImGuiItemStatusFlags_HoveredRect;
+        g.LastItemData.StatusFlags |= BezGuiItemStatusFlags_HoveredRect;
 
     if (held || (hovered && g.HoveredIdPreviousFrame == id && g.HoveredIdTimer >= hover_visibility_delay))
-        SetMouseCursor(axis == ImGuiAxis_Y ? ImGuiMouseCursor_ResizeNS : ImGuiMouseCursor_ResizeEW);
+        SetMouseCursor(axis == BezGuiAxis_Y ? BezGuiMouseCursor_ResizeNS : BezGuiMouseCursor_ResizeEW);
 
     ImRect bb_render = bb;
     if (held)
@@ -1460,29 +1457,29 @@ bool ImGui::SplitterBehavior(const ImRect& bb, ImGuiID id, ImGuiAxis axis, float
         {
             *size1 = ImMax(*size1 + mouse_delta, min_size1);
             *size2 = ImMax(*size2 - mouse_delta, min_size2);
-            bb_render.Translate((axis == ImGuiAxis_X) ? ImVec2(mouse_delta, 0.0f) : ImVec2(0.0f, mouse_delta));
+            bb_render.Translate((axis == BezGuiAxis_X) ? ImVec2(mouse_delta, 0.0f) : ImVec2(0.0f, mouse_delta));
             MarkItemEdited(id);
         }
     }
 
     if (bg_col & IM_COL32_A_MASK)
         window->DrawList->AddRectFilled(bb_render.Min, bb_render.Max, bg_col, 0.0f);
-    const ImU32 col = GetColorU32(held ? ImGuiCol_SeparatorActive : (hovered && g.HoveredIdTimer >= hover_visibility_delay) ? ImGuiCol_SeparatorHovered : ImGuiCol_Separator);
+    const ImU32 col = GetColorU32(held ? BezGuiCol_SeparatorActive : (hovered && g.HoveredIdTimer >= hover_visibility_delay) ? BezGuiCol_SeparatorHovered : BezGuiCol_Separator);
     window->DrawList->AddRectFilled(bb_render.Min, bb_render.Max, col, 0.0f);
 
     return held;
 }
 
-static int IMGUI_CDECL ShrinkWidthItemComparer(const void* lhs, const void* rhs)
+static int BEZGUI_CDECL ShrinkWidthItemComparer(const void* lhs, const void* rhs)
 {
-    const ImGuiShrinkWidthItem* a = (const ImGuiShrinkWidthItem*)lhs;
-    const ImGuiShrinkWidthItem* b = (const ImGuiShrinkWidthItem*)rhs;
+    const BezGuiShrinkWidthItem* a = (const BezGuiShrinkWidthItem*)lhs;
+    const BezGuiShrinkWidthItem* b = (const BezGuiShrinkWidthItem*)rhs;
     if (int d = (int)(b->Width - a->Width))
         return d;
     return (b->Index - a->Index);
 }
 
-void ImGui::ShrinkWidths(ImGuiShrinkWidthItem* items, int count, float width_excess)
+void BezGui::ShrinkWidths(BezGuiShrinkWidthItem* items, int count, float width_excess)
 {
     if (count == 1)
     {
@@ -1490,7 +1487,7 @@ void ImGui::ShrinkWidths(ImGuiShrinkWidthItem* items, int count, float width_exc
             items[0].Width = ImMax(items[0].Width - width_excess, 1.0f);
         return;
     }
-    ImQsort(items, (size_t)count, sizeof(ImGuiShrinkWidthItem), ShrinkWidthItemComparer);
+    ImQsort(items, (size_t)count, sizeof(BezGuiShrinkWidthItem), ShrinkWidthItemComparer);
     int count_same_width = 1;
     while (width_excess > 0.0f && count_same_width < count)
     {
@@ -1523,32 +1520,32 @@ void ImGui::ShrinkWidths(ImGuiShrinkWidthItem* items, int count, float width_exc
 
 static float CalcMaxPopupHeightFromItemCount(int items_count)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     if (items_count <= 0)
         return FLT_MAX;
     return (g.FontSize + g.Style.ItemSpacing.y) * items_count - g.Style.ItemSpacing.y + (g.Style.WindowPadding.y * 2);
 }
 
-bool ImGui::BeginCombo(const char* label, const char* preview_value, ImGuiComboFlags flags)
+bool BezGui::BeginCombo(const char* label, const char* preview_value, BezGuiComboFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = GetCurrentWindow();
 
-    ImGuiNextWindowDataFlags backup_next_window_data_flags = g.NextWindowData.HasFlags;
+    BezGuiNextWindowDataFlags backup_next_window_data_flags = g.NextWindowData.HasFlags;
     g.NextWindowData.ClearFlags();
     if (window->SkipItems)
         return false;
 
-    const ImGuiStyle& style = g.Style;
-    const ImGuiID id = window->GetID(label);
-    IM_ASSERT((flags & (ImGuiComboFlags_NoArrowButton | ImGuiComboFlags_NoPreview)) != (ImGuiComboFlags_NoArrowButton | ImGuiComboFlags_NoPreview));
-    if (flags & ImGuiComboFlags_WidthFitPreview)
-        IM_ASSERT((flags & (ImGuiComboFlags_NoPreview | (ImGuiComboFlags)ImGuiComboFlags_CustomPreview)) == 0);
+    const BezGuiStyle& style = g.Style;
+    const BezGuiID id = window->GetID(label);
+    IM_ASSERT((flags & (BezGuiComboFlags_NoArrowButton | BezGuiComboFlags_NoPreview)) != (BezGuiComboFlags_NoArrowButton | BezGuiComboFlags_NoPreview));
+    if (flags & BezGuiComboFlags_WidthFitPreview)
+        IM_ASSERT((flags & (BezGuiComboFlags_NoPreview | (BezGuiComboFlags)BezGuiComboFlags_CustomPreview)) == 0);
 
-    const float arrow_size = (flags & ImGuiComboFlags_NoArrowButton) ? 0.0f : GetFrameHeight();
+    const float arrow_size = (flags & BezGuiComboFlags_NoArrowButton) ? 0.0f : GetFrameHeight();
     const ImVec2 label_size = CalcTextSize(label, NULL, true);
-    const float preview_width = ((flags & ImGuiComboFlags_WidthFitPreview) && (preview_value != NULL)) ? CalcTextSize(preview_value, NULL, true).x : 0.0f;
-    const float w = (flags & ImGuiComboFlags_NoPreview) ? arrow_size : ((flags & ImGuiComboFlags_WidthFitPreview) ? (arrow_size + preview_width + style.FramePadding.x * 2.0f) : CalcItemWidth());
+    const float preview_width = ((flags & BezGuiComboFlags_WidthFitPreview) && (preview_value != NULL)) ? CalcTextSize(preview_value, NULL, true).x : 0.0f;
+    const float w = (flags & BezGuiComboFlags_NoPreview) ? arrow_size : ((flags & BezGuiComboFlags_WidthFitPreview) ? (arrow_size + preview_width + style.FramePadding.x * 2.0f) : CalcItemWidth());
     const ImRect bb(window->DC.CursorPos, window->DC.CursorPos + ImVec2(w, label_size.y + style.FramePadding.y * 2.0f));
     const ImRect total_bb(bb.Min, bb.Max + ImVec2(label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f, 0.0f));
     ItemSize(total_bb, style.FramePadding.y);
@@ -1557,37 +1554,37 @@ bool ImGui::BeginCombo(const char* label, const char* preview_value, ImGuiComboF
 
     bool hovered, held;
     bool pressed = ButtonBehavior(bb, id, &hovered, &held);
-    const ImGuiID popup_id = ImHashStr("##ComboPopup", 0, id);
-    bool popup_open = IsPopupOpen(popup_id, ImGuiPopupFlags_None);
+    const BezGuiID popup_id = ImHashStr("##ComboPopup", 0, id);
+    bool popup_open = IsPopupOpen(popup_id, BezGuiPopupFlags_None);
     if (pressed && !popup_open)
     {
-        OpenPopupEx(popup_id, ImGuiPopupFlags_None);
+        OpenPopupEx(popup_id, BezGuiPopupFlags_None);
         popup_open = true;
     }
 
-    const ImU32 frame_col = GetColorU32(hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg);
+    const ImU32 frame_col = GetColorU32(hovered ? BezGuiCol_FrameBgHovered : BezGuiCol_FrameBg);
     const float value_x2 = ImMax(bb.Min.x, bb.Max.x - arrow_size);
     RenderNavCursor(bb, id);
-    if (!(flags & ImGuiComboFlags_NoPreview))
-        window->DrawList->AddRectFilled(bb.Min, ImVec2(value_x2, bb.Max.y), frame_col, style.FrameRounding, (flags & ImGuiComboFlags_NoArrowButton) ? ImDrawFlags_RoundCornersAll : ImDrawFlags_RoundCornersLeft);
-    if (!(flags & ImGuiComboFlags_NoArrowButton))
+    if (!(flags & BezGuiComboFlags_NoPreview))
+        window->DrawList->AddRectFilled(bb.Min, ImVec2(value_x2, bb.Max.y), frame_col, style.FrameRounding, (flags & BezGuiComboFlags_NoArrowButton) ? ImDrawFlags_RoundCornersAll : ImDrawFlags_RoundCornersLeft);
+    if (!(flags & BezGuiComboFlags_NoArrowButton))
     {
-        ImU32 bg_col = GetColorU32((popup_open || hovered) ? ImGuiCol_ButtonHovered : ImGuiCol_Button);
-        ImU32 text_col = GetColorU32(ImGuiCol_Text);
+        ImU32 bg_col = GetColorU32((popup_open || hovered) ? BezGuiCol_ButtonHovered : BezGuiCol_Button);
+        ImU32 text_col = GetColorU32(BezGuiCol_Text);
         window->DrawList->AddRectFilled(ImVec2(value_x2, bb.Min.y), bb.Max, bg_col, style.FrameRounding, (w <= arrow_size) ? ImDrawFlags_RoundCornersAll : ImDrawFlags_RoundCornersRight);
         if (value_x2 + arrow_size - style.FramePadding.x <= bb.Max.x)
-            RenderArrow(window->DrawList, ImVec2(value_x2 + style.FramePadding.y, bb.Min.y + style.FramePadding.y), text_col, ImGuiDir_Down, 1.0f);
+            RenderArrow(window->DrawList, ImVec2(value_x2 + style.FramePadding.y, bb.Min.y + style.FramePadding.y), text_col, BezGuiDir_Down, 1.0f);
     }
     RenderFrameBorder(bb.Min, bb.Max, style.FrameRounding);
 
-    if (flags & ImGuiComboFlags_CustomPreview)
+    if (flags & BezGuiComboFlags_CustomPreview)
     {
         g.ComboPreviewData.PreviewRect = ImRect(bb.Min.x, bb.Min.y, value_x2, bb.Max.y);
         IM_ASSERT(preview_value == NULL || preview_value[0] == 0);
         preview_value = NULL;
     }
 
-    if (preview_value != NULL && !(flags & ImGuiComboFlags_NoPreview))
+    if (preview_value != NULL && !(flags & BezGuiComboFlags_NoPreview))
     {
         if (g.LogEnabled)
             LogSetNextTextDecoration("{", "}");
@@ -1603,33 +1600,33 @@ bool ImGui::BeginCombo(const char* label, const char* preview_value, ImGuiComboF
     return BeginComboPopup(popup_id, bb, flags);
 }
 
-bool ImGui::BeginComboPopup(ImGuiID popup_id, const ImRect& bb, ImGuiComboFlags flags)
+bool BezGui::BeginComboPopup(BezGuiID popup_id, const ImRect& bb, BezGuiComboFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    if (!IsPopupOpen(popup_id, ImGuiPopupFlags_None))
+    BezGuiContext& g = *GBezGui;
+    if (!IsPopupOpen(popup_id, BezGuiPopupFlags_None))
     {
         g.NextWindowData.ClearFlags();
         return false;
     }
 
     float w = bb.GetWidth();
-    if (g.NextWindowData.HasFlags & ImGuiNextWindowDataFlags_HasSizeConstraint)
+    if (g.NextWindowData.HasFlags & BezGuiNextWindowDataFlags_HasSizeConstraint)
     {
         g.NextWindowData.SizeConstraintRect.Min.x = ImMax(g.NextWindowData.SizeConstraintRect.Min.x, w);
     }
     else
     {
-        if ((flags & ImGuiComboFlags_HeightMask_) == 0)
-            flags |= ImGuiComboFlags_HeightRegular;
-        IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiComboFlags_HeightMask_));
+        if ((flags & BezGuiComboFlags_HeightMask_) == 0)
+            flags |= BezGuiComboFlags_HeightRegular;
+        IM_ASSERT(ImIsPowerOfTwo(flags & BezGuiComboFlags_HeightMask_));
         int popup_max_height_in_items = -1;
-        if (flags & ImGuiComboFlags_HeightRegular)     popup_max_height_in_items = 8;
-        else if (flags & ImGuiComboFlags_HeightSmall)  popup_max_height_in_items = 4;
-        else if (flags & ImGuiComboFlags_HeightLarge)  popup_max_height_in_items = 20;
+        if (flags & BezGuiComboFlags_HeightRegular)     popup_max_height_in_items = 8;
+        else if (flags & BezGuiComboFlags_HeightSmall)  popup_max_height_in_items = 4;
+        else if (flags & BezGuiComboFlags_HeightLarge)  popup_max_height_in_items = 20;
         ImVec2 constraint_min(0.0f, 0.0f), constraint_max(FLT_MAX, FLT_MAX);
-        if ((g.NextWindowData.HasFlags & ImGuiNextWindowDataFlags_HasSize) == 0 || g.NextWindowData.SizeVal.x <= 0.0f)
+        if ((g.NextWindowData.HasFlags & BezGuiNextWindowDataFlags_HasSize) == 0 || g.NextWindowData.SizeVal.x <= 0.0f)
             constraint_min.x = w;
-        if ((g.NextWindowData.HasFlags & ImGuiNextWindowDataFlags_HasSize) == 0 || g.NextWindowData.SizeVal.y <= 0.0f)
+        if ((g.NextWindowData.HasFlags & BezGuiNextWindowDataFlags_HasSize) == 0 || g.NextWindowData.SizeVal.y <= 0.0f)
             constraint_max.y = CalcMaxPopupHeightFromItemCount(popup_max_height_in_items);
         SetNextWindowSizeConstraints(constraint_min, constraint_max);
     }
@@ -1637,19 +1634,19 @@ bool ImGui::BeginComboPopup(ImGuiID popup_id, const ImRect& bb, ImGuiComboFlags 
     char name[16];
     ImFormatString(name, IM_ARRAYSIZE(name), "##Combo_%02d", g.BeginComboDepth);
 
-    if (ImGuiWindow* popup_window = FindWindowByName(name))
+    if (BezGuiWindow* popup_window = FindWindowByName(name))
         if (popup_window->WasActive)
         {
 
             ImVec2 size_expected = CalcWindowNextAutoFitSize(popup_window);
-            popup_window->AutoPosLastDirection = (flags & ImGuiComboFlags_PopupAlignLeft) ? ImGuiDir_Left : ImGuiDir_Down;
+            popup_window->AutoPosLastDirection = (flags & BezGuiComboFlags_PopupAlignLeft) ? BezGuiDir_Left : BezGuiDir_Down;
             ImRect r_outer = GetPopupAllowedExtentRect(popup_window);
-            ImVec2 pos = FindBestWindowPosForPopupEx(bb.GetBL(), size_expected, &popup_window->AutoPosLastDirection, r_outer, bb, ImGuiPopupPositionPolicy_ComboBox);
+            ImVec2 pos = FindBestWindowPosForPopupEx(bb.GetBL(), size_expected, &popup_window->AutoPosLastDirection, r_outer, bb, BezGuiPopupPositionPolicy_ComboBox);
             SetNextWindowPos(pos);
         }
 
-    ImGuiWindowFlags window_flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_Popup | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove;
-    PushStyleVarX(ImGuiStyleVar_WindowPadding, g.Style.FramePadding.x);
+    BezGuiWindowFlags window_flags = BezGuiWindowFlags_AlwaysAutoResize | BezGuiWindowFlags_Popup | BezGuiWindowFlags_NoTitleBar | BezGuiWindowFlags_NoResize | BezGuiWindowFlags_NoSavedSettings | BezGuiWindowFlags_NoMove;
+    PushStyleVarX(BezGuiStyleVar_WindowPadding, g.Style.FramePadding.x);
     bool ret = Begin(name, NULL, window_flags);
     PopStyleVar();
     if (!ret)
@@ -1662,20 +1659,20 @@ bool ImGui::BeginComboPopup(ImGuiID popup_id, const ImRect& bb, ImGuiComboFlags 
     return true;
 }
 
-void ImGui::EndCombo()
+void BezGui::EndCombo()
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     EndPopup();
     g.BeginComboDepth--;
 }
 
-bool ImGui::BeginComboPreview()
+bool BezGui::BeginComboPreview()
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
-    ImGuiComboPreviewData* preview_data = &g.ComboPreviewData;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
+    BezGuiComboPreviewData* preview_data = &g.ComboPreviewData;
 
-    if (window->SkipItems || !(g.LastItemData.StatusFlags & ImGuiItemStatusFlags_Visible))
+    if (window->SkipItems || !(g.LastItemData.StatusFlags & BezGuiItemStatusFlags_Visible))
         return false;
     IM_ASSERT(g.LastItemData.Rect.Min.x == preview_data->PreviewRect.Min.x && g.LastItemData.Rect.Min.y == preview_data->PreviewRect.Min.y);
     if (!window->ClipRect.Overlaps(preview_data->PreviewRect))
@@ -1688,18 +1685,18 @@ bool ImGui::BeginComboPreview()
     preview_data->BackupLayout = window->DC.LayoutType;
     window->DC.CursorPos = preview_data->PreviewRect.Min + g.Style.FramePadding;
     window->DC.CursorMaxPos = window->DC.CursorPos;
-    window->DC.LayoutType = ImGuiLayoutType_Horizontal;
+    window->DC.LayoutType = BezGuiLayoutType_Horizontal;
     window->DC.IsSameLine = false;
     PushClipRect(preview_data->PreviewRect.Min, preview_data->PreviewRect.Max, true);
 
     return true;
 }
 
-void ImGui::EndComboPreview()
+void BezGui::EndComboPreview()
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
-    ImGuiComboPreviewData* preview_data = &g.ComboPreviewData;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
+    BezGuiComboPreviewData* preview_data = &g.ComboPreviewData;
 
     ImDrawList* draw_list = window->DrawList;
     if (window->DC.CursorMaxPos.x < preview_data->PreviewRect.Max.x && window->DC.CursorMaxPos.y < preview_data->PreviewRect.Max.y)
@@ -1739,22 +1736,22 @@ static const char* Items_SingleStringGetter(void* data, int idx)
     return *p ? p : NULL;
 }
 
-bool ImGui::Combo(const char* label, int* current_item, const char* (*getter)(void* user_data, int idx), void* user_data, int items_count, int popup_max_height_in_items)
+bool BezGui::Combo(const char* label, int* current_item, const char* (*getter)(void* user_data, int idx), void* user_data, int items_count, int popup_max_height_in_items)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
 
     const char* preview_value = NULL;
     if (*current_item >= 0 && *current_item < items_count)
         preview_value = getter(user_data, *current_item);
 
-    if (popup_max_height_in_items != -1 && !(g.NextWindowData.HasFlags & ImGuiNextWindowDataFlags_HasSizeConstraint))
+    if (popup_max_height_in_items != -1 && !(g.NextWindowData.HasFlags & BezGuiNextWindowDataFlags_HasSizeConstraint))
         SetNextWindowSizeConstraints(ImVec2(0, 0), ImVec2(FLT_MAX, CalcMaxPopupHeightFromItemCount(popup_max_height_in_items)));
 
-    if (!BeginCombo(label, preview_value, ImGuiComboFlags_None))
+    if (!BeginCombo(label, preview_value, BezGuiComboFlags_None))
         return false;
 
     bool value_changed = false;
-    ImGuiListClipper clipper;
+    BezGuiListClipper clipper;
     clipper.Begin(items_count);
     clipper.IncludeItemByIndex(*current_item);
     while (clipper.Step())
@@ -1783,13 +1780,13 @@ bool ImGui::Combo(const char* label, int* current_item, const char* (*getter)(vo
     return value_changed;
 }
 
-bool ImGui::Combo(const char* label, int* current_item, const char* const items[], int items_count, int height_in_items)
+bool BezGui::Combo(const char* label, int* current_item, const char* const items[], int items_count, int height_in_items)
 {
     const bool value_changed = Combo(label, current_item, Items_ArrayGetter, (void*)items, items_count, height_in_items);
     return value_changed;
 }
 
-bool ImGui::Combo(const char* label, int* current_item, const char* items_separated_by_zeros, int height_in_items)
+bool BezGui::Combo(const char* label, int* current_item, const char* items_separated_by_zeros, int height_in_items)
 {
     int items_count = 0;
     const char* p = items_separated_by_zeros;
@@ -1802,31 +1799,31 @@ bool ImGui::Combo(const char* label, int* current_item, const char* items_separa
     return value_changed;
 }
 
-#ifndef IMGUI_DISABLE_OBSOLETE_FUNCTIONS
+#ifndef BEZGUI_DISABLE_OBSOLETE_FUNCTIONS
 
-struct ImGuiGetNameFromIndexOldToNewCallbackData { void* UserData; bool (*OldCallback)(void*, int, const char**); };
-static const char* ImGuiGetNameFromIndexOldToNewCallback(void* user_data, int idx)
+struct BezGuiGetNameFromIndexOldToNewCallbackData { void* UserData; bool (*OldCallback)(void*, int, const char**); };
+static const char* BezGuiGetNameFromIndexOldToNewCallback(void* user_data, int idx)
 {
-    ImGuiGetNameFromIndexOldToNewCallbackData* data = (ImGuiGetNameFromIndexOldToNewCallbackData*)user_data;
+    BezGuiGetNameFromIndexOldToNewCallbackData* data = (BezGuiGetNameFromIndexOldToNewCallbackData*)user_data;
     const char* s = NULL;
     data->OldCallback(data->UserData, idx, &s);
     return s;
 }
 
-bool ImGui::ListBox(const char* label, int* current_item, bool (*old_getter)(void*, int, const char**), void* user_data, int items_count, int height_in_items)
+bool BezGui::ListBox(const char* label, int* current_item, bool (*old_getter)(void*, int, const char**), void* user_data, int items_count, int height_in_items)
 {
-    ImGuiGetNameFromIndexOldToNewCallbackData old_to_new_data = { user_data, old_getter };
-    return ListBox(label, current_item, ImGuiGetNameFromIndexOldToNewCallback, &old_to_new_data, items_count, height_in_items);
+    BezGuiGetNameFromIndexOldToNewCallbackData old_to_new_data = { user_data, old_getter };
+    return ListBox(label, current_item, BezGuiGetNameFromIndexOldToNewCallback, &old_to_new_data, items_count, height_in_items);
 }
-bool ImGui::Combo(const char* label, int* current_item, bool (*old_getter)(void*, int, const char**), void* user_data, int items_count, int popup_max_height_in_items)
+bool BezGui::Combo(const char* label, int* current_item, bool (*old_getter)(void*, int, const char**), void* user_data, int items_count, int popup_max_height_in_items)
 {
-    ImGuiGetNameFromIndexOldToNewCallbackData old_to_new_data = { user_data, old_getter };
-    return Combo(label, current_item, ImGuiGetNameFromIndexOldToNewCallback, &old_to_new_data, items_count, popup_max_height_in_items);
+    BezGuiGetNameFromIndexOldToNewCallbackData old_to_new_data = { user_data, old_getter };
+    return Combo(label, current_item, BezGuiGetNameFromIndexOldToNewCallback, &old_to_new_data, items_count, popup_max_height_in_items);
 }
 
 #endif
 
-static const ImGuiDataTypeInfo GDataTypeInfo[] =
+static const BezGuiDataTypeInfo GDataTypeInfo[] =
 {
     { sizeof(char),             "S8",   "%d",   "%d"    },
     { sizeof(unsigned char),    "U8",   "%u",   "%u"    },
@@ -1846,92 +1843,92 @@ static const ImGuiDataTypeInfo GDataTypeInfo[] =
     { sizeof(bool),             "bool", "%d",   "%d"    },
     { 0,                        "char*","%s",   "%s"    },
 };
-IM_STATIC_ASSERT(IM_ARRAYSIZE(GDataTypeInfo) == ImGuiDataType_COUNT);
+IM_STATIC_ASSERT(IM_ARRAYSIZE(GDataTypeInfo) == BezGuiDataType_COUNT);
 
-const ImGuiDataTypeInfo* ImGui::DataTypeGetInfo(ImGuiDataType data_type)
+const BezGuiDataTypeInfo* BezGui::DataTypeGetInfo(BezGuiDataType data_type)
 {
-    IM_ASSERT(data_type >= 0 && data_type < ImGuiDataType_COUNT);
+    IM_ASSERT(data_type >= 0 && data_type < BezGuiDataType_COUNT);
     return &GDataTypeInfo[data_type];
 }
 
-int ImGui::DataTypeFormatString(char* buf, int buf_size, ImGuiDataType data_type, const void* p_data, const char* format)
+int BezGui::DataTypeFormatString(char* buf, int buf_size, BezGuiDataType data_type, const void* p_data, const char* format)
 {
 
-    if (data_type == ImGuiDataType_S32 || data_type == ImGuiDataType_U32)
+    if (data_type == BezGuiDataType_S32 || data_type == BezGuiDataType_U32)
         return ImFormatString(buf, buf_size, format, *(const ImU32*)p_data);
-    if (data_type == ImGuiDataType_S64 || data_type == ImGuiDataType_U64)
+    if (data_type == BezGuiDataType_S64 || data_type == BezGuiDataType_U64)
         return ImFormatString(buf, buf_size, format, *(const ImU64*)p_data);
-    if (data_type == ImGuiDataType_Float)
+    if (data_type == BezGuiDataType_Float)
         return ImFormatString(buf, buf_size, format, *(const float*)p_data);
-    if (data_type == ImGuiDataType_Double)
+    if (data_type == BezGuiDataType_Double)
         return ImFormatString(buf, buf_size, format, *(const double*)p_data);
-    if (data_type == ImGuiDataType_S8)
+    if (data_type == BezGuiDataType_S8)
         return ImFormatString(buf, buf_size, format, *(const ImS8*)p_data);
-    if (data_type == ImGuiDataType_U8)
+    if (data_type == BezGuiDataType_U8)
         return ImFormatString(buf, buf_size, format, *(const ImU8*)p_data);
-    if (data_type == ImGuiDataType_S16)
+    if (data_type == BezGuiDataType_S16)
         return ImFormatString(buf, buf_size, format, *(const ImS16*)p_data);
-    if (data_type == ImGuiDataType_U16)
+    if (data_type == BezGuiDataType_U16)
         return ImFormatString(buf, buf_size, format, *(const ImU16*)p_data);
     IM_ASSERT(0);
     return 0;
 }
 
-void ImGui::DataTypeApplyOp(ImGuiDataType data_type, int op, void* output, const void* arg1, const void* arg2)
+void BezGui::DataTypeApplyOp(BezGuiDataType data_type, int op, void* output, const void* arg1, const void* arg2)
 {
     IM_ASSERT(op == '+' || op == '-');
     switch (data_type)
     {
-        case ImGuiDataType_S8:
+        case BezGuiDataType_S8:
             if (op == '+') { *(ImS8*)output  = ImAddClampOverflow(*(const ImS8*)arg1,  *(const ImS8*)arg2,  IM_S8_MIN,  IM_S8_MAX); }
             if (op == '-') { *(ImS8*)output  = ImSubClampOverflow(*(const ImS8*)arg1,  *(const ImS8*)arg2,  IM_S8_MIN,  IM_S8_MAX); }
             return;
-        case ImGuiDataType_U8:
+        case BezGuiDataType_U8:
             if (op == '+') { *(ImU8*)output  = ImAddClampOverflow(*(const ImU8*)arg1,  *(const ImU8*)arg2,  IM_U8_MIN,  IM_U8_MAX); }
             if (op == '-') { *(ImU8*)output  = ImSubClampOverflow(*(const ImU8*)arg1,  *(const ImU8*)arg2,  IM_U8_MIN,  IM_U8_MAX); }
             return;
-        case ImGuiDataType_S16:
+        case BezGuiDataType_S16:
             if (op == '+') { *(ImS16*)output = ImAddClampOverflow(*(const ImS16*)arg1, *(const ImS16*)arg2, IM_S16_MIN, IM_S16_MAX); }
             if (op == '-') { *(ImS16*)output = ImSubClampOverflow(*(const ImS16*)arg1, *(const ImS16*)arg2, IM_S16_MIN, IM_S16_MAX); }
             return;
-        case ImGuiDataType_U16:
+        case BezGuiDataType_U16:
             if (op == '+') { *(ImU16*)output = ImAddClampOverflow(*(const ImU16*)arg1, *(const ImU16*)arg2, IM_U16_MIN, IM_U16_MAX); }
             if (op == '-') { *(ImU16*)output = ImSubClampOverflow(*(const ImU16*)arg1, *(const ImU16*)arg2, IM_U16_MIN, IM_U16_MAX); }
             return;
-        case ImGuiDataType_S32:
+        case BezGuiDataType_S32:
             if (op == '+') { *(ImS32*)output = ImAddClampOverflow(*(const ImS32*)arg1, *(const ImS32*)arg2, IM_S32_MIN, IM_S32_MAX); }
             if (op == '-') { *(ImS32*)output = ImSubClampOverflow(*(const ImS32*)arg1, *(const ImS32*)arg2, IM_S32_MIN, IM_S32_MAX); }
             return;
-        case ImGuiDataType_U32:
+        case BezGuiDataType_U32:
             if (op == '+') { *(ImU32*)output = ImAddClampOverflow(*(const ImU32*)arg1, *(const ImU32*)arg2, IM_U32_MIN, IM_U32_MAX); }
             if (op == '-') { *(ImU32*)output = ImSubClampOverflow(*(const ImU32*)arg1, *(const ImU32*)arg2, IM_U32_MIN, IM_U32_MAX); }
             return;
-        case ImGuiDataType_S64:
+        case BezGuiDataType_S64:
             if (op == '+') { *(ImS64*)output = ImAddClampOverflow(*(const ImS64*)arg1, *(const ImS64*)arg2, IM_S64_MIN, IM_S64_MAX); }
             if (op == '-') { *(ImS64*)output = ImSubClampOverflow(*(const ImS64*)arg1, *(const ImS64*)arg2, IM_S64_MIN, IM_S64_MAX); }
             return;
-        case ImGuiDataType_U64:
+        case BezGuiDataType_U64:
             if (op == '+') { *(ImU64*)output = ImAddClampOverflow(*(const ImU64*)arg1, *(const ImU64*)arg2, IM_U64_MIN, IM_U64_MAX); }
             if (op == '-') { *(ImU64*)output = ImSubClampOverflow(*(const ImU64*)arg1, *(const ImU64*)arg2, IM_U64_MIN, IM_U64_MAX); }
             return;
-        case ImGuiDataType_Float:
+        case BezGuiDataType_Float:
             if (op == '+') { *(float*)output = *(const float*)arg1 + *(const float*)arg2; }
             if (op == '-') { *(float*)output = *(const float*)arg1 - *(const float*)arg2; }
             return;
-        case ImGuiDataType_Double:
+        case BezGuiDataType_Double:
             if (op == '+') { *(double*)output = *(const double*)arg1 + *(const double*)arg2; }
             if (op == '-') { *(double*)output = *(const double*)arg1 - *(const double*)arg2; }
             return;
-        case ImGuiDataType_COUNT: break;
+        case BezGuiDataType_COUNT: break;
     }
     IM_ASSERT(0);
 }
 
-bool ImGui::DataTypeApplyFromText(const char* buf, ImGuiDataType data_type, void* p_data, const char* format, void* p_data_when_empty)
+bool BezGui::DataTypeApplyFromText(const char* buf, BezGuiDataType data_type, void* p_data, const char* format, void* p_data_when_empty)
 {
 
-    const ImGuiDataTypeInfo* type_info = DataTypeGetInfo(data_type);
-    ImGuiDataTypeStorage data_backup;
+    const BezGuiDataTypeInfo* type_info = DataTypeGetInfo(data_type);
+    BezGuiDataTypeStorage data_backup;
     memcpy(&data_backup, p_data, type_info->Size);
 
     while (ImCharIsBlankA(*buf))
@@ -1947,7 +1944,7 @@ bool ImGui::DataTypeApplyFromText(const char* buf, ImGuiDataType data_type, void
     }
 
     char format_sanitized[32];
-    if (data_type == ImGuiDataType_Float || data_type == ImGuiDataType_Double)
+    if (data_type == BezGuiDataType_Float || data_type == BezGuiDataType_Double)
         format = type_info->ScanFmt;
     else
         format = ImParseFormatSanitizeForScanning(format, format_sanitized, IM_ARRAYSIZE(format_sanitized));
@@ -1957,13 +1954,13 @@ bool ImGui::DataTypeApplyFromText(const char* buf, ImGuiDataType data_type, void
         return false;
     if (type_info->Size < 4)
     {
-        if (data_type == ImGuiDataType_S8)
+        if (data_type == BezGuiDataType_S8)
             *(ImS8*)p_data = (ImS8)ImClamp(v32, (int)IM_S8_MIN, (int)IM_S8_MAX);
-        else if (data_type == ImGuiDataType_U8)
+        else if (data_type == BezGuiDataType_U8)
             *(ImU8*)p_data = (ImU8)ImClamp(v32, (int)IM_U8_MIN, (int)IM_U8_MAX);
-        else if (data_type == ImGuiDataType_S16)
+        else if (data_type == BezGuiDataType_S16)
             *(ImS16*)p_data = (ImS16)ImClamp(v32, (int)IM_S16_MIN, (int)IM_S16_MAX);
-        else if (data_type == ImGuiDataType_U16)
+        else if (data_type == BezGuiDataType_U16)
             *(ImU16*)p_data = (ImU16)ImClamp(v32, (int)IM_U16_MIN, (int)IM_U16_MAX);
         else
             IM_ASSERT(0);
@@ -1980,21 +1977,21 @@ static int DataTypeCompareT(const T* lhs, const T* rhs)
     return 0;
 }
 
-int ImGui::DataTypeCompare(ImGuiDataType data_type, const void* arg_1, const void* arg_2)
+int BezGui::DataTypeCompare(BezGuiDataType data_type, const void* arg_1, const void* arg_2)
 {
     switch (data_type)
     {
-    case ImGuiDataType_S8:     return DataTypeCompareT<ImS8  >((const ImS8*  )arg_1, (const ImS8*  )arg_2);
-    case ImGuiDataType_U8:     return DataTypeCompareT<ImU8  >((const ImU8*  )arg_1, (const ImU8*  )arg_2);
-    case ImGuiDataType_S16:    return DataTypeCompareT<ImS16 >((const ImS16* )arg_1, (const ImS16* )arg_2);
-    case ImGuiDataType_U16:    return DataTypeCompareT<ImU16 >((const ImU16* )arg_1, (const ImU16* )arg_2);
-    case ImGuiDataType_S32:    return DataTypeCompareT<ImS32 >((const ImS32* )arg_1, (const ImS32* )arg_2);
-    case ImGuiDataType_U32:    return DataTypeCompareT<ImU32 >((const ImU32* )arg_1, (const ImU32* )arg_2);
-    case ImGuiDataType_S64:    return DataTypeCompareT<ImS64 >((const ImS64* )arg_1, (const ImS64* )arg_2);
-    case ImGuiDataType_U64:    return DataTypeCompareT<ImU64 >((const ImU64* )arg_1, (const ImU64* )arg_2);
-    case ImGuiDataType_Float:  return DataTypeCompareT<float >((const float* )arg_1, (const float* )arg_2);
-    case ImGuiDataType_Double: return DataTypeCompareT<double>((const double*)arg_1, (const double*)arg_2);
-    case ImGuiDataType_COUNT:  break;
+    case BezGuiDataType_S8:     return DataTypeCompareT<ImS8  >((const ImS8*  )arg_1, (const ImS8*  )arg_2);
+    case BezGuiDataType_U8:     return DataTypeCompareT<ImU8  >((const ImU8*  )arg_1, (const ImU8*  )arg_2);
+    case BezGuiDataType_S16:    return DataTypeCompareT<ImS16 >((const ImS16* )arg_1, (const ImS16* )arg_2);
+    case BezGuiDataType_U16:    return DataTypeCompareT<ImU16 >((const ImU16* )arg_1, (const ImU16* )arg_2);
+    case BezGuiDataType_S32:    return DataTypeCompareT<ImS32 >((const ImS32* )arg_1, (const ImS32* )arg_2);
+    case BezGuiDataType_U32:    return DataTypeCompareT<ImU32 >((const ImU32* )arg_1, (const ImU32* )arg_2);
+    case BezGuiDataType_S64:    return DataTypeCompareT<ImS64 >((const ImS64* )arg_1, (const ImS64* )arg_2);
+    case BezGuiDataType_U64:    return DataTypeCompareT<ImU64 >((const ImU64* )arg_1, (const ImU64* )arg_2);
+    case BezGuiDataType_Float:  return DataTypeCompareT<float >((const float* )arg_1, (const float* )arg_2);
+    case BezGuiDataType_Double: return DataTypeCompareT<double>((const double*)arg_1, (const double*)arg_2);
+    case BezGuiDataType_COUNT:  break;
     }
     IM_ASSERT(0);
     return 0;
@@ -2009,29 +2006,29 @@ static bool DataTypeClampT(T* v, const T* v_min, const T* v_max)
     return false;
 }
 
-bool ImGui::DataTypeClamp(ImGuiDataType data_type, void* p_data, const void* p_min, const void* p_max)
+bool BezGui::DataTypeClamp(BezGuiDataType data_type, void* p_data, const void* p_min, const void* p_max)
 {
     switch (data_type)
     {
-    case ImGuiDataType_S8:     return DataTypeClampT<ImS8  >((ImS8*  )p_data, (const ImS8*  )p_min, (const ImS8*  )p_max);
-    case ImGuiDataType_U8:     return DataTypeClampT<ImU8  >((ImU8*  )p_data, (const ImU8*  )p_min, (const ImU8*  )p_max);
-    case ImGuiDataType_S16:    return DataTypeClampT<ImS16 >((ImS16* )p_data, (const ImS16* )p_min, (const ImS16* )p_max);
-    case ImGuiDataType_U16:    return DataTypeClampT<ImU16 >((ImU16* )p_data, (const ImU16* )p_min, (const ImU16* )p_max);
-    case ImGuiDataType_S32:    return DataTypeClampT<ImS32 >((ImS32* )p_data, (const ImS32* )p_min, (const ImS32* )p_max);
-    case ImGuiDataType_U32:    return DataTypeClampT<ImU32 >((ImU32* )p_data, (const ImU32* )p_min, (const ImU32* )p_max);
-    case ImGuiDataType_S64:    return DataTypeClampT<ImS64 >((ImS64* )p_data, (const ImS64* )p_min, (const ImS64* )p_max);
-    case ImGuiDataType_U64:    return DataTypeClampT<ImU64 >((ImU64* )p_data, (const ImU64* )p_min, (const ImU64* )p_max);
-    case ImGuiDataType_Float:  return DataTypeClampT<float >((float* )p_data, (const float* )p_min, (const float* )p_max);
-    case ImGuiDataType_Double: return DataTypeClampT<double>((double*)p_data, (const double*)p_min, (const double*)p_max);
-    case ImGuiDataType_COUNT:  break;
+    case BezGuiDataType_S8:     return DataTypeClampT<ImS8  >((ImS8*  )p_data, (const ImS8*  )p_min, (const ImS8*  )p_max);
+    case BezGuiDataType_U8:     return DataTypeClampT<ImU8  >((ImU8*  )p_data, (const ImU8*  )p_min, (const ImU8*  )p_max);
+    case BezGuiDataType_S16:    return DataTypeClampT<ImS16 >((ImS16* )p_data, (const ImS16* )p_min, (const ImS16* )p_max);
+    case BezGuiDataType_U16:    return DataTypeClampT<ImU16 >((ImU16* )p_data, (const ImU16* )p_min, (const ImU16* )p_max);
+    case BezGuiDataType_S32:    return DataTypeClampT<ImS32 >((ImS32* )p_data, (const ImS32* )p_min, (const ImS32* )p_max);
+    case BezGuiDataType_U32:    return DataTypeClampT<ImU32 >((ImU32* )p_data, (const ImU32* )p_min, (const ImU32* )p_max);
+    case BezGuiDataType_S64:    return DataTypeClampT<ImS64 >((ImS64* )p_data, (const ImS64* )p_min, (const ImS64* )p_max);
+    case BezGuiDataType_U64:    return DataTypeClampT<ImU64 >((ImU64* )p_data, (const ImU64* )p_min, (const ImU64* )p_max);
+    case BezGuiDataType_Float:  return DataTypeClampT<float >((float* )p_data, (const float* )p_min, (const float* )p_max);
+    case BezGuiDataType_Double: return DataTypeClampT<double>((double*)p_data, (const double*)p_min, (const double*)p_max);
+    case BezGuiDataType_COUNT:  break;
     }
     IM_ASSERT(0);
     return false;
 }
 
-bool ImGui::DataTypeIsZero(ImGuiDataType data_type, const void* p_data)
+bool BezGui::DataTypeIsZero(BezGuiDataType data_type, const void* p_data)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     return DataTypeCompare(data_type, p_data, &g.DataTypeZeroValue) == 0;
 }
 
@@ -2044,10 +2041,10 @@ static float GetMinimumStepAtDecimalPrecision(int decimal_precision)
 }
 
 template<typename TYPE>
-TYPE ImGui::RoundScalarWithFormatT(const char* format, ImGuiDataType data_type, TYPE v)
+TYPE BezGui::RoundScalarWithFormatT(const char* format, BezGuiDataType data_type, TYPE v)
 {
     IM_UNUSED(data_type);
-    IM_ASSERT(data_type == ImGuiDataType_Float || data_type == ImGuiDataType_Double);
+    IM_ASSERT(data_type == BezGuiDataType_Float || data_type == BezGuiDataType_Double);
     const char* fmt_start = ImParseFormatFindStart(format);
     if (fmt_start[0] != '%' || fmt_start[1] == '%')
         return v;
@@ -2067,39 +2064,39 @@ TYPE ImGui::RoundScalarWithFormatT(const char* format, ImGuiDataType data_type, 
 }
 
 template<typename TYPE, typename SIGNEDTYPE, typename FLOATTYPE>
-bool ImGui::DragBehaviorT(ImGuiDataType data_type, TYPE* v, float v_speed, const TYPE v_min, const TYPE v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragBehaviorT(BezGuiDataType data_type, TYPE* v, float v_speed, const TYPE v_min, const TYPE v_max, const char* format, BezGuiSliderFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    const ImGuiAxis axis = (flags & ImGuiSliderFlags_Vertical) ? ImGuiAxis_Y : ImGuiAxis_X;
-    const bool is_bounded = (v_min < v_max) || ((v_min == v_max) && (v_min != 0.0f || (flags & ImGuiSliderFlags_ClampZeroRange)));
-    const bool is_wrapped = is_bounded && (flags & ImGuiSliderFlags_WrapAround);
-    const bool is_logarithmic = (flags & ImGuiSliderFlags_Logarithmic) != 0;
-    const bool is_floating_point = (data_type == ImGuiDataType_Float) || (data_type == ImGuiDataType_Double);
+    BezGuiContext& g = *GBezGui;
+    const BezGuiAxis axis = (flags & BezGuiSliderFlags_Vertical) ? BezGuiAxis_Y : BezGuiAxis_X;
+    const bool is_bounded = (v_min < v_max) || ((v_min == v_max) && (v_min != 0.0f || (flags & BezGuiSliderFlags_ClampZeroRange)));
+    const bool is_wrapped = is_bounded && (flags & BezGuiSliderFlags_WrapAround);
+    const bool is_logarithmic = (flags & BezGuiSliderFlags_Logarithmic) != 0;
+    const bool is_floating_point = (data_type == BezGuiDataType_Float) || (data_type == BezGuiDataType_Double);
 
     if (v_speed == 0.0f && is_bounded && (v_max - v_min < FLT_MAX))
         v_speed = (float)((v_max - v_min) * g.DragSpeedDefaultRatio);
 
     float adjust_delta = 0.0f;
-    if (g.ActiveIdSource == ImGuiInputSource_Mouse && IsMousePosValid() && IsMouseDragPastThreshold(0, g.IO.MouseDragThreshold * DRAG_MOUSE_THRESHOLD_FACTOR))
+    if (g.ActiveIdSource == BezGuiInputSource_Mouse && IsMousePosValid() && IsMouseDragPastThreshold(0, g.IO.MouseDragThreshold * DRAG_MOUSE_THRESHOLD_FACTOR))
     {
         adjust_delta = g.IO.MouseDelta[axis];
-        if (g.IO.KeyAlt && !(flags & ImGuiSliderFlags_NoSpeedTweaks))
+        if (g.IO.KeyAlt && !(flags & BezGuiSliderFlags_NoSpeedTweaks))
             adjust_delta *= 1.0f / 100.0f;
-        if (g.IO.KeyShift && !(flags & ImGuiSliderFlags_NoSpeedTweaks))
+        if (g.IO.KeyShift && !(flags & BezGuiSliderFlags_NoSpeedTweaks))
             adjust_delta *= 10.0f;
     }
-    else if (g.ActiveIdSource == ImGuiInputSource_Keyboard || g.ActiveIdSource == ImGuiInputSource_Gamepad)
+    else if (g.ActiveIdSource == BezGuiInputSource_Keyboard || g.ActiveIdSource == BezGuiInputSource_Gamepad)
     {
         const int decimal_precision = is_floating_point ? ImParseFormatPrecision(format, 3) : 0;
-        const bool tweak_slow = IsKeyDown((g.NavInputSource == ImGuiInputSource_Gamepad) ? ImGuiKey_NavGamepadTweakSlow : ImGuiKey_NavKeyboardTweakSlow);
-        const bool tweak_fast = IsKeyDown((g.NavInputSource == ImGuiInputSource_Gamepad) ? ImGuiKey_NavGamepadTweakFast : ImGuiKey_NavKeyboardTweakFast);
-        const float tweak_factor = (flags & ImGuiSliderFlags_NoSpeedTweaks) ? 1.0f : tweak_slow ? 1.0f / 10.0f : tweak_fast ? 10.0f : 1.0f;
+        const bool tweak_slow = IsKeyDown((g.NavInputSource == BezGuiInputSource_Gamepad) ? BezGuiKey_NavGamepadTweakSlow : BezGuiKey_NavKeyboardTweakSlow);
+        const bool tweak_fast = IsKeyDown((g.NavInputSource == BezGuiInputSource_Gamepad) ? BezGuiKey_NavGamepadTweakFast : BezGuiKey_NavKeyboardTweakFast);
+        const float tweak_factor = (flags & BezGuiSliderFlags_NoSpeedTweaks) ? 1.0f : tweak_slow ? 1.0f / 10.0f : tweak_fast ? 10.0f : 1.0f;
         adjust_delta = GetNavTweakPressedAmount(axis) * tweak_factor;
         v_speed = ImMax(v_speed, GetMinimumStepAtDecimalPrecision(decimal_precision));
     }
     adjust_delta *= v_speed;
 
-    if (axis == ImGuiAxis_Y)
+    if (axis == BezGuiAxis_Y)
         adjust_delta = -adjust_delta;
 
     if (is_logarithmic && (v_max - v_min < FLT_MAX) && ((v_max - v_min) > 0.000001f))
@@ -2142,7 +2139,7 @@ bool ImGui::DragBehaviorT(ImGuiDataType data_type, TYPE* v, float v_speed, const
         v_cur += (SIGNEDTYPE)g.DragCurrentAccum;
     }
 
-    if (is_floating_point && !(flags & ImGuiSliderFlags_NoRoundToFormat))
+    if (is_floating_point && !(flags & BezGuiSliderFlags_NoRoundToFormat))
         v_cur = RoundScalarWithFormatT<TYPE>(format, data_type, v_cur);
 
     g.DragCurrentAccumDirty = false;
@@ -2186,61 +2183,61 @@ bool ImGui::DragBehaviorT(ImGuiDataType data_type, TYPE* v, float v_speed, const
     return true;
 }
 
-bool ImGui::DragBehavior(ImGuiID id, ImGuiDataType data_type, void* p_v, float v_speed, const void* p_min, const void* p_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragBehavior(BezGuiID id, BezGuiDataType data_type, void* p_v, float v_speed, const void* p_min, const void* p_max, const char* format, BezGuiSliderFlags flags)
 {
 
-    IM_ASSERT((flags == 1 || (flags & ImGuiSliderFlags_InvalidMask_) == 0) && "Invalid ImGuiSliderFlags flags! Has the legacy 'float power' argument been mistakenly cast to flags? Call function with ImGuiSliderFlags_Logarithmic flags instead.");
+    IM_ASSERT((flags == 1 || (flags & BezGuiSliderFlags_InvalidMask_) == 0) && "Invalid BezGuiSliderFlags flags! Has the legacy 'float power' argument been mistakenly cast to flags? Call function with BezGuiSliderFlags_Logarithmic flags instead.");
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     if (g.ActiveId == id)
     {
 
-        if (g.ActiveIdSource == ImGuiInputSource_Mouse && !g.IO.MouseDown[0])
+        if (g.ActiveIdSource == BezGuiInputSource_Mouse && !g.IO.MouseDown[0])
             ClearActiveID();
-        else if ((g.ActiveIdSource == ImGuiInputSource_Keyboard || g.ActiveIdSource == ImGuiInputSource_Gamepad) && g.NavActivatePressedId == id && !g.ActiveIdIsJustActivated)
+        else if ((g.ActiveIdSource == BezGuiInputSource_Keyboard || g.ActiveIdSource == BezGuiInputSource_Gamepad) && g.NavActivatePressedId == id && !g.ActiveIdIsJustActivated)
             ClearActiveID();
     }
     if (g.ActiveId != id)
         return false;
-    if ((g.LastItemData.ItemFlags & ImGuiItemFlags_ReadOnly) || (flags & ImGuiSliderFlags_ReadOnly))
+    if ((g.LastItemData.ItemFlags & BezGuiItemFlags_ReadOnly) || (flags & BezGuiSliderFlags_ReadOnly))
         return false;
 
     switch (data_type)
     {
-    case ImGuiDataType_S8:     { ImS32 v32 = (ImS32)*(ImS8*)p_v;  bool r = DragBehaviorT<ImS32, ImS32, float>(ImGuiDataType_S32, &v32, v_speed, p_min ? *(const ImS8*) p_min : IM_S8_MIN,  p_max ? *(const ImS8*)p_max  : IM_S8_MAX,  format, flags); if (r) *(ImS8*)p_v = (ImS8)v32; return r; }
-    case ImGuiDataType_U8:     { ImU32 v32 = (ImU32)*(ImU8*)p_v;  bool r = DragBehaviorT<ImU32, ImS32, float>(ImGuiDataType_U32, &v32, v_speed, p_min ? *(const ImU8*) p_min : IM_U8_MIN,  p_max ? *(const ImU8*)p_max  : IM_U8_MAX,  format, flags); if (r) *(ImU8*)p_v = (ImU8)v32; return r; }
-    case ImGuiDataType_S16:    { ImS32 v32 = (ImS32)*(ImS16*)p_v; bool r = DragBehaviorT<ImS32, ImS32, float>(ImGuiDataType_S32, &v32, v_speed, p_min ? *(const ImS16*)p_min : IM_S16_MIN, p_max ? *(const ImS16*)p_max : IM_S16_MAX, format, flags); if (r) *(ImS16*)p_v = (ImS16)v32; return r; }
-    case ImGuiDataType_U16:    { ImU32 v32 = (ImU32)*(ImU16*)p_v; bool r = DragBehaviorT<ImU32, ImS32, float>(ImGuiDataType_U32, &v32, v_speed, p_min ? *(const ImU16*)p_min : IM_U16_MIN, p_max ? *(const ImU16*)p_max : IM_U16_MAX, format, flags); if (r) *(ImU16*)p_v = (ImU16)v32; return r; }
-    case ImGuiDataType_S32:    return DragBehaviorT<ImS32, ImS32, float >(data_type, (ImS32*)p_v,  v_speed, p_min ? *(const ImS32* )p_min : IM_S32_MIN, p_max ? *(const ImS32* )p_max : IM_S32_MAX, format, flags);
-    case ImGuiDataType_U32:    return DragBehaviorT<ImU32, ImS32, float >(data_type, (ImU32*)p_v,  v_speed, p_min ? *(const ImU32* )p_min : IM_U32_MIN, p_max ? *(const ImU32* )p_max : IM_U32_MAX, format, flags);
-    case ImGuiDataType_S64:    return DragBehaviorT<ImS64, ImS64, double>(data_type, (ImS64*)p_v,  v_speed, p_min ? *(const ImS64* )p_min : IM_S64_MIN, p_max ? *(const ImS64* )p_max : IM_S64_MAX, format, flags);
-    case ImGuiDataType_U64:    return DragBehaviorT<ImU64, ImS64, double>(data_type, (ImU64*)p_v,  v_speed, p_min ? *(const ImU64* )p_min : IM_U64_MIN, p_max ? *(const ImU64* )p_max : IM_U64_MAX, format, flags);
-    case ImGuiDataType_Float:  return DragBehaviorT<float, float, float >(data_type, (float*)p_v,  v_speed, p_min ? *(const float* )p_min : -FLT_MAX,   p_max ? *(const float* )p_max : FLT_MAX,    format, flags);
-    case ImGuiDataType_Double: return DragBehaviorT<double,double,double>(data_type, (double*)p_v, v_speed, p_min ? *(const double*)p_min : -DBL_MAX,   p_max ? *(const double*)p_max : DBL_MAX,    format, flags);
-    case ImGuiDataType_COUNT:  break;
+    case BezGuiDataType_S8:     { ImS32 v32 = (ImS32)*(ImS8*)p_v;  bool r = DragBehaviorT<ImS32, ImS32, float>(BezGuiDataType_S32, &v32, v_speed, p_min ? *(const ImS8*) p_min : IM_S8_MIN,  p_max ? *(const ImS8*)p_max  : IM_S8_MAX,  format, flags); if (r) *(ImS8*)p_v = (ImS8)v32; return r; }
+    case BezGuiDataType_U8:     { ImU32 v32 = (ImU32)*(ImU8*)p_v;  bool r = DragBehaviorT<ImU32, ImS32, float>(BezGuiDataType_U32, &v32, v_speed, p_min ? *(const ImU8*) p_min : IM_U8_MIN,  p_max ? *(const ImU8*)p_max  : IM_U8_MAX,  format, flags); if (r) *(ImU8*)p_v = (ImU8)v32; return r; }
+    case BezGuiDataType_S16:    { ImS32 v32 = (ImS32)*(ImS16*)p_v; bool r = DragBehaviorT<ImS32, ImS32, float>(BezGuiDataType_S32, &v32, v_speed, p_min ? *(const ImS16*)p_min : IM_S16_MIN, p_max ? *(const ImS16*)p_max : IM_S16_MAX, format, flags); if (r) *(ImS16*)p_v = (ImS16)v32; return r; }
+    case BezGuiDataType_U16:    { ImU32 v32 = (ImU32)*(ImU16*)p_v; bool r = DragBehaviorT<ImU32, ImS32, float>(BezGuiDataType_U32, &v32, v_speed, p_min ? *(const ImU16*)p_min : IM_U16_MIN, p_max ? *(const ImU16*)p_max : IM_U16_MAX, format, flags); if (r) *(ImU16*)p_v = (ImU16)v32; return r; }
+    case BezGuiDataType_S32:    return DragBehaviorT<ImS32, ImS32, float >(data_type, (ImS32*)p_v,  v_speed, p_min ? *(const ImS32* )p_min : IM_S32_MIN, p_max ? *(const ImS32* )p_max : IM_S32_MAX, format, flags);
+    case BezGuiDataType_U32:    return DragBehaviorT<ImU32, ImS32, float >(data_type, (ImU32*)p_v,  v_speed, p_min ? *(const ImU32* )p_min : IM_U32_MIN, p_max ? *(const ImU32* )p_max : IM_U32_MAX, format, flags);
+    case BezGuiDataType_S64:    return DragBehaviorT<ImS64, ImS64, double>(data_type, (ImS64*)p_v,  v_speed, p_min ? *(const ImS64* )p_min : IM_S64_MIN, p_max ? *(const ImS64* )p_max : IM_S64_MAX, format, flags);
+    case BezGuiDataType_U64:    return DragBehaviorT<ImU64, ImS64, double>(data_type, (ImU64*)p_v,  v_speed, p_min ? *(const ImU64* )p_min : IM_U64_MIN, p_max ? *(const ImU64* )p_max : IM_U64_MAX, format, flags);
+    case BezGuiDataType_Float:  return DragBehaviorT<float, float, float >(data_type, (float*)p_v,  v_speed, p_min ? *(const float* )p_min : -FLT_MAX,   p_max ? *(const float* )p_max : FLT_MAX,    format, flags);
+    case BezGuiDataType_Double: return DragBehaviorT<double,double,double>(data_type, (double*)p_v, v_speed, p_min ? *(const double*)p_min : -DBL_MAX,   p_max ? *(const double*)p_max : DBL_MAX,    format, flags);
+    case BezGuiDataType_COUNT:  break;
     }
     IM_ASSERT(0);
     return false;
 }
 
-bool ImGui::DragScalar(const char* label, ImGuiDataType data_type, void* p_data, float v_speed, const void* p_min, const void* p_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragScalar(const char* label, BezGuiDataType data_type, void* p_data, float v_speed, const void* p_min, const void* p_max, const char* format, BezGuiSliderFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
-    const ImGuiID id = window->GetID(label);
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
+    const BezGuiID id = window->GetID(label);
     const float w = CalcItemWidth();
 
     const ImVec2 label_size = CalcTextSize(label, NULL, true);
     const ImRect frame_bb(window->DC.CursorPos, window->DC.CursorPos + ImVec2(w, label_size.y + style.FramePadding.y * 2.0f));
     const ImRect total_bb(frame_bb.Min, frame_bb.Max + ImVec2(label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f, 0.0f));
 
-    const bool temp_input_allowed = (flags & ImGuiSliderFlags_NoInput) == 0;
+    const bool temp_input_allowed = (flags & BezGuiSliderFlags_NoInput) == 0;
     ItemSize(total_bb, style.FramePadding.y);
-    if (!ItemAdd(total_bb, id, &frame_bb, temp_input_allowed ? ImGuiItemFlags_Inputable : 0))
+    if (!ItemAdd(total_bb, id, &frame_bb, temp_input_allowed ? BezGuiItemFlags_Inputable : 0))
         return false;
 
     if (format == NULL)
@@ -2251,20 +2248,20 @@ bool ImGui::DragScalar(const char* label, ImGuiDataType data_type, void* p_data,
     if (!temp_input_is_active)
     {
 
-        const bool clicked = hovered && IsMouseClicked(0, ImGuiInputFlags_None, id);
-        const bool double_clicked = (hovered && g.IO.MouseClickedCount[0] == 2 && TestKeyOwner(ImGuiKey_MouseLeft, id));
+        const bool clicked = hovered && IsMouseClicked(0, BezGuiInputFlags_None, id);
+        const bool double_clicked = (hovered && g.IO.MouseClickedCount[0] == 2 && TestKeyOwner(BezGuiKey_MouseLeft, id));
         const bool make_active = (clicked || double_clicked || g.NavActivateId == id);
         if (make_active && (clicked || double_clicked))
-            SetKeyOwner(ImGuiKey_MouseLeft, id);
+            SetKeyOwner(BezGuiKey_MouseLeft, id);
         if (make_active && temp_input_allowed)
-            if ((clicked && g.IO.KeyCtrl) || double_clicked || (g.NavActivateId == id && (g.NavActivateFlags & ImGuiActivateFlags_PreferInput)))
+            if ((clicked && g.IO.KeyCtrl) || double_clicked || (g.NavActivateId == id && (g.NavActivateFlags & BezGuiActivateFlags_PreferInput)))
                 temp_input_is_active = true;
 
         if (g.IO.ConfigDragClickToInputText && temp_input_allowed && !temp_input_is_active)
             if (g.ActiveId == id && hovered && g.IO.MouseReleased[0] && !IsMouseDragPastThreshold(0, g.IO.MouseDragThreshold * DRAG_MOUSE_THRESHOLD_FACTOR))
             {
                 g.NavActivateId = id;
-                g.NavActivateFlags = ImGuiActivateFlags_PreferInput;
+                g.NavActivateFlags = BezGuiActivateFlags_PreferInput;
                 temp_input_is_active = true;
             }
 
@@ -2276,7 +2273,7 @@ bool ImGui::DragScalar(const char* label, ImGuiDataType data_type, void* p_data,
             SetActiveID(id, window);
             SetFocusID(id, window);
             FocusWindow(window);
-            g.ActiveIdUsingNavDirMask = (1 << ImGuiDir_Left) | (1 << ImGuiDir_Right);
+            g.ActiveIdUsingNavDirMask = (1 << BezGuiDir_Left) | (1 << BezGuiDir_Right);
         }
     }
 
@@ -2284,18 +2281,18 @@ bool ImGui::DragScalar(const char* label, ImGuiDataType data_type, void* p_data,
     {
 
         bool clamp_enabled = false;
-        if ((flags & ImGuiSliderFlags_ClampOnInput) && (p_min != NULL || p_max != NULL))
+        if ((flags & BezGuiSliderFlags_ClampOnInput) && (p_min != NULL || p_max != NULL))
         {
             const int clamp_range_dir = (p_min != NULL && p_max != NULL) ? DataTypeCompare(data_type, p_min, p_max) : 0;
             if (p_min == NULL || p_max == NULL || clamp_range_dir < 0)
                 clamp_enabled = true;
             else if (clamp_range_dir == 0)
-                clamp_enabled = DataTypeIsZero(data_type, p_min) ? ((flags & ImGuiSliderFlags_ClampZeroRange) != 0) : true;
+                clamp_enabled = DataTypeIsZero(data_type, p_min) ? ((flags & BezGuiSliderFlags_ClampZeroRange) != 0) : true;
         }
         return TempInputScalar(frame_bb, id, label, data_type, p_data, format, clamp_enabled ? p_min : NULL, clamp_enabled ? p_max : NULL);
     }
 
-    const ImU32 frame_col = GetColorU32(g.ActiveId == id ? ImGuiCol_FrameBgActive : hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg);
+    const ImU32 frame_col = GetColorU32(g.ActiveId == id ? BezGuiCol_FrameBgActive : hovered ? BezGuiCol_FrameBgHovered : BezGuiCol_FrameBg);
     RenderNavCursor(frame_bb, id);
     RenderFrame(frame_bb.Min, frame_bb.Max, frame_col, true, style.FrameRounding);
 
@@ -2312,17 +2309,17 @@ bool ImGui::DragScalar(const char* label, ImGuiDataType data_type, void* p_data,
     if (label_size.x > 0.0f)
         RenderText(ImVec2(frame_bb.Max.x + style.ItemInnerSpacing.x, frame_bb.Min.y + style.FramePadding.y), label);
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | (temp_input_allowed ? ImGuiItemStatusFlags_Inputable : 0));
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | (temp_input_allowed ? BezGuiItemStatusFlags_Inputable : 0));
     return value_changed;
 }
 
-bool ImGui::DragScalarN(const char* label, ImGuiDataType data_type, void* p_data, int components, float v_speed, const void* p_min, const void* p_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragScalarN(const char* label, BezGuiDataType data_type, void* p_data, int components, float v_speed, const void* p_min, const void* p_max, const char* format, BezGuiSliderFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     bool value_changed = false;
     BeginGroup();
     PushID(label);
@@ -2351,48 +2348,48 @@ bool ImGui::DragScalarN(const char* label, ImGuiDataType data_type, void* p_data
     return value_changed;
 }
 
-bool ImGui::DragFloat(const char* label, float* v, float v_speed, float v_min, float v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragFloat(const char* label, float* v, float v_speed, float v_min, float v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return DragScalar(label, ImGuiDataType_Float, v, v_speed, &v_min, &v_max, format, flags);
+    return DragScalar(label, BezGuiDataType_Float, v, v_speed, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::DragFloat2(const char* label, float v[2], float v_speed, float v_min, float v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragFloat2(const char* label, float v[2], float v_speed, float v_min, float v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return DragScalarN(label, ImGuiDataType_Float, v, 2, v_speed, &v_min, &v_max, format, flags);
+    return DragScalarN(label, BezGuiDataType_Float, v, 2, v_speed, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::DragFloat3(const char* label, float v[3], float v_speed, float v_min, float v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragFloat3(const char* label, float v[3], float v_speed, float v_min, float v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return DragScalarN(label, ImGuiDataType_Float, v, 3, v_speed, &v_min, &v_max, format, flags);
+    return DragScalarN(label, BezGuiDataType_Float, v, 3, v_speed, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::DragFloat4(const char* label, float v[4], float v_speed, float v_min, float v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragFloat4(const char* label, float v[4], float v_speed, float v_min, float v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return DragScalarN(label, ImGuiDataType_Float, v, 4, v_speed, &v_min, &v_max, format, flags);
+    return DragScalarN(label, BezGuiDataType_Float, v, 4, v_speed, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::DragFloatRange2(const char* label, float* v_current_min, float* v_current_max, float v_speed, float v_min, float v_max, const char* format, const char* format_max, ImGuiSliderFlags flags)
+bool BezGui::DragFloatRange2(const char* label, float* v_current_min, float* v_current_max, float v_speed, float v_min, float v_max, const char* format, const char* format_max, BezGuiSliderFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     PushID(label);
     BeginGroup();
     PushMultiItemsWidths(2, CalcItemWidth());
 
     float min_min = (v_min >= v_max) ? -FLT_MAX : v_min;
     float min_max = (v_min >= v_max) ? *v_current_max : ImMin(v_max, *v_current_max);
-    ImGuiSliderFlags min_flags = flags | ((min_min == min_max) ? ImGuiSliderFlags_ReadOnly : 0);
-    bool value_changed = DragScalar("##min", ImGuiDataType_Float, v_current_min, v_speed, &min_min, &min_max, format, min_flags);
+    BezGuiSliderFlags min_flags = flags | ((min_min == min_max) ? BezGuiSliderFlags_ReadOnly : 0);
+    bool value_changed = DragScalar("##min", BezGuiDataType_Float, v_current_min, v_speed, &min_min, &min_max, format, min_flags);
     PopItemWidth();
     SameLine(0, g.Style.ItemInnerSpacing.x);
 
     float max_min = (v_min >= v_max) ? *v_current_min : ImMax(v_min, *v_current_min);
     float max_max = (v_min >= v_max) ? FLT_MAX : v_max;
-    ImGuiSliderFlags max_flags = flags | ((max_min == max_max) ? ImGuiSliderFlags_ReadOnly : 0);
-    value_changed |= DragScalar("##max", ImGuiDataType_Float, v_current_max, v_speed, &max_min, &max_max, format_max ? format_max : format, max_flags);
+    BezGuiSliderFlags max_flags = flags | ((max_min == max_max) ? BezGuiSliderFlags_ReadOnly : 0);
+    value_changed |= DragScalar("##max", BezGuiDataType_Float, v_current_max, v_speed, &max_min, &max_max, format_max ? format_max : format, max_flags);
     PopItemWidth();
     SameLine(0, g.Style.ItemInnerSpacing.x);
 
@@ -2403,47 +2400,47 @@ bool ImGui::DragFloatRange2(const char* label, float* v_current_min, float* v_cu
     return value_changed;
 }
 
-bool ImGui::DragInt(const char* label, int* v, float v_speed, int v_min, int v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragInt(const char* label, int* v, float v_speed, int v_min, int v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return DragScalar(label, ImGuiDataType_S32, v, v_speed, &v_min, &v_max, format, flags);
+    return DragScalar(label, BezGuiDataType_S32, v, v_speed, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::DragInt2(const char* label, int v[2], float v_speed, int v_min, int v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragInt2(const char* label, int v[2], float v_speed, int v_min, int v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return DragScalarN(label, ImGuiDataType_S32, v, 2, v_speed, &v_min, &v_max, format, flags);
+    return DragScalarN(label, BezGuiDataType_S32, v, 2, v_speed, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::DragInt3(const char* label, int v[3], float v_speed, int v_min, int v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragInt3(const char* label, int v[3], float v_speed, int v_min, int v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return DragScalarN(label, ImGuiDataType_S32, v, 3, v_speed, &v_min, &v_max, format, flags);
+    return DragScalarN(label, BezGuiDataType_S32, v, 3, v_speed, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::DragInt4(const char* label, int v[4], float v_speed, int v_min, int v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::DragInt4(const char* label, int v[4], float v_speed, int v_min, int v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return DragScalarN(label, ImGuiDataType_S32, v, 4, v_speed, &v_min, &v_max, format, flags);
+    return DragScalarN(label, BezGuiDataType_S32, v, 4, v_speed, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::DragIntRange2(const char* label, int* v_current_min, int* v_current_max, float v_speed, int v_min, int v_max, const char* format, const char* format_max, ImGuiSliderFlags flags)
+bool BezGui::DragIntRange2(const char* label, int* v_current_min, int* v_current_max, float v_speed, int v_min, int v_max, const char* format, const char* format_max, BezGuiSliderFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     PushID(label);
     BeginGroup();
     PushMultiItemsWidths(2, CalcItemWidth());
 
     int min_min = (v_min >= v_max) ? INT_MIN : v_min;
     int min_max = (v_min >= v_max) ? *v_current_max : ImMin(v_max, *v_current_max);
-    ImGuiSliderFlags min_flags = flags | ((min_min == min_max) ? ImGuiSliderFlags_ReadOnly : 0);
+    BezGuiSliderFlags min_flags = flags | ((min_min == min_max) ? BezGuiSliderFlags_ReadOnly : 0);
     bool value_changed = DragInt("##min", v_current_min, v_speed, min_min, min_max, format, min_flags);
     PopItemWidth();
     SameLine(0, g.Style.ItemInnerSpacing.x);
 
     int max_min = (v_min >= v_max) ? *v_current_min : ImMax(v_min, *v_current_min);
     int max_max = (v_min >= v_max) ? INT_MAX : v_max;
-    ImGuiSliderFlags max_flags = flags | ((max_min == max_max) ? ImGuiSliderFlags_ReadOnly : 0);
+    BezGuiSliderFlags max_flags = flags | ((max_min == max_max) ? BezGuiSliderFlags_ReadOnly : 0);
     value_changed |= DragInt("##max", v_current_max, v_speed, max_min, max_max, format_max ? format_max : format, max_flags);
     PopItemWidth();
     SameLine(0, g.Style.ItemInnerSpacing.x);
@@ -2456,7 +2453,7 @@ bool ImGui::DragIntRange2(const char* label, int* v_current_min, int* v_current_
 }
 
 template<typename TYPE, typename SIGNEDTYPE, typename FLOATTYPE>
-float ImGui::ScaleRatioFromValueT(ImGuiDataType data_type, TYPE v, TYPE v_min, TYPE v_max, bool is_logarithmic, float logarithmic_zero_epsilon, float zero_deadzone_halfsize)
+float BezGui::ScaleRatioFromValueT(BezGuiDataType data_type, TYPE v, TYPE v_min, TYPE v_max, bool is_logarithmic, float logarithmic_zero_epsilon, float zero_deadzone_halfsize)
 {
     if (v_min == v_max)
         return 0.0f;
@@ -2510,7 +2507,7 @@ float ImGui::ScaleRatioFromValueT(ImGuiDataType data_type, TYPE v, TYPE v_min, T
 }
 
 template<typename TYPE, typename SIGNEDTYPE, typename FLOATTYPE>
-TYPE ImGui::ScaleValueFromRatioT(ImGuiDataType data_type, float t, TYPE v_min, TYPE v_max, bool is_logarithmic, float logarithmic_zero_epsilon, float zero_deadzone_halfsize)
+TYPE BezGui::ScaleValueFromRatioT(BezGuiDataType data_type, float t, TYPE v_min, TYPE v_max, bool is_logarithmic, float logarithmic_zero_epsilon, float zero_deadzone_halfsize)
 {
 
     if (t <= 0.0f || v_min == v_max)
@@ -2554,7 +2551,7 @@ TYPE ImGui::ScaleValueFromRatioT(ImGuiDataType data_type, float t, TYPE v_min, T
     else
     {
 
-        const bool is_floating_point = (data_type == ImGuiDataType_Float) || (data_type == ImGuiDataType_Double);
+        const bool is_floating_point = (data_type == BezGuiDataType_Float) || (data_type == BezGuiDataType_Double);
         if (is_floating_point)
         {
             result = ImLerp(v_min, v_max, t);
@@ -2571,14 +2568,14 @@ TYPE ImGui::ScaleValueFromRatioT(ImGuiDataType data_type, float t, TYPE v_min, T
 }
 
 template<typename TYPE, typename SIGNEDTYPE, typename FLOATTYPE>
-bool ImGui::SliderBehaviorT(const ImRect& bb, ImGuiID id, ImGuiDataType data_type, TYPE* v, const TYPE v_min, const TYPE v_max, const char* format, ImGuiSliderFlags flags, ImRect* out_grab_bb)
+bool BezGui::SliderBehaviorT(const ImRect& bb, BezGuiID id, BezGuiDataType data_type, TYPE* v, const TYPE v_min, const TYPE v_max, const char* format, BezGuiSliderFlags flags, ImRect* out_grab_bb)
 {
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
 
-    const ImGuiAxis axis = (flags & ImGuiSliderFlags_Vertical) ? ImGuiAxis_Y : ImGuiAxis_X;
-    const bool is_logarithmic = (flags & ImGuiSliderFlags_Logarithmic) != 0;
-    const bool is_floating_point = (data_type == ImGuiDataType_Float) || (data_type == ImGuiDataType_Double);
+    const BezGuiAxis axis = (flags & BezGuiSliderFlags_Vertical) ? BezGuiAxis_Y : BezGuiAxis_X;
+    const bool is_logarithmic = (flags & BezGuiSliderFlags_Logarithmic) != 0;
+    const bool is_floating_point = (data_type == BezGuiDataType_Float) || (data_type == BezGuiDataType_Double);
     const float v_range_f = (float)(v_min < v_max ? v_max - v_min : v_min - v_max);
 
     const float grab_padding = 2.0f;
@@ -2606,7 +2603,7 @@ bool ImGui::SliderBehaviorT(const ImRect& bb, ImGuiID id, ImGuiDataType data_typ
     {
         bool set_new_value = false;
         float clicked_t = 0.0f;
-        if (g.ActiveIdSource == ImGuiInputSource_Mouse)
+        if (g.ActiveIdSource == BezGuiInputSource_Mouse)
         {
             if (!g.IO.MouseDown[0])
             {
@@ -2618,7 +2615,7 @@ bool ImGui::SliderBehaviorT(const ImRect& bb, ImGuiID id, ImGuiDataType data_typ
                 if (g.ActiveIdIsJustActivated)
                 {
                     float grab_t = ScaleRatioFromValueT<TYPE, SIGNEDTYPE, FLOATTYPE>(data_type, *v, v_min, v_max, is_logarithmic, logarithmic_zero_epsilon, zero_deadzone_halfsize);
-                    if (axis == ImGuiAxis_Y)
+                    if (axis == BezGuiAxis_Y)
                         grab_t = 1.0f - grab_t;
                     const float grab_pos = ImLerp(slider_usable_pos_min, slider_usable_pos_max, grab_t);
                     const bool clicked_around_grab = (mouse_abs_pos >= grab_pos - grab_sz * 0.5f - 1.0f) && (mouse_abs_pos <= grab_pos + grab_sz * 0.5f + 1.0f);
@@ -2626,12 +2623,12 @@ bool ImGui::SliderBehaviorT(const ImRect& bb, ImGuiID id, ImGuiDataType data_typ
                 }
                 if (slider_usable_sz > 0.0f)
                     clicked_t = ImSaturate((mouse_abs_pos - g.SliderGrabClickOffset - slider_usable_pos_min) / slider_usable_sz);
-                if (axis == ImGuiAxis_Y)
+                if (axis == BezGuiAxis_Y)
                     clicked_t = 1.0f - clicked_t;
                 set_new_value = true;
             }
         }
-        else if (g.ActiveIdSource == ImGuiInputSource_Keyboard || g.ActiveIdSource == ImGuiInputSource_Gamepad)
+        else if (g.ActiveIdSource == BezGuiInputSource_Keyboard || g.ActiveIdSource == BezGuiInputSource_Gamepad)
         {
             if (g.ActiveIdIsJustActivated)
             {
@@ -2639,11 +2636,11 @@ bool ImGui::SliderBehaviorT(const ImRect& bb, ImGuiID id, ImGuiDataType data_typ
                 g.SliderCurrentAccumDirty = false;
             }
 
-            float input_delta = (axis == ImGuiAxis_X) ? GetNavTweakPressedAmount(axis) : -GetNavTweakPressedAmount(axis);
+            float input_delta = (axis == BezGuiAxis_X) ? GetNavTweakPressedAmount(axis) : -GetNavTweakPressedAmount(axis);
             if (input_delta != 0.0f)
             {
-                const bool tweak_slow = IsKeyDown((g.NavInputSource == ImGuiInputSource_Gamepad) ? ImGuiKey_NavGamepadTweakSlow : ImGuiKey_NavKeyboardTweakSlow);
-                const bool tweak_fast = IsKeyDown((g.NavInputSource == ImGuiInputSource_Gamepad) ? ImGuiKey_NavGamepadTweakFast : ImGuiKey_NavKeyboardTweakFast);
+                const bool tweak_slow = IsKeyDown((g.NavInputSource == BezGuiInputSource_Gamepad) ? BezGuiKey_NavGamepadTweakSlow : BezGuiKey_NavKeyboardTweakSlow);
+                const bool tweak_fast = IsKeyDown((g.NavInputSource == BezGuiInputSource_Gamepad) ? BezGuiKey_NavGamepadTweakFast : BezGuiKey_NavKeyboardTweakFast);
                 const int decimal_precision = is_floating_point ? ImParseFormatPrecision(format, 3) : 0;
                 if (decimal_precision > 0)
                 {
@@ -2686,7 +2683,7 @@ bool ImGui::SliderBehaviorT(const ImRect& bb, ImGuiID id, ImGuiDataType data_typ
                     clicked_t = ImSaturate(clicked_t + delta);
 
                     TYPE v_new = ScaleValueFromRatioT<TYPE, SIGNEDTYPE, FLOATTYPE>(data_type, clicked_t, v_min, v_max, is_logarithmic, logarithmic_zero_epsilon, zero_deadzone_halfsize);
-                    if (is_floating_point && !(flags & ImGuiSliderFlags_NoRoundToFormat))
+                    if (is_floating_point && !(flags & BezGuiSliderFlags_NoRoundToFormat))
                         v_new = RoundScalarWithFormatT<TYPE>(format, data_type, v_new);
                     float new_clicked_t = ScaleRatioFromValueT<TYPE, SIGNEDTYPE, FLOATTYPE>(data_type, v_new, v_min, v_max, is_logarithmic, logarithmic_zero_epsilon, zero_deadzone_halfsize);
 
@@ -2701,14 +2698,14 @@ bool ImGui::SliderBehaviorT(const ImRect& bb, ImGuiID id, ImGuiDataType data_typ
         }
 
         if (set_new_value)
-            if ((g.LastItemData.ItemFlags & ImGuiItemFlags_ReadOnly) || (flags & ImGuiSliderFlags_ReadOnly))
+            if ((g.LastItemData.ItemFlags & BezGuiItemFlags_ReadOnly) || (flags & BezGuiSliderFlags_ReadOnly))
                 set_new_value = false;
 
         if (set_new_value)
         {
             TYPE v_new = ScaleValueFromRatioT<TYPE, SIGNEDTYPE, FLOATTYPE>(data_type, clicked_t, v_min, v_max, is_logarithmic, logarithmic_zero_epsilon, zero_deadzone_halfsize);
 
-            if (is_floating_point && !(flags & ImGuiSliderFlags_NoRoundToFormat))
+            if (is_floating_point && !(flags & BezGuiSliderFlags_NoRoundToFormat))
                 v_new = RoundScalarWithFormatT<TYPE>(format, data_type, v_new);
 
             if (*v != v_new)
@@ -2727,10 +2724,10 @@ bool ImGui::SliderBehaviorT(const ImRect& bb, ImGuiID id, ImGuiDataType data_typ
     {
 
         float grab_t = ScaleRatioFromValueT<TYPE, SIGNEDTYPE, FLOATTYPE>(data_type, *v, v_min, v_max, is_logarithmic, logarithmic_zero_epsilon, zero_deadzone_halfsize);
-        if (axis == ImGuiAxis_Y)
+        if (axis == BezGuiAxis_Y)
             grab_t = 1.0f - grab_t;
         const float grab_pos = ImLerp(slider_usable_pos_min, slider_usable_pos_max, grab_t);
-        if (axis == ImGuiAxis_X)
+        if (axis == BezGuiAxis_X)
             *out_grab_bb = ImRect(grab_pos - grab_sz * 0.5f, bb.Min.y + grab_padding, grab_pos + grab_sz * 0.5f, bb.Max.y - grab_padding);
         else
             *out_grab_bb = ImRect(bb.Min.x + grab_padding, grab_pos - grab_sz * 0.5f, bb.Max.x - grab_padding, grab_pos + grab_sz * 0.5f);
@@ -2739,60 +2736,60 @@ bool ImGui::SliderBehaviorT(const ImRect& bb, ImGuiID id, ImGuiDataType data_typ
     return value_changed;
 }
 
-bool ImGui::SliderBehavior(const ImRect& bb, ImGuiID id, ImGuiDataType data_type, void* p_v, const void* p_min, const void* p_max, const char* format, ImGuiSliderFlags flags, ImRect* out_grab_bb)
+bool BezGui::SliderBehavior(const ImRect& bb, BezGuiID id, BezGuiDataType data_type, void* p_v, const void* p_min, const void* p_max, const char* format, BezGuiSliderFlags flags, ImRect* out_grab_bb)
 {
 
-    IM_ASSERT((flags == 1 || (flags & ImGuiSliderFlags_InvalidMask_) == 0) && "Invalid ImGuiSliderFlags flags! Has the legacy 'float power' argument been mistakenly cast to flags? Call function with ImGuiSliderFlags_Logarithmic flags instead.");
-    IM_ASSERT((flags & ImGuiSliderFlags_WrapAround) == 0);
+    IM_ASSERT((flags == 1 || (flags & BezGuiSliderFlags_InvalidMask_) == 0) && "Invalid BezGuiSliderFlags flags! Has the legacy 'float power' argument been mistakenly cast to flags? Call function with BezGuiSliderFlags_Logarithmic flags instead.");
+    IM_ASSERT((flags & BezGuiSliderFlags_WrapAround) == 0);
 
     switch (data_type)
     {
-    case ImGuiDataType_S8:  { ImS32 v32 = (ImS32)*(ImS8*)p_v;  bool r = SliderBehaviorT<ImS32, ImS32, float>(bb, id, ImGuiDataType_S32, &v32, *(const ImS8*)p_min,  *(const ImS8*)p_max,  format, flags, out_grab_bb); if (r) *(ImS8*)p_v  = (ImS8)v32;  return r; }
-    case ImGuiDataType_U8:  { ImU32 v32 = (ImU32)*(ImU8*)p_v;  bool r = SliderBehaviorT<ImU32, ImS32, float>(bb, id, ImGuiDataType_U32, &v32, *(const ImU8*)p_min,  *(const ImU8*)p_max,  format, flags, out_grab_bb); if (r) *(ImU8*)p_v  = (ImU8)v32;  return r; }
-    case ImGuiDataType_S16: { ImS32 v32 = (ImS32)*(ImS16*)p_v; bool r = SliderBehaviorT<ImS32, ImS32, float>(bb, id, ImGuiDataType_S32, &v32, *(const ImS16*)p_min, *(const ImS16*)p_max, format, flags, out_grab_bb); if (r) *(ImS16*)p_v = (ImS16)v32; return r; }
-    case ImGuiDataType_U16: { ImU32 v32 = (ImU32)*(ImU16*)p_v; bool r = SliderBehaviorT<ImU32, ImS32, float>(bb, id, ImGuiDataType_U32, &v32, *(const ImU16*)p_min, *(const ImU16*)p_max, format, flags, out_grab_bb); if (r) *(ImU16*)p_v = (ImU16)v32; return r; }
-    case ImGuiDataType_S32:
+    case BezGuiDataType_S8:  { ImS32 v32 = (ImS32)*(ImS8*)p_v;  bool r = SliderBehaviorT<ImS32, ImS32, float>(bb, id, BezGuiDataType_S32, &v32, *(const ImS8*)p_min,  *(const ImS8*)p_max,  format, flags, out_grab_bb); if (r) *(ImS8*)p_v  = (ImS8)v32;  return r; }
+    case BezGuiDataType_U8:  { ImU32 v32 = (ImU32)*(ImU8*)p_v;  bool r = SliderBehaviorT<ImU32, ImS32, float>(bb, id, BezGuiDataType_U32, &v32, *(const ImU8*)p_min,  *(const ImU8*)p_max,  format, flags, out_grab_bb); if (r) *(ImU8*)p_v  = (ImU8)v32;  return r; }
+    case BezGuiDataType_S16: { ImS32 v32 = (ImS32)*(ImS16*)p_v; bool r = SliderBehaviorT<ImS32, ImS32, float>(bb, id, BezGuiDataType_S32, &v32, *(const ImS16*)p_min, *(const ImS16*)p_max, format, flags, out_grab_bb); if (r) *(ImS16*)p_v = (ImS16)v32; return r; }
+    case BezGuiDataType_U16: { ImU32 v32 = (ImU32)*(ImU16*)p_v; bool r = SliderBehaviorT<ImU32, ImS32, float>(bb, id, BezGuiDataType_U32, &v32, *(const ImU16*)p_min, *(const ImU16*)p_max, format, flags, out_grab_bb); if (r) *(ImU16*)p_v = (ImU16)v32; return r; }
+    case BezGuiDataType_S32:
         IM_ASSERT(*(const ImS32*)p_min >= IM_S32_MIN / 2 && *(const ImS32*)p_max <= IM_S32_MAX / 2);
         return SliderBehaviorT<ImS32, ImS32, float >(bb, id, data_type, (ImS32*)p_v,  *(const ImS32*)p_min,  *(const ImS32*)p_max,  format, flags, out_grab_bb);
-    case ImGuiDataType_U32:
+    case BezGuiDataType_U32:
         IM_ASSERT(*(const ImU32*)p_max <= IM_U32_MAX / 2);
         return SliderBehaviorT<ImU32, ImS32, float >(bb, id, data_type, (ImU32*)p_v,  *(const ImU32*)p_min,  *(const ImU32*)p_max,  format, flags, out_grab_bb);
-    case ImGuiDataType_S64:
+    case BezGuiDataType_S64:
         IM_ASSERT(*(const ImS64*)p_min >= IM_S64_MIN / 2 && *(const ImS64*)p_max <= IM_S64_MAX / 2);
         return SliderBehaviorT<ImS64, ImS64, double>(bb, id, data_type, (ImS64*)p_v,  *(const ImS64*)p_min,  *(const ImS64*)p_max,  format, flags, out_grab_bb);
-    case ImGuiDataType_U64:
+    case BezGuiDataType_U64:
         IM_ASSERT(*(const ImU64*)p_max <= IM_U64_MAX / 2);
         return SliderBehaviorT<ImU64, ImS64, double>(bb, id, data_type, (ImU64*)p_v,  *(const ImU64*)p_min,  *(const ImU64*)p_max,  format, flags, out_grab_bb);
-    case ImGuiDataType_Float:
+    case BezGuiDataType_Float:
         IM_ASSERT(*(const float*)p_min >= -FLT_MAX / 2.0f && *(const float*)p_max <= FLT_MAX / 2.0f);
         return SliderBehaviorT<float, float, float >(bb, id, data_type, (float*)p_v,  *(const float*)p_min,  *(const float*)p_max,  format, flags, out_grab_bb);
-    case ImGuiDataType_Double:
+    case BezGuiDataType_Double:
         IM_ASSERT(*(const double*)p_min >= -DBL_MAX / 2.0f && *(const double*)p_max <= DBL_MAX / 2.0f);
         return SliderBehaviorT<double, double, double>(bb, id, data_type, (double*)p_v, *(const double*)p_min, *(const double*)p_max, format, flags, out_grab_bb);
-    case ImGuiDataType_COUNT: break;
+    case BezGuiDataType_COUNT: break;
     }
     IM_ASSERT(0);
     return false;
 }
 
-bool ImGui::SliderScalar(const char* label, ImGuiDataType data_type, void* p_data, const void* p_min, const void* p_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::SliderScalar(const char* label, BezGuiDataType data_type, void* p_data, const void* p_min, const void* p_max, const char* format, BezGuiSliderFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
-    const ImGuiID id = window->GetID(label);
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
+    const BezGuiID id = window->GetID(label);
     const float w = CalcItemWidth();
 
     const ImVec2 label_size = CalcTextSize(label, NULL, true);
     const ImRect frame_bb(window->DC.CursorPos, window->DC.CursorPos + ImVec2(w, label_size.y + style.FramePadding.y * 2.0f));
     const ImRect total_bb(frame_bb.Min, frame_bb.Max + ImVec2(label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f, 0.0f));
 
-    const bool temp_input_allowed = (flags & ImGuiSliderFlags_NoInput) == 0;
+    const bool temp_input_allowed = (flags & BezGuiSliderFlags_NoInput) == 0;
     ItemSize(total_bb, style.FramePadding.y);
-    if (!ItemAdd(total_bb, id, &frame_bb, temp_input_allowed ? ImGuiItemFlags_Inputable : 0))
+    if (!ItemAdd(total_bb, id, &frame_bb, temp_input_allowed ? BezGuiItemFlags_Inputable : 0))
         return false;
 
     if (format == NULL)
@@ -2803,12 +2800,12 @@ bool ImGui::SliderScalar(const char* label, ImGuiDataType data_type, void* p_dat
     if (!temp_input_is_active)
     {
 
-        const bool clicked = hovered && IsMouseClicked(0, ImGuiInputFlags_None, id);
+        const bool clicked = hovered && IsMouseClicked(0, BezGuiInputFlags_None, id);
         const bool make_active = (clicked || g.NavActivateId == id);
         if (make_active && clicked)
-            SetKeyOwner(ImGuiKey_MouseLeft, id);
+            SetKeyOwner(BezGuiKey_MouseLeft, id);
         if (make_active && temp_input_allowed)
-            if ((clicked && g.IO.KeyCtrl) || (g.NavActivateId == id && (g.NavActivateFlags & ImGuiActivateFlags_PreferInput)))
+            if ((clicked && g.IO.KeyCtrl) || (g.NavActivateId == id && (g.NavActivateFlags & BezGuiActivateFlags_PreferInput)))
                 temp_input_is_active = true;
 
         if (make_active)
@@ -2819,18 +2816,18 @@ bool ImGui::SliderScalar(const char* label, ImGuiDataType data_type, void* p_dat
             SetActiveID(id, window);
             SetFocusID(id, window);
             FocusWindow(window);
-            g.ActiveIdUsingNavDirMask |= (1 << ImGuiDir_Left) | (1 << ImGuiDir_Right);
+            g.ActiveIdUsingNavDirMask |= (1 << BezGuiDir_Left) | (1 << BezGuiDir_Right);
         }
     }
 
     if (temp_input_is_active)
     {
 
-        const bool clamp_enabled = (flags & ImGuiSliderFlags_ClampOnInput) != 0;
+        const bool clamp_enabled = (flags & BezGuiSliderFlags_ClampOnInput) != 0;
         return TempInputScalar(frame_bb, id, label, data_type, p_data, format, clamp_enabled ? p_min : NULL, clamp_enabled ? p_max : NULL);
     }
 
-    const ImU32 frame_col = GetColorU32(g.ActiveId == id ? ImGuiCol_FrameBgActive : hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg);
+    const ImU32 frame_col = GetColorU32(g.ActiveId == id ? BezGuiCol_FrameBgActive : hovered ? BezGuiCol_FrameBgHovered : BezGuiCol_FrameBg);
     RenderNavCursor(frame_bb, id);
     RenderFrame(frame_bb.Min, frame_bb.Max, frame_col, true, g.Style.FrameRounding);
 
@@ -2840,7 +2837,7 @@ bool ImGui::SliderScalar(const char* label, ImGuiDataType data_type, void* p_dat
         MarkItemEdited(id);
 
     if (grab_bb.Max.x > grab_bb.Min.x)
-        window->DrawList->AddRectFilled(grab_bb.Min, grab_bb.Max, GetColorU32(g.ActiveId == id ? ImGuiCol_SliderGrabActive : ImGuiCol_SliderGrab), style.GrabRounding);
+        window->DrawList->AddRectFilled(grab_bb.Min, grab_bb.Max, GetColorU32(g.ActiveId == id ? BezGuiCol_SliderGrabActive : BezGuiCol_SliderGrab), style.GrabRounding);
 
     char value_buf[64];
     const char* value_buf_end = value_buf + DataTypeFormatString(value_buf, IM_ARRAYSIZE(value_buf), data_type, p_data, format);
@@ -2851,17 +2848,17 @@ bool ImGui::SliderScalar(const char* label, ImGuiDataType data_type, void* p_dat
     if (label_size.x > 0.0f)
         RenderText(ImVec2(frame_bb.Max.x + style.ItemInnerSpacing.x, frame_bb.Min.y + style.FramePadding.y), label);
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | (temp_input_allowed ? ImGuiItemStatusFlags_Inputable : 0));
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | (temp_input_allowed ? BezGuiItemStatusFlags_Inputable : 0));
     return value_changed;
 }
 
-bool ImGui::SliderScalarN(const char* label, ImGuiDataType data_type, void* v, int components, const void* v_min, const void* v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::SliderScalarN(const char* label, BezGuiDataType data_type, void* v, int components, const void* v_min, const void* v_max, const char* format, BezGuiSliderFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     bool value_changed = false;
     BeginGroup();
     PushID(label);
@@ -2890,27 +2887,27 @@ bool ImGui::SliderScalarN(const char* label, ImGuiDataType data_type, void* v, i
     return value_changed;
 }
 
-bool ImGui::SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return SliderScalar(label, ImGuiDataType_Float, v, &v_min, &v_max, format, flags);
+    return SliderScalar(label, BezGuiDataType_Float, v, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::SliderFloat2(const char* label, float v[2], float v_min, float v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::SliderFloat2(const char* label, float v[2], float v_min, float v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return SliderScalarN(label, ImGuiDataType_Float, v, 2, &v_min, &v_max, format, flags);
+    return SliderScalarN(label, BezGuiDataType_Float, v, 2, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::SliderFloat3(const char* label, float v[3], float v_min, float v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::SliderFloat3(const char* label, float v[3], float v_min, float v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return SliderScalarN(label, ImGuiDataType_Float, v, 3, &v_min, &v_max, format, flags);
+    return SliderScalarN(label, BezGuiDataType_Float, v, 3, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::SliderFloat4(const char* label, float v[4], float v_min, float v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::SliderFloat4(const char* label, float v[4], float v_min, float v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return SliderScalarN(label, ImGuiDataType_Float, v, 4, &v_min, &v_max, format, flags);
+    return SliderScalarN(label, BezGuiDataType_Float, v, 4, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::SliderAngle(const char* label, float* v_rad, float v_degrees_min, float v_degrees_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::SliderAngle(const char* label, float* v_rad, float v_degrees_min, float v_degrees_max, const char* format, BezGuiSliderFlags flags)
 {
     if (format == NULL)
         format = "%.0f deg";
@@ -2921,35 +2918,35 @@ bool ImGui::SliderAngle(const char* label, float* v_rad, float v_degrees_min, fl
     return value_changed;
 }
 
-bool ImGui::SliderInt(const char* label, int* v, int v_min, int v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::SliderInt(const char* label, int* v, int v_min, int v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return SliderScalar(label, ImGuiDataType_S32, v, &v_min, &v_max, format, flags);
+    return SliderScalar(label, BezGuiDataType_S32, v, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::SliderInt2(const char* label, int v[2], int v_min, int v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::SliderInt2(const char* label, int v[2], int v_min, int v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return SliderScalarN(label, ImGuiDataType_S32, v, 2, &v_min, &v_max, format, flags);
+    return SliderScalarN(label, BezGuiDataType_S32, v, 2, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::SliderInt3(const char* label, int v[3], int v_min, int v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::SliderInt3(const char* label, int v[3], int v_min, int v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return SliderScalarN(label, ImGuiDataType_S32, v, 3, &v_min, &v_max, format, flags);
+    return SliderScalarN(label, BezGuiDataType_S32, v, 3, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::SliderInt4(const char* label, int v[4], int v_min, int v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::SliderInt4(const char* label, int v[4], int v_min, int v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return SliderScalarN(label, ImGuiDataType_S32, v, 4, &v_min, &v_max, format, flags);
+    return SliderScalarN(label, BezGuiDataType_S32, v, 4, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::VSliderScalar(const char* label, const ImVec2& size, ImGuiDataType data_type, void* p_data, const void* p_min, const void* p_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::VSliderScalar(const char* label, const ImVec2& size, BezGuiDataType data_type, void* p_data, const void* p_min, const void* p_max, const char* format, BezGuiSliderFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
-    const ImGuiID id = window->GetID(label);
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
+    const BezGuiID id = window->GetID(label);
 
     const ImVec2 label_size = CalcTextSize(label, NULL, true);
     const ImRect frame_bb(window->DC.CursorPos, window->DC.CursorPos + size);
@@ -2963,28 +2960,28 @@ bool ImGui::VSliderScalar(const char* label, const ImVec2& size, ImGuiDataType d
         format = DataTypeGetInfo(data_type)->PrintFmt;
 
     const bool hovered = ItemHoverable(frame_bb, id, g.LastItemData.ItemFlags);
-    const bool clicked = hovered && IsMouseClicked(0, ImGuiInputFlags_None, id);
+    const bool clicked = hovered && IsMouseClicked(0, BezGuiInputFlags_None, id);
     if (clicked || g.NavActivateId == id)
     {
         if (clicked)
-            SetKeyOwner(ImGuiKey_MouseLeft, id);
+            SetKeyOwner(BezGuiKey_MouseLeft, id);
         SetActiveID(id, window);
         SetFocusID(id, window);
         FocusWindow(window);
-        g.ActiveIdUsingNavDirMask |= (1 << ImGuiDir_Up) | (1 << ImGuiDir_Down);
+        g.ActiveIdUsingNavDirMask |= (1 << BezGuiDir_Up) | (1 << BezGuiDir_Down);
     }
 
-    const ImU32 frame_col = GetColorU32(g.ActiveId == id ? ImGuiCol_FrameBgActive : hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg);
+    const ImU32 frame_col = GetColorU32(g.ActiveId == id ? BezGuiCol_FrameBgActive : hovered ? BezGuiCol_FrameBgHovered : BezGuiCol_FrameBg);
     RenderNavCursor(frame_bb, id);
     RenderFrame(frame_bb.Min, frame_bb.Max, frame_col, true, g.Style.FrameRounding);
 
     ImRect grab_bb;
-    const bool value_changed = SliderBehavior(frame_bb, id, data_type, p_data, p_min, p_max, format, flags | ImGuiSliderFlags_Vertical, &grab_bb);
+    const bool value_changed = SliderBehavior(frame_bb, id, data_type, p_data, p_min, p_max, format, flags | BezGuiSliderFlags_Vertical, &grab_bb);
     if (value_changed)
         MarkItemEdited(id);
 
     if (grab_bb.Max.y > grab_bb.Min.y)
-        window->DrawList->AddRectFilled(grab_bb.Min, grab_bb.Max, GetColorU32(g.ActiveId == id ? ImGuiCol_SliderGrabActive : ImGuiCol_SliderGrab), style.GrabRounding);
+        window->DrawList->AddRectFilled(grab_bb.Min, grab_bb.Max, GetColorU32(g.ActiveId == id ? BezGuiCol_SliderGrabActive : BezGuiCol_SliderGrab), style.GrabRounding);
 
     char value_buf[64];
     const char* value_buf_end = value_buf + DataTypeFormatString(value_buf, IM_ARRAYSIZE(value_buf), data_type, p_data, format);
@@ -2995,14 +2992,14 @@ bool ImGui::VSliderScalar(const char* label, const ImVec2& size, ImGuiDataType d
     return value_changed;
 }
 
-bool ImGui::VSliderFloat(const char* label, const ImVec2& size, float* v, float v_min, float v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::VSliderFloat(const char* label, const ImVec2& size, float* v, float v_min, float v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return VSliderScalar(label, size, ImGuiDataType_Float, v, &v_min, &v_max, format, flags);
+    return VSliderScalar(label, size, BezGuiDataType_Float, v, &v_min, &v_max, format, flags);
 }
 
-bool ImGui::VSliderInt(const char* label, const ImVec2& size, int* v, int v_min, int v_max, const char* format, ImGuiSliderFlags flags)
+bool BezGui::VSliderInt(const char* label, const ImVec2& size, int* v, int v_min, int v_max, const char* format, BezGuiSliderFlags flags)
 {
-    return VSliderScalar(label, size, ImGuiDataType_S32, v, &v_min, &v_max, format, flags);
+    return VSliderScalar(label, size, BezGuiDataType_S32, v, &v_min, &v_max, format, flags);
 }
 
 const char* ImParseFormatFindStart(const char* fmt)
@@ -3116,17 +3113,17 @@ int ImParseFormatPrecision(const char* fmt, int default_precision)
     return (precision == INT_MAX) ? default_precision : precision;
 }
 
-bool ImGui::TempInputText(const ImRect& bb, ImGuiID id, const char* label, char* buf, int buf_size, ImGuiInputTextFlags flags)
+bool BezGui::TempInputText(const ImRect& bb, BezGuiID id, const char* label, char* buf, int buf_size, BezGuiInputTextFlags flags)
 {
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     const bool init = (g.TempInputId != id);
     if (init)
         ClearActiveID();
 
     g.CurrentWindow->DC.CursorPos = bb.Min;
-    g.LastItemData.ItemFlags |= ImGuiItemFlags_AllowDuplicateId;
-    bool value_changed = InputTextEx(label, NULL, buf, buf_size, bb.GetSize(), flags | ImGuiInputTextFlags_MergedItem);
+    g.LastItemData.ItemFlags |= BezGuiItemFlags_AllowDuplicateId;
+    bool value_changed = InputTextEx(label, NULL, buf, buf_size, bb.GetSize(), flags | BezGuiInputTextFlags_MergedItem);
     if (init)
     {
 
@@ -3136,11 +3133,11 @@ bool ImGui::TempInputText(const ImRect& bb, ImGuiID id, const char* label, char*
     return value_changed;
 }
 
-bool ImGui::TempInputScalar(const ImRect& bb, ImGuiID id, const char* label, ImGuiDataType data_type, void* p_data, const char* format, const void* p_clamp_min, const void* p_clamp_max)
+bool BezGui::TempInputScalar(const ImRect& bb, BezGuiID id, const char* label, BezGuiDataType data_type, void* p_data, const char* format, const void* p_clamp_min, const void* p_clamp_max)
 {
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiDataTypeInfo* type_info = DataTypeGetInfo(data_type);
+    BezGuiContext& g = *GBezGui;
+    const BezGuiDataTypeInfo* type_info = DataTypeGetInfo(data_type);
     char fmt_buf[32];
     char data_buf[32];
     format = ImParseFormatTrimDecorations(format, fmt_buf, IM_ARRAYSIZE(fmt_buf));
@@ -3149,14 +3146,14 @@ bool ImGui::TempInputScalar(const ImRect& bb, ImGuiID id, const char* label, ImG
     DataTypeFormatString(data_buf, IM_ARRAYSIZE(data_buf), data_type, p_data, format);
     ImStrTrimBlanks(data_buf);
 
-    ImGuiInputTextFlags flags = ImGuiInputTextFlags_AutoSelectAll | (ImGuiInputTextFlags)ImGuiInputTextFlags_LocalizeDecimalPoint;
-    g.LastItemData.ItemFlags |= ImGuiItemFlags_NoMarkEdited;
+    BezGuiInputTextFlags flags = BezGuiInputTextFlags_AutoSelectAll | (BezGuiInputTextFlags)BezGuiInputTextFlags_LocalizeDecimalPoint;
+    g.LastItemData.ItemFlags |= BezGuiItemFlags_NoMarkEdited;
     bool value_changed = false;
     if (TempInputText(bb, id, label, data_buf, IM_ARRAYSIZE(data_buf), flags))
     {
 
         size_t data_type_size = type_info->Size;
-        ImGuiDataTypeStorage data_backup;
+        BezGuiDataTypeStorage data_backup;
         memcpy(&data_backup, p_data, data_type_size);
 
         DataTypeApplyFromText(data_buf, data_type, p_data, format, NULL);
@@ -3167,7 +3164,7 @@ bool ImGui::TempInputScalar(const ImRect& bb, ImGuiID id, const char* label, ImG
             DataTypeClamp(data_type, p_data, p_clamp_min, p_clamp_max);
         }
 
-        g.LastItemData.ItemFlags &= ~ImGuiItemFlags_NoMarkEdited;
+        g.LastItemData.ItemFlags &= ~BezGuiItemFlags_NoMarkEdited;
         value_changed = memcmp(&data_backup, p_data, data_type_size) != 0;
         if (value_changed)
             MarkItemEdited(id);
@@ -3175,42 +3172,42 @@ bool ImGui::TempInputScalar(const ImRect& bb, ImGuiID id, const char* label, ImG
     return value_changed;
 }
 
-void ImGui::SetNextItemRefVal(ImGuiDataType data_type, void* p_data)
+void BezGui::SetNextItemRefVal(BezGuiDataType data_type, void* p_data)
 {
-    ImGuiContext& g = *GImGui;
-    g.NextItemData.HasFlags |= ImGuiNextItemDataFlags_HasRefVal;
+    BezGuiContext& g = *GBezGui;
+    g.NextItemData.HasFlags |= BezGuiNextItemDataFlags_HasRefVal;
     memcpy(&g.NextItemData.RefVal, p_data, DataTypeGetInfo(data_type)->Size);
 }
 
-bool ImGui::InputScalar(const char* label, ImGuiDataType data_type, void* p_data, const void* p_step, const void* p_step_fast, const char* format, ImGuiInputTextFlags flags)
+bool BezGui::InputScalar(const char* label, BezGuiDataType data_type, void* p_data, const void* p_step, const void* p_step_fast, const char* format, BezGuiInputTextFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    ImGuiStyle& style = g.Style;
-    IM_ASSERT((flags & ImGuiInputTextFlags_EnterReturnsTrue) == 0);
+    BezGuiContext& g = *GBezGui;
+    BezGuiStyle& style = g.Style;
+    IM_ASSERT((flags & BezGuiInputTextFlags_EnterReturnsTrue) == 0);
 
     if (format == NULL)
         format = DataTypeGetInfo(data_type)->PrintFmt;
 
-    void* p_data_default = (g.NextItemData.HasFlags & ImGuiNextItemDataFlags_HasRefVal) ? &g.NextItemData.RefVal : &g.DataTypeZeroValue;
+    void* p_data_default = (g.NextItemData.HasFlags & BezGuiNextItemDataFlags_HasRefVal) ? &g.NextItemData.RefVal : &g.DataTypeZeroValue;
 
     char buf[64];
-    if ((flags & ImGuiInputTextFlags_DisplayEmptyRefVal) && DataTypeCompare(data_type, p_data, p_data_default) == 0)
+    if ((flags & BezGuiInputTextFlags_DisplayEmptyRefVal) && DataTypeCompare(data_type, p_data, p_data_default) == 0)
         buf[0] = 0;
     else
         DataTypeFormatString(buf, IM_ARRAYSIZE(buf), data_type, p_data, format);
 
-    g.NextItemData.ItemFlags |= ImGuiItemFlags_NoMarkEdited;
-    flags |= ImGuiInputTextFlags_AutoSelectAll | (ImGuiInputTextFlags)ImGuiInputTextFlags_LocalizeDecimalPoint;
+    g.NextItemData.ItemFlags |= BezGuiItemFlags_NoMarkEdited;
+    flags |= BezGuiInputTextFlags_AutoSelectAll | (BezGuiInputTextFlags)BezGuiInputTextFlags_LocalizeDecimalPoint;
 
     bool value_changed = false;
     if (p_step == NULL)
     {
         if (InputText(label, buf, IM_ARRAYSIZE(buf), flags))
-            value_changed = DataTypeApplyFromText(buf, data_type, p_data, format, (flags & ImGuiInputTextFlags_ParseEmptyRefVal) ? p_data_default : NULL);
+            value_changed = DataTypeApplyFromText(buf, data_type, p_data, format, (flags & BezGuiInputTextFlags_ParseEmptyRefVal) ? p_data_default : NULL);
     }
     else
     {
@@ -3220,14 +3217,14 @@ bool ImGui::InputScalar(const char* label, ImGuiDataType data_type, void* p_data
         PushID(label);
         SetNextItemWidth(ImMax(1.0f, CalcItemWidth() - (button_size + style.ItemInnerSpacing.x) * 2));
         if (InputText("", buf, IM_ARRAYSIZE(buf), flags))
-            value_changed = DataTypeApplyFromText(buf, data_type, p_data, format, (flags & ImGuiInputTextFlags_ParseEmptyRefVal) ? p_data_default : NULL);
-        IMGUI_TEST_ENGINE_ITEM_INFO(g.LastItemData.ID, label, g.LastItemData.StatusFlags | ImGuiItemStatusFlags_Inputable);
+            value_changed = DataTypeApplyFromText(buf, data_type, p_data, format, (flags & BezGuiInputTextFlags_ParseEmptyRefVal) ? p_data_default : NULL);
+        BEZGUI_TEST_ENGINE_ITEM_INFO(g.LastItemData.ID, label, g.LastItemData.StatusFlags | BezGuiItemStatusFlags_Inputable);
 
         const ImVec2 backup_frame_padding = style.FramePadding;
         style.FramePadding.x = style.FramePadding.y;
-        if (flags & ImGuiInputTextFlags_ReadOnly)
+        if (flags & BezGuiInputTextFlags_ReadOnly)
             BeginDisabled();
-        PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
+        PushItemFlag(BezGuiItemFlags_ButtonRepeat, true);
         SameLine(0, style.ItemInnerSpacing.x);
         if (ButtonEx("-", ImVec2(button_size, button_size)))
         {
@@ -3241,7 +3238,7 @@ bool ImGui::InputScalar(const char* label, ImGuiDataType data_type, void* p_data
             value_changed = true;
         }
         PopItemFlag();
-        if (flags & ImGuiInputTextFlags_ReadOnly)
+        if (flags & BezGuiInputTextFlags_ReadOnly)
             EndDisabled();
 
         const char* label_end = FindRenderedTextEnd(label);
@@ -3256,20 +3253,20 @@ bool ImGui::InputScalar(const char* label, ImGuiDataType data_type, void* p_data
         EndGroup();
     }
 
-    g.LastItemData.ItemFlags &= ~ImGuiItemFlags_NoMarkEdited;
+    g.LastItemData.ItemFlags &= ~BezGuiItemFlags_NoMarkEdited;
     if (value_changed)
         MarkItemEdited(g.LastItemData.ID);
 
     return value_changed;
 }
 
-bool ImGui::InputScalarN(const char* label, ImGuiDataType data_type, void* p_data, int components, const void* p_step, const void* p_step_fast, const char* format, ImGuiInputTextFlags flags)
+bool BezGui::InputScalarN(const char* label, BezGuiDataType data_type, void* p_data, int components, const void* p_step, const void* p_step_fast, const char* format, BezGuiInputTextFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     bool value_changed = false;
     BeginGroup();
     PushID(label);
@@ -3298,51 +3295,51 @@ bool ImGui::InputScalarN(const char* label, ImGuiDataType data_type, void* p_dat
     return value_changed;
 }
 
-bool ImGui::InputFloat(const char* label, float* v, float step, float step_fast, const char* format, ImGuiInputTextFlags flags)
+bool BezGui::InputFloat(const char* label, float* v, float step, float step_fast, const char* format, BezGuiInputTextFlags flags)
 {
-    return InputScalar(label, ImGuiDataType_Float, (void*)v, (void*)(step > 0.0f ? &step : NULL), (void*)(step_fast > 0.0f ? &step_fast : NULL), format, flags);
+    return InputScalar(label, BezGuiDataType_Float, (void*)v, (void*)(step > 0.0f ? &step : NULL), (void*)(step_fast > 0.0f ? &step_fast : NULL), format, flags);
 }
 
-bool ImGui::InputFloat2(const char* label, float v[2], const char* format, ImGuiInputTextFlags flags)
+bool BezGui::InputFloat2(const char* label, float v[2], const char* format, BezGuiInputTextFlags flags)
 {
-    return InputScalarN(label, ImGuiDataType_Float, v, 2, NULL, NULL, format, flags);
+    return InputScalarN(label, BezGuiDataType_Float, v, 2, NULL, NULL, format, flags);
 }
 
-bool ImGui::InputFloat3(const char* label, float v[3], const char* format, ImGuiInputTextFlags flags)
+bool BezGui::InputFloat3(const char* label, float v[3], const char* format, BezGuiInputTextFlags flags)
 {
-    return InputScalarN(label, ImGuiDataType_Float, v, 3, NULL, NULL, format, flags);
+    return InputScalarN(label, BezGuiDataType_Float, v, 3, NULL, NULL, format, flags);
 }
 
-bool ImGui::InputFloat4(const char* label, float v[4], const char* format, ImGuiInputTextFlags flags)
+bool BezGui::InputFloat4(const char* label, float v[4], const char* format, BezGuiInputTextFlags flags)
 {
-    return InputScalarN(label, ImGuiDataType_Float, v, 4, NULL, NULL, format, flags);
+    return InputScalarN(label, BezGuiDataType_Float, v, 4, NULL, NULL, format, flags);
 }
 
-bool ImGui::InputInt(const char* label, int* v, int step, int step_fast, ImGuiInputTextFlags flags)
+bool BezGui::InputInt(const char* label, int* v, int step, int step_fast, BezGuiInputTextFlags flags)
 {
 
-    const char* format = (flags & ImGuiInputTextFlags_CharsHexadecimal) ? "%08X" : "%d";
-    return InputScalar(label, ImGuiDataType_S32, (void*)v, (void*)(step > 0 ? &step : NULL), (void*)(step_fast > 0 ? &step_fast : NULL), format, flags);
+    const char* format = (flags & BezGuiInputTextFlags_CharsHexadecimal) ? "%08X" : "%d";
+    return InputScalar(label, BezGuiDataType_S32, (void*)v, (void*)(step > 0 ? &step : NULL), (void*)(step_fast > 0 ? &step_fast : NULL), format, flags);
 }
 
-bool ImGui::InputInt2(const char* label, int v[2], ImGuiInputTextFlags flags)
+bool BezGui::InputInt2(const char* label, int v[2], BezGuiInputTextFlags flags)
 {
-    return InputScalarN(label, ImGuiDataType_S32, v, 2, NULL, NULL, "%d", flags);
+    return InputScalarN(label, BezGuiDataType_S32, v, 2, NULL, NULL, "%d", flags);
 }
 
-bool ImGui::InputInt3(const char* label, int v[3], ImGuiInputTextFlags flags)
+bool BezGui::InputInt3(const char* label, int v[3], BezGuiInputTextFlags flags)
 {
-    return InputScalarN(label, ImGuiDataType_S32, v, 3, NULL, NULL, "%d", flags);
+    return InputScalarN(label, BezGuiDataType_S32, v, 3, NULL, NULL, "%d", flags);
 }
 
-bool ImGui::InputInt4(const char* label, int v[4], ImGuiInputTextFlags flags)
+bool BezGui::InputInt4(const char* label, int v[4], BezGuiInputTextFlags flags)
 {
-    return InputScalarN(label, ImGuiDataType_S32, v, 4, NULL, NULL, "%d", flags);
+    return InputScalarN(label, BezGuiDataType_S32, v, 4, NULL, NULL, "%d", flags);
 }
 
-bool ImGui::InputDouble(const char* label, double* v, double step, double step_fast, const char* format, ImGuiInputTextFlags flags)
+bool BezGui::InputDouble(const char* label, double* v, double step, double step_fast, const char* format, BezGuiInputTextFlags flags)
 {
-    return InputScalar(label, ImGuiDataType_Double, (void*)v, (void*)(step > 0.0 ? &step : NULL), (void*)(step_fast > 0.0 ? &step_fast : NULL), format, flags);
+    return InputScalar(label, BezGuiDataType_Double, (void*)v, (void*)(step > 0.0 ? &step : NULL), (void*)(step_fast > 0.0 ? &step_fast : NULL), format, flags);
 }
 
 namespace ImStb
@@ -3350,20 +3347,20 @@ namespace ImStb
 #include "imstb_textedit.h"
 }
 
-bool ImGui::InputText(const char* label, char* buf, size_t buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data)
+bool BezGui::InputText(const char* label, char* buf, size_t buf_size, BezGuiInputTextFlags flags, BezGuiInputTextCallback callback, void* user_data)
 {
-    IM_ASSERT(!(flags & ImGuiInputTextFlags_Multiline));
+    IM_ASSERT(!(flags & BezGuiInputTextFlags_Multiline));
     return InputTextEx(label, NULL, buf, (int)buf_size, ImVec2(0, 0), flags, callback, user_data);
 }
 
-bool ImGui::InputTextMultiline(const char* label, char* buf, size_t buf_size, const ImVec2& size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data)
+bool BezGui::InputTextMultiline(const char* label, char* buf, size_t buf_size, const ImVec2& size, BezGuiInputTextFlags flags, BezGuiInputTextCallback callback, void* user_data)
 {
-    return InputTextEx(label, NULL, buf, (int)buf_size, size, flags | ImGuiInputTextFlags_Multiline, callback, user_data);
+    return InputTextEx(label, NULL, buf, (int)buf_size, size, flags | BezGuiInputTextFlags_Multiline, callback, user_data);
 }
 
-bool ImGui::InputTextWithHint(const char* label, const char* hint, char* buf, size_t buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data)
+bool BezGui::InputTextWithHint(const char* label, const char* hint, char* buf, size_t buf_size, BezGuiInputTextFlags flags, BezGuiInputTextCallback callback, void* user_data)
 {
-    IM_ASSERT(!(flags & ImGuiInputTextFlags_Multiline));
+    IM_ASSERT(!(flags & BezGuiInputTextFlags_Multiline));
     return InputTextEx(label, hint, buf, (int)buf_size, ImVec2(0, 0), flags, callback, user_data);
 }
 
@@ -3386,9 +3383,9 @@ static int InputTextCalcTextLenAndLineCount(const char* text_begin, const char**
     return line_count;
 }
 
-static ImVec2 InputTextCalcTextSize(ImGuiContext* ctx, const char* text_begin, const char* text_end, const char** remaining, ImVec2* out_offset, bool stop_on_new_line)
+static ImVec2 InputTextCalcTextSize(BezGuiContext* ctx, const char* text_begin, const char* text_end, const char** remaining, ImVec2* out_offset, bool stop_on_new_line)
 {
-    ImGuiContext& g = *ctx;
+    BezGuiContext& g = *ctx;
     ImFont* font = g.Font;
     const float line_height = g.FontSize;
     const float scale = line_height / font->FontSize;
@@ -3438,11 +3435,11 @@ static ImVec2 InputTextCalcTextSize(ImGuiContext* ctx, const char* text_begin, c
 
 namespace ImStb
 {
-static int     STB_TEXTEDIT_STRINGLEN(const ImGuiInputTextState* obj)                             { return obj->TextLen; }
-static char    STB_TEXTEDIT_GETCHAR(const ImGuiInputTextState* obj, int idx)                      { IM_ASSERT(idx <= obj->TextLen); return obj->TextSrc[idx]; }
-static float   STB_TEXTEDIT_GETWIDTH(ImGuiInputTextState* obj, int line_start_idx, int char_idx)  { unsigned int c; ImTextCharFromUtf8(&c, obj->TextSrc + line_start_idx + char_idx, obj->TextSrc + obj->TextLen); if ((ImWchar)c == '\n') return IMSTB_TEXTEDIT_GETWIDTH_NEWLINE; ImGuiContext& g = *obj->Ctx; return g.Font->GetCharAdvance((ImWchar)c) * g.FontScale; }
+static int     STB_TEXTEDIT_STRINGLEN(const BezGuiInputTextState* obj)                             { return obj->TextLen; }
+static char    STB_TEXTEDIT_GETCHAR(const BezGuiInputTextState* obj, int idx)                      { IM_ASSERT(idx <= obj->TextLen); return obj->TextSrc[idx]; }
+static float   STB_TEXTEDIT_GETWIDTH(BezGuiInputTextState* obj, int line_start_idx, int char_idx)  { unsigned int c; ImTextCharFromUtf8(&c, obj->TextSrc + line_start_idx + char_idx, obj->TextSrc + obj->TextLen); if ((ImWchar)c == '\n') return IMSTB_TEXTEDIT_GETWIDTH_NEWLINE; BezGuiContext& g = *obj->Ctx; return g.Font->GetCharAdvance((ImWchar)c) * g.FontScale; }
 static char    STB_TEXTEDIT_NEWLINE = '\n';
-static void    STB_TEXTEDIT_LAYOUTROW(StbTexteditRow* r, ImGuiInputTextState* obj, int line_start_idx)
+static void    STB_TEXTEDIT_LAYOUTROW(StbTexteditRow* r, BezGuiInputTextState* obj, int line_start_idx)
 {
     const char* text = obj->TextSrc;
     const char* text_remaining = NULL;
@@ -3458,7 +3455,7 @@ static void    STB_TEXTEDIT_LAYOUTROW(StbTexteditRow* r, ImGuiInputTextState* ob
 #define IMSTB_TEXTEDIT_GETNEXTCHARINDEX  IMSTB_TEXTEDIT_GETNEXTCHARINDEX_IMPL
 #define IMSTB_TEXTEDIT_GETPREVCHARINDEX  IMSTB_TEXTEDIT_GETPREVCHARINDEX_IMPL
 
-static int IMSTB_TEXTEDIT_GETNEXTCHARINDEX_IMPL(ImGuiInputTextState* obj, int idx)
+static int IMSTB_TEXTEDIT_GETNEXTCHARINDEX_IMPL(BezGuiInputTextState* obj, int idx)
 {
     if (idx >= obj->TextLen)
         return obj->TextLen + 1;
@@ -3466,7 +3463,7 @@ static int IMSTB_TEXTEDIT_GETNEXTCHARINDEX_IMPL(ImGuiInputTextState* obj, int id
     return idx + ImTextCharFromUtf8(&c, obj->TextSrc + idx, obj->TextSrc + obj->TextLen);
 }
 
-static int IMSTB_TEXTEDIT_GETPREVCHARINDEX_IMPL(ImGuiInputTextState* obj, int idx)
+static int IMSTB_TEXTEDIT_GETPREVCHARINDEX_IMPL(BezGuiInputTextState* obj, int idx)
 {
     if (idx <= 0)
         return -1;
@@ -3488,10 +3485,10 @@ static bool ImCharIsSeparatorW(unsigned int c)
     return false;
 }
 
-static int is_word_boundary_from_right(ImGuiInputTextState* obj, int idx)
+static int is_word_boundary_from_right(BezGuiInputTextState* obj, int idx)
 {
 
-    if ((obj->Flags & ImGuiInputTextFlags_Password) || idx <= 0)
+    if ((obj->Flags & BezGuiInputTextFlags_Password) || idx <= 0)
         return 0;
 
     const char* curr_p = obj->TextSrc + idx;
@@ -3505,9 +3502,9 @@ static int is_word_boundary_from_right(ImGuiInputTextState* obj, int idx)
     bool curr_separ = ImCharIsSeparatorW(curr_c);
     return ((prev_white || prev_separ) && !(curr_separ || curr_white)) || (curr_separ && !prev_separ);
 }
-static int is_word_boundary_from_left(ImGuiInputTextState* obj, int idx)
+static int is_word_boundary_from_left(BezGuiInputTextState* obj, int idx)
 {
-    if ((obj->Flags & ImGuiInputTextFlags_Password) || idx <= 0)
+    if ((obj->Flags & BezGuiInputTextFlags_Password) || idx <= 0)
         return 0;
 
     const char* curr_p = obj->TextSrc + idx;
@@ -3521,14 +3518,14 @@ static int is_word_boundary_from_left(ImGuiInputTextState* obj, int idx)
     bool curr_separ = ImCharIsSeparatorW(curr_c);
     return ((prev_white) && !(curr_separ || curr_white)) || (curr_separ && !prev_separ);
 }
-static int  STB_TEXTEDIT_MOVEWORDLEFT_IMPL(ImGuiInputTextState* obj, int idx)
+static int  STB_TEXTEDIT_MOVEWORDLEFT_IMPL(BezGuiInputTextState* obj, int idx)
 {
     idx = IMSTB_TEXTEDIT_GETPREVCHARINDEX(obj, idx);
     while (idx >= 0 && !is_word_boundary_from_right(obj, idx))
         idx = IMSTB_TEXTEDIT_GETPREVCHARINDEX(obj, idx);
     return idx < 0 ? 0 : idx;
 }
-static int  STB_TEXTEDIT_MOVEWORDRIGHT_MAC(ImGuiInputTextState* obj, int idx)
+static int  STB_TEXTEDIT_MOVEWORDRIGHT_MAC(BezGuiInputTextState* obj, int idx)
 {
     int len = obj->TextLen;
     idx = IMSTB_TEXTEDIT_GETNEXTCHARINDEX(obj, idx);
@@ -3536,7 +3533,7 @@ static int  STB_TEXTEDIT_MOVEWORDRIGHT_MAC(ImGuiInputTextState* obj, int idx)
         idx = IMSTB_TEXTEDIT_GETNEXTCHARINDEX(obj, idx);
     return idx > len ? len : idx;
 }
-static int  STB_TEXTEDIT_MOVEWORDRIGHT_WIN(ImGuiInputTextState* obj, int idx)
+static int  STB_TEXTEDIT_MOVEWORDRIGHT_WIN(BezGuiInputTextState* obj, int idx)
 {
     idx = IMSTB_TEXTEDIT_GETNEXTCHARINDEX(obj, idx);
     int len = obj->TextLen;
@@ -3544,11 +3541,11 @@ static int  STB_TEXTEDIT_MOVEWORDRIGHT_WIN(ImGuiInputTextState* obj, int idx)
         idx = IMSTB_TEXTEDIT_GETNEXTCHARINDEX(obj, idx);
     return idx > len ? len : idx;
 }
-static int  STB_TEXTEDIT_MOVEWORDRIGHT_IMPL(ImGuiInputTextState* obj, int idx)  { ImGuiContext& g = *obj->Ctx; if (g.IO.ConfigMacOSXBehaviors) return STB_TEXTEDIT_MOVEWORDRIGHT_MAC(obj, idx); else return STB_TEXTEDIT_MOVEWORDRIGHT_WIN(obj, idx); }
+static int  STB_TEXTEDIT_MOVEWORDRIGHT_IMPL(BezGuiInputTextState* obj, int idx)  { BezGuiContext& g = *obj->Ctx; if (g.IO.ConfigMacOSXBehaviors) return STB_TEXTEDIT_MOVEWORDRIGHT_MAC(obj, idx); else return STB_TEXTEDIT_MOVEWORDRIGHT_WIN(obj, idx); }
 #define STB_TEXTEDIT_MOVEWORDLEFT       STB_TEXTEDIT_MOVEWORDLEFT_IMPL
 #define STB_TEXTEDIT_MOVEWORDRIGHT      STB_TEXTEDIT_MOVEWORDRIGHT_IMPL
 
-static void STB_TEXTEDIT_DELETECHARS(ImGuiInputTextState* obj, int pos, int n)
+static void STB_TEXTEDIT_DELETECHARS(BezGuiInputTextState* obj, int pos, int n)
 {
 
     IM_ASSERT(obj->TextSrc == obj->TextA.Data);
@@ -3559,9 +3556,9 @@ static void STB_TEXTEDIT_DELETECHARS(ImGuiInputTextState* obj, int pos, int n)
     obj->TextLen -= n;
 }
 
-static bool STB_TEXTEDIT_INSERTCHARS(ImGuiInputTextState* obj, int pos, const char* new_text, int new_text_len)
+static bool STB_TEXTEDIT_INSERTCHARS(BezGuiInputTextState* obj, int pos, const char* new_text, int new_text_len)
 {
-    const bool is_resizable = (obj->Flags & ImGuiInputTextFlags_CallbackResize) != 0;
+    const bool is_resizable = (obj->Flags & BezGuiInputTextFlags_CallbackResize) != 0;
     const int text_len = obj->TextLen;
     IM_ASSERT(pos <= text_len);
 
@@ -3611,7 +3608,7 @@ static bool STB_TEXTEDIT_INSERTCHARS(ImGuiInputTextState* obj, int pos, const ch
 #define IMSTB_TEXTEDIT_memmove memmove
 #include "imstb_textedit.h"
 
-static void stb_textedit_replace(ImGuiInputTextState* str, STB_TexteditState* state, const IMSTB_TEXTEDIT_CHARTYPE* text, int text_len)
+static void stb_textedit_replace(BezGuiInputTextState* str, STB_TexteditState* state, const IMSTB_TEXTEDIT_CHARTYPE* text, int text_len)
 {
     stb_text_makeundo_replace(str, state, 0, str->TextLen, text_len);
     ImStb::STB_TEXTEDIT_DELETECHARS(str, 0, str->TextLen);
@@ -3629,26 +3626,26 @@ static void stb_textedit_replace(ImGuiInputTextState* str, STB_TexteditState* st
 
 }
 
-ImGuiInputTextState::ImGuiInputTextState()
+BezGuiInputTextState::BezGuiInputTextState()
 {
     memset(this, 0, sizeof(*this));
     Stb = IM_NEW(ImStbTexteditState);
     memset(Stb, 0, sizeof(*Stb));
 }
 
-ImGuiInputTextState::~ImGuiInputTextState()
+BezGuiInputTextState::~BezGuiInputTextState()
 {
     IM_DELETE(Stb);
 }
 
-void ImGuiInputTextState::OnKeyPressed(int key)
+void BezGuiInputTextState::OnKeyPressed(int key)
 {
     stb_textedit_key(this, Stb, key);
     CursorFollow = true;
     CursorAnimReset();
 }
 
-void ImGuiInputTextState::OnCharPressed(unsigned int c)
+void BezGuiInputTextState::OnCharPressed(unsigned int c)
 {
 
     char utf8[5];
@@ -3658,24 +3655,24 @@ void ImGuiInputTextState::OnCharPressed(unsigned int c)
     CursorAnimReset();
 }
 
-void ImGuiInputTextState::CursorAnimReset()                 { CursorAnim = -0.30f; }
-void ImGuiInputTextState::CursorClamp()                     { Stb->cursor = ImMin(Stb->cursor, TextLen); Stb->select_start = ImMin(Stb->select_start, TextLen); Stb->select_end = ImMin(Stb->select_end, TextLen); }
-bool ImGuiInputTextState::HasSelection() const              { return Stb->select_start != Stb->select_end; }
-void ImGuiInputTextState::ClearSelection()                  { Stb->select_start = Stb->select_end = Stb->cursor; }
-int  ImGuiInputTextState::GetCursorPos() const              { return Stb->cursor; }
-int  ImGuiInputTextState::GetSelectionStart() const         { return Stb->select_start; }
-int  ImGuiInputTextState::GetSelectionEnd() const           { return Stb->select_end; }
-void ImGuiInputTextState::SelectAll()                       { Stb->select_start = 0; Stb->cursor = Stb->select_end = TextLen; Stb->has_preferred_x = 0; }
-void ImGuiInputTextState::ReloadUserBufAndSelectAll()       { WantReloadUserBuf = true; ReloadSelectionStart = 0; ReloadSelectionEnd = INT_MAX; }
-void ImGuiInputTextState::ReloadUserBufAndKeepSelection()   { WantReloadUserBuf = true; ReloadSelectionStart = Stb->select_start; ReloadSelectionEnd = Stb->select_end; }
-void ImGuiInputTextState::ReloadUserBufAndMoveToEnd()       { WantReloadUserBuf = true; ReloadSelectionStart = ReloadSelectionEnd = INT_MAX; }
+void BezGuiInputTextState::CursorAnimReset()                 { CursorAnim = -0.30f; }
+void BezGuiInputTextState::CursorClamp()                     { Stb->cursor = ImMin(Stb->cursor, TextLen); Stb->select_start = ImMin(Stb->select_start, TextLen); Stb->select_end = ImMin(Stb->select_end, TextLen); }
+bool BezGuiInputTextState::HasSelection() const              { return Stb->select_start != Stb->select_end; }
+void BezGuiInputTextState::ClearSelection()                  { Stb->select_start = Stb->select_end = Stb->cursor; }
+int  BezGuiInputTextState::GetCursorPos() const              { return Stb->cursor; }
+int  BezGuiInputTextState::GetSelectionStart() const         { return Stb->select_start; }
+int  BezGuiInputTextState::GetSelectionEnd() const           { return Stb->select_end; }
+void BezGuiInputTextState::SelectAll()                       { Stb->select_start = 0; Stb->cursor = Stb->select_end = TextLen; Stb->has_preferred_x = 0; }
+void BezGuiInputTextState::ReloadUserBufAndSelectAll()       { WantReloadUserBuf = true; ReloadSelectionStart = 0; ReloadSelectionEnd = INT_MAX; }
+void BezGuiInputTextState::ReloadUserBufAndKeepSelection()   { WantReloadUserBuf = true; ReloadSelectionStart = Stb->select_start; ReloadSelectionEnd = Stb->select_end; }
+void BezGuiInputTextState::ReloadUserBufAndMoveToEnd()       { WantReloadUserBuf = true; ReloadSelectionStart = ReloadSelectionEnd = INT_MAX; }
 
-ImGuiInputTextCallbackData::ImGuiInputTextCallbackData()
+BezGuiInputTextCallbackData::BezGuiInputTextCallbackData()
 {
     memset(this, 0, sizeof(*this));
 }
 
-void ImGuiInputTextCallbackData::DeleteChars(int pos, int bytes_count)
+void BezGuiInputTextCallbackData::DeleteChars(int pos, int bytes_count)
 {
     IM_ASSERT(pos + bytes_count <= BufTextLen);
     char* dst = Buf + pos;
@@ -3691,21 +3688,21 @@ void ImGuiInputTextCallbackData::DeleteChars(int pos, int bytes_count)
     BufTextLen -= bytes_count;
 }
 
-void ImGuiInputTextCallbackData::InsertChars(int pos, const char* new_text, const char* new_text_end)
+void BezGuiInputTextCallbackData::InsertChars(int pos, const char* new_text, const char* new_text_end)
 {
 
     if (new_text == new_text_end)
         return;
 
-    const bool is_resizable = (Flags & ImGuiInputTextFlags_CallbackResize) != 0;
+    const bool is_resizable = (Flags & BezGuiInputTextFlags_CallbackResize) != 0;
     const int new_text_len = new_text_end ? (int)(new_text_end - new_text) : (int)ImStrlen(new_text);
     if (new_text_len + BufTextLen >= BufSize)
     {
         if (!is_resizable)
             return;
 
-        ImGuiContext& g = *Ctx;
-        ImGuiInputTextState* edit_state = &g.InputTextState;
+        BezGuiContext& g = *Ctx;
+        BezGuiInputTextState* edit_state = &g.InputTextState;
         IM_ASSERT(edit_state->ID != 0 && g.ActiveId == edit_state->ID);
         IM_ASSERT(Buf == edit_state->TextA.Data);
         int new_buf_size = BufTextLen + ImClamp(new_text_len * 4, 32, ImMax(256, new_text_len)) + 1;
@@ -3727,9 +3724,9 @@ void ImGuiInputTextCallbackData::InsertChars(int pos, const char* new_text, cons
     BufTextLen += new_text_len;
 }
 
-void ImGui::PushPasswordFont()
+void BezGui::PushPasswordFont()
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     ImFont* in_font = g.Font;
     ImFont* out_font = &g.InputTextPasswordFont;
     ImFontGlyph* glyph = in_font->FindGlyph('*');
@@ -3744,7 +3741,7 @@ void ImGui::PushPasswordFont()
     PushFont(out_font);
 }
 
-static bool InputTextFilterCharacter(ImGuiContext* ctx, unsigned int* p_char, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data, bool input_source_is_clipboard)
+static bool InputTextFilterCharacter(BezGuiContext* ctx, unsigned int* p_char, BezGuiInputTextFlags flags, BezGuiInputTextCallback callback, void* user_data, bool input_source_is_clipboard)
 {
     unsigned int c = *p_char;
 
@@ -3752,14 +3749,14 @@ static bool InputTextFilterCharacter(ImGuiContext* ctx, unsigned int* p_char, Im
     if (c < 0x20)
     {
         bool pass = false;
-        pass |= (c == '\n') && (flags & ImGuiInputTextFlags_Multiline) != 0;
-        if (c == '\n' && input_source_is_clipboard && (flags & ImGuiInputTextFlags_Multiline) == 0)
+        pass |= (c == '\n') && (flags & BezGuiInputTextFlags_Multiline) != 0;
+        if (c == '\n' && input_source_is_clipboard && (flags & BezGuiInputTextFlags_Multiline) == 0)
         {
             c = *p_char = ' ';
             pass = true;
         }
-        pass |= (c == '\n') && (flags & ImGuiInputTextFlags_Multiline) != 0;
-        pass |= (c == '\t') && (flags & ImGuiInputTextFlags_AllowTabInput) != 0;
+        pass |= (c == '\n') && (flags & BezGuiInputTextFlags_Multiline) != 0;
+        pass |= (c == '\t') && (flags & BezGuiInputTextFlags_AllowTabInput) != 0;
         if (!pass)
             return false;
         apply_named_filters = false;
@@ -3778,48 +3775,48 @@ static bool InputTextFilterCharacter(ImGuiContext* ctx, unsigned int* p_char, Im
     if (c > IM_UNICODE_CODEPOINT_MAX)
         return false;
 
-    if (apply_named_filters && (flags & (ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_CharsHexadecimal | ImGuiInputTextFlags_CharsUppercase | ImGuiInputTextFlags_CharsNoBlank | ImGuiInputTextFlags_CharsScientific | (ImGuiInputTextFlags)ImGuiInputTextFlags_LocalizeDecimalPoint)))
+    if (apply_named_filters && (flags & (BezGuiInputTextFlags_CharsDecimal | BezGuiInputTextFlags_CharsHexadecimal | BezGuiInputTextFlags_CharsUppercase | BezGuiInputTextFlags_CharsNoBlank | BezGuiInputTextFlags_CharsScientific | (BezGuiInputTextFlags)BezGuiInputTextFlags_LocalizeDecimalPoint)))
     {
 
-        ImGuiContext& g = *ctx;
+        BezGuiContext& g = *ctx;
         const unsigned c_decimal_point = (unsigned int)g.PlatformIO.Platform_LocaleDecimalPoint;
-        if (flags & (ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_CharsScientific | (ImGuiInputTextFlags)ImGuiInputTextFlags_LocalizeDecimalPoint))
+        if (flags & (BezGuiInputTextFlags_CharsDecimal | BezGuiInputTextFlags_CharsScientific | (BezGuiInputTextFlags)BezGuiInputTextFlags_LocalizeDecimalPoint))
             if (c == '.' || c == ',')
                 c = c_decimal_point;
 
-        if (flags & (ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_CharsScientific | ImGuiInputTextFlags_CharsHexadecimal))
+        if (flags & (BezGuiInputTextFlags_CharsDecimal | BezGuiInputTextFlags_CharsScientific | BezGuiInputTextFlags_CharsHexadecimal))
             if (c >= 0xFF01 && c <= 0xFF5E)
                 c = c - 0xFF01 + 0x21;
 
-        if (flags & ImGuiInputTextFlags_CharsDecimal)
+        if (flags & BezGuiInputTextFlags_CharsDecimal)
             if (!(c >= '0' && c <= '9') && (c != c_decimal_point) && (c != '-') && (c != '+') && (c != '*') && (c != '/'))
                 return false;
 
-        if (flags & ImGuiInputTextFlags_CharsScientific)
+        if (flags & BezGuiInputTextFlags_CharsScientific)
             if (!(c >= '0' && c <= '9') && (c != c_decimal_point) && (c != '-') && (c != '+') && (c != '*') && (c != '/') && (c != 'e') && (c != 'E'))
                 return false;
 
-        if (flags & ImGuiInputTextFlags_CharsHexadecimal)
+        if (flags & BezGuiInputTextFlags_CharsHexadecimal)
             if (!(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'f') && !(c >= 'A' && c <= 'F'))
                 return false;
 
-        if (flags & ImGuiInputTextFlags_CharsUppercase)
+        if (flags & BezGuiInputTextFlags_CharsUppercase)
             if (c >= 'a' && c <= 'z')
                 c += (unsigned int)('A' - 'a');
 
-        if (flags & ImGuiInputTextFlags_CharsNoBlank)
+        if (flags & BezGuiInputTextFlags_CharsNoBlank)
             if (ImCharIsBlankW(c))
                 return false;
 
         *p_char = c;
     }
 
-    if (flags & ImGuiInputTextFlags_CallbackCharFilter)
+    if (flags & BezGuiInputTextFlags_CallbackCharFilter)
     {
-        ImGuiContext& g = *GImGui;
-        ImGuiInputTextCallbackData callback_data;
+        BezGuiContext& g = *GBezGui;
+        BezGuiInputTextCallbackData callback_data;
         callback_data.Ctx = &g;
-        callback_data.EventFlag = ImGuiInputTextFlags_CallbackCharFilter;
+        callback_data.EventFlag = BezGuiInputTextFlags_CallbackCharFilter;
         callback_data.EventChar = (ImWchar)c;
         callback_data.Flags = flags;
         callback_data.UserData = user_data;
@@ -3833,7 +3830,7 @@ static bool InputTextFilterCharacter(ImGuiContext* ctx, unsigned int* p_char, Im
     return true;
 }
 
-static void InputTextReconcileUndoState(ImGuiInputTextState* state, const char* old_buf, int old_length, const char* new_buf, int new_length)
+static void InputTextReconcileUndoState(BezGuiInputTextState* state, const char* old_buf, int old_length, const char* new_buf, int new_length)
 {
     const int shorter_length = ImMin(old_length, new_length);
     int first_diff;
@@ -3857,14 +3854,14 @@ static void InputTextReconcileUndoState(ImGuiInputTextState* state, const char* 
                 p[i] = old_buf[first_diff + i];
 }
 
-void ImGui::InputTextDeactivateHook(ImGuiID id)
+void BezGui::InputTextDeactivateHook(BezGuiID id)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiInputTextState* state = &g.InputTextState;
+    BezGuiContext& g = *GBezGui;
+    BezGuiInputTextState* state = &g.InputTextState;
     if (id == 0 || state->ID != id)
         return;
     g.InputTextDeactivatedState.ID = state->ID;
-    if (state->Flags & ImGuiInputTextFlags_ReadOnly)
+    if (state->Flags & BezGuiInputTextFlags_ReadOnly)
     {
         g.InputTextDeactivatedState.TextA.resize(0);
     }
@@ -3877,27 +3874,27 @@ void ImGui::InputTextDeactivateHook(ImGuiID id)
     }
 }
 
-bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_size, const ImVec2& size_arg, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* callback_user_data)
+bool BezGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_size, const ImVec2& size_arg, BezGuiInputTextFlags flags, BezGuiInputTextCallback callback, void* callback_user_data)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
     IM_ASSERT(buf != NULL && buf_size >= 0);
-    IM_ASSERT(!((flags & ImGuiInputTextFlags_CallbackHistory) && (flags & ImGuiInputTextFlags_Multiline)));
-    IM_ASSERT(!((flags & ImGuiInputTextFlags_CallbackCompletion) && (flags & ImGuiInputTextFlags_AllowTabInput)));
-    IM_ASSERT(!((flags & ImGuiInputTextFlags_ElideLeft) && (flags & ImGuiInputTextFlags_Multiline)));
+    IM_ASSERT(!((flags & BezGuiInputTextFlags_CallbackHistory) && (flags & BezGuiInputTextFlags_Multiline)));
+    IM_ASSERT(!((flags & BezGuiInputTextFlags_CallbackCompletion) && (flags & BezGuiInputTextFlags_AllowTabInput)));
+    IM_ASSERT(!((flags & BezGuiInputTextFlags_ElideLeft) && (flags & BezGuiInputTextFlags_Multiline)));
 
-    ImGuiContext& g = *GImGui;
-    ImGuiIO& io = g.IO;
-    const ImGuiStyle& style = g.Style;
+    BezGuiContext& g = *GBezGui;
+    BezGuiIO& io = g.IO;
+    const BezGuiStyle& style = g.Style;
 
     const bool RENDER_SELECTION_WHEN_INACTIVE = false;
-    const bool is_multiline = (flags & ImGuiInputTextFlags_Multiline) != 0;
+    const bool is_multiline = (flags & BezGuiInputTextFlags_Multiline) != 0;
 
     if (is_multiline)
         BeginGroup();
-    const ImGuiID id = window->GetID(label);
+    const BezGuiID id = window->GetID(label);
     const ImVec2 label_size = CalcTextSize(label, NULL, true);
     const ImVec2 frame_size = CalcItemSize(size_arg, CalcItemWidth(), (is_multiline ? g.FontSize * 8.0f : label_size.y) + style.FramePadding.y * 2.0f);
     const ImVec2 total_size = ImVec2(frame_size.x + (label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f), frame_size.y);
@@ -3905,14 +3902,14 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
     const ImRect frame_bb(window->DC.CursorPos, window->DC.CursorPos + frame_size);
     const ImRect total_bb(frame_bb.Min, frame_bb.Min + total_size);
 
-    ImGuiWindow* draw_window = window;
+    BezGuiWindow* draw_window = window;
     ImVec2 inner_size = frame_size;
-    ImGuiLastItemData item_data_backup;
+    BezGuiLastItemData item_data_backup;
     if (is_multiline)
     {
         ImVec2 backup_pos = window->DC.CursorPos;
         ItemSize(total_bb, style.FramePadding.y);
-        if (!ItemAdd(total_bb, id, &frame_bb, ImGuiItemFlags_Inputable))
+        if (!ItemAdd(total_bb, id, &frame_bb, BezGuiItemFlags_Inputable))
         {
             EndGroup();
             return false;
@@ -3920,18 +3917,18 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         item_data_backup = g.LastItemData;
         window->DC.CursorPos = backup_pos;
 
-        if (g.NavActivateId == id && (g.NavActivateFlags & ImGuiActivateFlags_FromTabbing) && (flags & ImGuiInputTextFlags_AllowTabInput))
+        if (g.NavActivateId == id && (g.NavActivateFlags & BezGuiActivateFlags_FromTabbing) && (flags & BezGuiInputTextFlags_AllowTabInput))
             g.NavActivateId = 0;
 
-        const ImGuiID backup_activate_id = g.NavActivateId;
+        const BezGuiID backup_activate_id = g.NavActivateId;
         if (g.ActiveId == id)
             g.NavActivateId = 0;
 
-        PushStyleColor(ImGuiCol_ChildBg, style.Colors[ImGuiCol_FrameBg]);
-        PushStyleVar(ImGuiStyleVar_ChildRounding, style.FrameRounding);
-        PushStyleVar(ImGuiStyleVar_ChildBorderSize, style.FrameBorderSize);
-        PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-        bool child_visible = BeginChildEx(label, id, frame_bb.GetSize(), ImGuiChildFlags_Borders, ImGuiWindowFlags_NoMove);
+        PushStyleColor(BezGuiCol_ChildBg, style.Colors[BezGuiCol_FrameBg]);
+        PushStyleVar(BezGuiStyleVar_ChildRounding, style.FrameRounding);
+        PushStyleVar(BezGuiStyleVar_ChildBorderSize, style.FrameBorderSize);
+        PushStyleVar(BezGuiStyleVar_WindowPadding, ImVec2(0, 0));
+        bool child_visible = BeginChildEx(label, id, frame_bb.GetSize(), BezGuiChildFlags_Borders, BezGuiWindowFlags_NoMove);
         g.NavActivateId = backup_activate_id;
         PopStyleVar(3);
         PopStyleColor();
@@ -3950,33 +3947,33 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
     {
 
         ItemSize(total_bb, style.FramePadding.y);
-        if (!(flags & ImGuiInputTextFlags_MergedItem))
-            if (!ItemAdd(total_bb, id, &frame_bb, ImGuiItemFlags_Inputable))
+        if (!(flags & BezGuiInputTextFlags_MergedItem))
+            if (!ItemAdd(total_bb, id, &frame_bb, BezGuiItemFlags_Inputable))
                 return false;
     }
 
-    bool hovered = ItemHoverable(frame_bb, id, g.LastItemData.ItemFlags | ImGuiItemFlags_NoNavDisableMouseHover);
+    bool hovered = ItemHoverable(frame_bb, id, g.LastItemData.ItemFlags | BezGuiItemFlags_NoNavDisableMouseHover);
     if (hovered)
-        SetMouseCursor(ImGuiMouseCursor_TextInput);
+        SetMouseCursor(BezGuiMouseCursor_TextInput);
     if (hovered && g.NavHighlightItemUnderNav)
         hovered = false;
 
-    ImGuiInputTextState* state = GetInputTextState(id);
+    BezGuiInputTextState* state = GetInputTextState(id);
 
-    if (g.LastItemData.ItemFlags & ImGuiItemFlags_ReadOnly)
-        flags |= ImGuiInputTextFlags_ReadOnly;
-    const bool is_readonly = (flags & ImGuiInputTextFlags_ReadOnly) != 0;
-    const bool is_password = (flags & ImGuiInputTextFlags_Password) != 0;
-    const bool is_undoable = (flags & ImGuiInputTextFlags_NoUndoRedo) == 0;
-    const bool is_resizable = (flags & ImGuiInputTextFlags_CallbackResize) != 0;
+    if (g.LastItemData.ItemFlags & BezGuiItemFlags_ReadOnly)
+        flags |= BezGuiInputTextFlags_ReadOnly;
+    const bool is_readonly = (flags & BezGuiInputTextFlags_ReadOnly) != 0;
+    const bool is_password = (flags & BezGuiInputTextFlags_Password) != 0;
+    const bool is_undoable = (flags & BezGuiInputTextFlags_NoUndoRedo) == 0;
+    const bool is_resizable = (flags & BezGuiInputTextFlags_CallbackResize) != 0;
     if (is_resizable)
         IM_ASSERT(callback != NULL);
 
-    const bool input_requested_by_nav = (g.ActiveId != id) && ((g.NavActivateId == id) && ((g.NavActivateFlags & ImGuiActivateFlags_PreferInput) || (g.NavInputSource == ImGuiInputSource_Keyboard)));
+    const bool input_requested_by_nav = (g.ActiveId != id) && ((g.NavActivateId == id) && ((g.NavActivateFlags & BezGuiActivateFlags_PreferInput) || (g.NavInputSource == BezGuiInputSource_Keyboard)));
 
     const bool user_clicked = hovered && io.MouseClicked[0];
-    const bool user_scroll_finish = is_multiline && state != NULL && g.ActiveId == 0 && g.ActiveIdPreviousFrame == GetWindowScrollbarID(draw_window, ImGuiAxis_Y);
-    const bool user_scroll_active = is_multiline && state != NULL && g.ActiveId == GetWindowScrollbarID(draw_window, ImGuiAxis_Y);
+    const bool user_scroll_finish = is_multiline && state != NULL && g.ActiveId == 0 && g.ActiveIdPreviousFrame == GetWindowScrollbarID(draw_window, BezGuiAxis_Y);
+    const bool user_scroll_active = is_multiline && state != NULL && g.ActiveId == GetWindowScrollbarID(draw_window, BezGuiAxis_Y);
     bool clear_active_id = false;
     bool select_all = false;
 
@@ -4025,7 +4022,7 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         }
 
         state->Scroll = ImVec2(0.0f, 0.0f);
-        if (flags & ImGuiInputTextFlags_ElideLeft)
+        if (flags & BezGuiInputTextFlags_ElideLeft)
             state->Scroll.x += ImMax(0.0f, CalcTextSize(buf).x - frame_size.x + style.FramePadding.x * 2.0f);
 
         if (recycle_state)
@@ -4035,15 +4032,15 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
 
         if (!is_multiline)
         {
-            if (flags & ImGuiInputTextFlags_AutoSelectAll)
+            if (flags & BezGuiInputTextFlags_AutoSelectAll)
                 select_all = true;
-            if (input_requested_by_nav && (!recycle_state || !(g.NavActivateFlags & ImGuiActivateFlags_TryToPreserveState)))
+            if (input_requested_by_nav && (!recycle_state || !(g.NavActivateFlags & BezGuiActivateFlags_TryToPreserveState)))
                 select_all = true;
             if (user_clicked && io.KeyCtrl)
                 select_all = true;
         }
 
-        if (flags & ImGuiInputTextFlags_AlwaysOverwrite)
+        if (flags & BezGuiInputTextFlags_AlwaysOverwrite)
             state->Stb->insert_mode = 1;
     }
 
@@ -4058,26 +4055,26 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
     if (g.ActiveId == id)
     {
 
-        const ImGuiKey always_owned_keys[] = { ImGuiKey_LeftArrow, ImGuiKey_RightArrow, ImGuiKey_Enter, ImGuiKey_KeypadEnter, ImGuiKey_Delete, ImGuiKey_Backspace, ImGuiKey_Home, ImGuiKey_End };
-        for (ImGuiKey key : always_owned_keys)
+        const BezGuiKey always_owned_keys[] = { BezGuiKey_LeftArrow, BezGuiKey_RightArrow, BezGuiKey_Enter, BezGuiKey_KeypadEnter, BezGuiKey_Delete, BezGuiKey_Backspace, BezGuiKey_Home, BezGuiKey_End };
+        for (BezGuiKey key : always_owned_keys)
             SetKeyOwner(key, id);
         if (user_clicked)
-            SetKeyOwner(ImGuiKey_MouseLeft, id);
-        g.ActiveIdUsingNavDirMask |= (1 << ImGuiDir_Left) | (1 << ImGuiDir_Right);
-        if (is_multiline || (flags & ImGuiInputTextFlags_CallbackHistory))
+            SetKeyOwner(BezGuiKey_MouseLeft, id);
+        g.ActiveIdUsingNavDirMask |= (1 << BezGuiDir_Left) | (1 << BezGuiDir_Right);
+        if (is_multiline || (flags & BezGuiInputTextFlags_CallbackHistory))
         {
-            g.ActiveIdUsingNavDirMask |= (1 << ImGuiDir_Up) | (1 << ImGuiDir_Down);
-            SetKeyOwner(ImGuiKey_UpArrow, id);
-            SetKeyOwner(ImGuiKey_DownArrow, id);
+            g.ActiveIdUsingNavDirMask |= (1 << BezGuiDir_Up) | (1 << BezGuiDir_Down);
+            SetKeyOwner(BezGuiKey_UpArrow, id);
+            SetKeyOwner(BezGuiKey_DownArrow, id);
         }
         if (is_multiline)
         {
-            SetKeyOwner(ImGuiKey_PageUp, id);
-            SetKeyOwner(ImGuiKey_PageDown, id);
+            SetKeyOwner(BezGuiKey_PageUp, id);
+            SetKeyOwner(BezGuiKey_PageDown, id);
         }
 
         if (is_osx)
-            SetKeyOwner(ImGuiMod_Alt, id);
+            SetKeyOwner(BezGuiMod_Alt, id);
 
         if (is_multiline && state != NULL)
             state->Scroll.y = draw_window->Scroll.y;
@@ -4176,9 +4173,9 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         if (state->SelectedAllMouseLock && !io.MouseDown[0])
             state->SelectedAllMouseLock = false;
 
-        if ((flags & ImGuiInputTextFlags_AllowTabInput) && !is_readonly)
+        if ((flags & BezGuiInputTextFlags_AllowTabInput) && !is_readonly)
         {
-            if (Shortcut(ImGuiKey_Tab, ImGuiInputFlags_Repeat, id))
+            if (Shortcut(BezGuiKey_Tab, BezGuiInputFlags_Repeat, id))
             {
                 unsigned int c = '\t';
                 if (InputTextFilterCharacter(&g, &c, flags, callback, callback_user_data))
@@ -4217,28 +4214,28 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         const bool is_wordmove_key_down = is_osx ? io.KeyAlt : io.KeyCtrl;
         const bool is_startend_key_down = is_osx && io.KeyCtrl && !io.KeySuper && !io.KeyAlt;
 
-        const ImGuiInputFlags f_repeat = ImGuiInputFlags_Repeat;
-        const bool is_cut   = (Shortcut(ImGuiMod_Ctrl | ImGuiKey_X, f_repeat, id) || Shortcut(ImGuiMod_Shift | ImGuiKey_Delete, f_repeat, id)) && !is_readonly && !is_password && (!is_multiline || state->HasSelection());
-        const bool is_copy  = (Shortcut(ImGuiMod_Ctrl | ImGuiKey_C, 0,        id) || Shortcut(ImGuiMod_Ctrl  | ImGuiKey_Insert, 0,        id)) && !is_password && (!is_multiline || state->HasSelection());
-        const bool is_paste = (Shortcut(ImGuiMod_Ctrl | ImGuiKey_V, f_repeat, id) || Shortcut(ImGuiMod_Shift | ImGuiKey_Insert, f_repeat, id)) && !is_readonly;
-        const bool is_undo  = (Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, f_repeat, id)) && !is_readonly && is_undoable;
-        const bool is_redo =  (Shortcut(ImGuiMod_Ctrl | ImGuiKey_Y, f_repeat, id) || Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z, f_repeat, id)) && !is_readonly && is_undoable;
-        const bool is_select_all = Shortcut(ImGuiMod_Ctrl | ImGuiKey_A, 0, id);
+        const BezGuiInputFlags f_repeat = BezGuiInputFlags_Repeat;
+        const bool is_cut   = (Shortcut(BezGuiMod_Ctrl | BezGuiKey_X, f_repeat, id) || Shortcut(BezGuiMod_Shift | BezGuiKey_Delete, f_repeat, id)) && !is_readonly && !is_password && (!is_multiline || state->HasSelection());
+        const bool is_copy  = (Shortcut(BezGuiMod_Ctrl | BezGuiKey_C, 0,        id) || Shortcut(BezGuiMod_Ctrl  | BezGuiKey_Insert, 0,        id)) && !is_password && (!is_multiline || state->HasSelection());
+        const bool is_paste = (Shortcut(BezGuiMod_Ctrl | BezGuiKey_V, f_repeat, id) || Shortcut(BezGuiMod_Shift | BezGuiKey_Insert, f_repeat, id)) && !is_readonly;
+        const bool is_undo  = (Shortcut(BezGuiMod_Ctrl | BezGuiKey_Z, f_repeat, id)) && !is_readonly && is_undoable;
+        const bool is_redo =  (Shortcut(BezGuiMod_Ctrl | BezGuiKey_Y, f_repeat, id) || Shortcut(BezGuiMod_Ctrl | BezGuiMod_Shift | BezGuiKey_Z, f_repeat, id)) && !is_readonly && is_undoable;
+        const bool is_select_all = Shortcut(BezGuiMod_Ctrl | BezGuiKey_A, 0, id);
 
-        const bool nav_gamepad_active = (io.ConfigFlags & ImGuiConfigFlags_NavEnableGamepad) != 0 && (io.BackendFlags & ImGuiBackendFlags_HasGamepad) != 0;
-        const bool is_enter_pressed = IsKeyPressed(ImGuiKey_Enter, true) || IsKeyPressed(ImGuiKey_KeypadEnter, true);
-        const bool is_gamepad_validate = nav_gamepad_active && (IsKeyPressed(ImGuiKey_NavGamepadActivate, false) || IsKeyPressed(ImGuiKey_NavGamepadInput, false));
-        const bool is_cancel = Shortcut(ImGuiKey_Escape, f_repeat, id) || (nav_gamepad_active && Shortcut(ImGuiKey_NavGamepadCancel, f_repeat, id));
+        const bool nav_gamepad_active = (io.ConfigFlags & BezGuiConfigFlags_NavEnableGamepad) != 0 && (io.BackendFlags & BezGuiBackendFlags_HasGamepad) != 0;
+        const bool is_enter_pressed = IsKeyPressed(BezGuiKey_Enter, true) || IsKeyPressed(BezGuiKey_KeypadEnter, true);
+        const bool is_gamepad_validate = nav_gamepad_active && (IsKeyPressed(BezGuiKey_NavGamepadActivate, false) || IsKeyPressed(BezGuiKey_NavGamepadInput, false));
+        const bool is_cancel = Shortcut(BezGuiKey_Escape, f_repeat, id) || (nav_gamepad_active && Shortcut(BezGuiKey_NavGamepadCancel, f_repeat, id));
 
-        if (IsKeyPressed(ImGuiKey_LeftArrow))                        { state->OnKeyPressed((is_startend_key_down ? STB_TEXTEDIT_K_LINESTART : is_wordmove_key_down ? STB_TEXTEDIT_K_WORDLEFT : STB_TEXTEDIT_K_LEFT) | k_mask); }
-        else if (IsKeyPressed(ImGuiKey_RightArrow))                  { state->OnKeyPressed((is_startend_key_down ? STB_TEXTEDIT_K_LINEEND : is_wordmove_key_down ? STB_TEXTEDIT_K_WORDRIGHT : STB_TEXTEDIT_K_RIGHT) | k_mask); }
-        else if (IsKeyPressed(ImGuiKey_UpArrow) && is_multiline)     { if (io.KeyCtrl) SetScrollY(draw_window, ImMax(draw_window->Scroll.y - g.FontSize, 0.0f)); else state->OnKeyPressed((is_startend_key_down ? STB_TEXTEDIT_K_TEXTSTART : STB_TEXTEDIT_K_UP) | k_mask); }
-        else if (IsKeyPressed(ImGuiKey_DownArrow) && is_multiline)   { if (io.KeyCtrl) SetScrollY(draw_window, ImMin(draw_window->Scroll.y + g.FontSize, GetScrollMaxY())); else state->OnKeyPressed((is_startend_key_down ? STB_TEXTEDIT_K_TEXTEND : STB_TEXTEDIT_K_DOWN) | k_mask); }
-        else if (IsKeyPressed(ImGuiKey_PageUp) && is_multiline)      { state->OnKeyPressed(STB_TEXTEDIT_K_PGUP | k_mask); scroll_y -= row_count_per_page * g.FontSize; }
-        else if (IsKeyPressed(ImGuiKey_PageDown) && is_multiline)    { state->OnKeyPressed(STB_TEXTEDIT_K_PGDOWN | k_mask); scroll_y += row_count_per_page * g.FontSize; }
-        else if (IsKeyPressed(ImGuiKey_Home))                        { state->OnKeyPressed(io.KeyCtrl ? STB_TEXTEDIT_K_TEXTSTART | k_mask : STB_TEXTEDIT_K_LINESTART | k_mask); }
-        else if (IsKeyPressed(ImGuiKey_End))                         { state->OnKeyPressed(io.KeyCtrl ? STB_TEXTEDIT_K_TEXTEND | k_mask : STB_TEXTEDIT_K_LINEEND | k_mask); }
-        else if (IsKeyPressed(ImGuiKey_Delete) && !is_readonly && !is_cut)
+        if (IsKeyPressed(BezGuiKey_LeftArrow))                        { state->OnKeyPressed((is_startend_key_down ? STB_TEXTEDIT_K_LINESTART : is_wordmove_key_down ? STB_TEXTEDIT_K_WORDLEFT : STB_TEXTEDIT_K_LEFT) | k_mask); }
+        else if (IsKeyPressed(BezGuiKey_RightArrow))                  { state->OnKeyPressed((is_startend_key_down ? STB_TEXTEDIT_K_LINEEND : is_wordmove_key_down ? STB_TEXTEDIT_K_WORDRIGHT : STB_TEXTEDIT_K_RIGHT) | k_mask); }
+        else if (IsKeyPressed(BezGuiKey_UpArrow) && is_multiline)     { if (io.KeyCtrl) SetScrollY(draw_window, ImMax(draw_window->Scroll.y - g.FontSize, 0.0f)); else state->OnKeyPressed((is_startend_key_down ? STB_TEXTEDIT_K_TEXTSTART : STB_TEXTEDIT_K_UP) | k_mask); }
+        else if (IsKeyPressed(BezGuiKey_DownArrow) && is_multiline)   { if (io.KeyCtrl) SetScrollY(draw_window, ImMin(draw_window->Scroll.y + g.FontSize, GetScrollMaxY())); else state->OnKeyPressed((is_startend_key_down ? STB_TEXTEDIT_K_TEXTEND : STB_TEXTEDIT_K_DOWN) | k_mask); }
+        else if (IsKeyPressed(BezGuiKey_PageUp) && is_multiline)      { state->OnKeyPressed(STB_TEXTEDIT_K_PGUP | k_mask); scroll_y -= row_count_per_page * g.FontSize; }
+        else if (IsKeyPressed(BezGuiKey_PageDown) && is_multiline)    { state->OnKeyPressed(STB_TEXTEDIT_K_PGDOWN | k_mask); scroll_y += row_count_per_page * g.FontSize; }
+        else if (IsKeyPressed(BezGuiKey_Home))                        { state->OnKeyPressed(io.KeyCtrl ? STB_TEXTEDIT_K_TEXTSTART | k_mask : STB_TEXTEDIT_K_LINESTART | k_mask); }
+        else if (IsKeyPressed(BezGuiKey_End))                         { state->OnKeyPressed(io.KeyCtrl ? STB_TEXTEDIT_K_TEXTEND | k_mask : STB_TEXTEDIT_K_LINEEND | k_mask); }
+        else if (IsKeyPressed(BezGuiKey_Delete) && !is_readonly && !is_cut)
         {
             if (!state->HasSelection())
             {
@@ -4248,7 +4245,7 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
             }
             state->OnKeyPressed(STB_TEXTEDIT_K_DELETE | k_mask);
         }
-        else if (IsKeyPressed(ImGuiKey_Backspace) && !is_readonly)
+        else if (IsKeyPressed(BezGuiKey_Backspace) && !is_readonly)
         {
             if (!state->HasSelection())
             {
@@ -4262,7 +4259,7 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         else if (is_enter_pressed || is_gamepad_validate)
         {
 
-            bool ctrl_enter_for_new_line = (flags & ImGuiInputTextFlags_CtrlEnterForNewLine) != 0;
+            bool ctrl_enter_for_new_line = (flags & BezGuiInputTextFlags_CtrlEnterForNewLine) != 0;
             if (!is_multiline || is_gamepad_validate || (ctrl_enter_for_new_line && !io.KeyCtrl) || (!ctrl_enter_for_new_line && io.KeyCtrl))
             {
                 validated = true;
@@ -4280,7 +4277,7 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         }
         else if (is_cancel)
         {
-            if (flags & ImGuiInputTextFlags_EscapeClearsAll)
+            if (flags & BezGuiInputTextFlags_EscapeClearsAll)
             {
                 if (buf[0] != 0)
                 {
@@ -4369,7 +4366,7 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         IM_ASSERT(state != NULL);
         if (revert_edit && !is_readonly)
         {
-            if (flags & ImGuiInputTextFlags_EscapeClearsAll)
+            if (flags & BezGuiInputTextFlags_EscapeClearsAll)
             {
 
                 IM_ASSERT(buf[0] != 0);
@@ -4393,39 +4390,39 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         if (apply_edit_back_to_user_buffer)
         {
 
-            if ((flags & (ImGuiInputTextFlags_CallbackCompletion | ImGuiInputTextFlags_CallbackHistory | ImGuiInputTextFlags_CallbackEdit | ImGuiInputTextFlags_CallbackAlways)) != 0)
+            if ((flags & (BezGuiInputTextFlags_CallbackCompletion | BezGuiInputTextFlags_CallbackHistory | BezGuiInputTextFlags_CallbackEdit | BezGuiInputTextFlags_CallbackAlways)) != 0)
             {
                 IM_ASSERT(callback != NULL);
 
-                ImGuiInputTextFlags event_flag = 0;
-                ImGuiKey event_key = ImGuiKey_None;
-                if ((flags & ImGuiInputTextFlags_CallbackCompletion) != 0 && Shortcut(ImGuiKey_Tab, 0, id))
+                BezGuiInputTextFlags event_flag = 0;
+                BezGuiKey event_key = BezGuiKey_None;
+                if ((flags & BezGuiInputTextFlags_CallbackCompletion) != 0 && Shortcut(BezGuiKey_Tab, 0, id))
                 {
-                    event_flag = ImGuiInputTextFlags_CallbackCompletion;
-                    event_key = ImGuiKey_Tab;
+                    event_flag = BezGuiInputTextFlags_CallbackCompletion;
+                    event_key = BezGuiKey_Tab;
                 }
-                else if ((flags & ImGuiInputTextFlags_CallbackHistory) != 0 && IsKeyPressed(ImGuiKey_UpArrow))
+                else if ((flags & BezGuiInputTextFlags_CallbackHistory) != 0 && IsKeyPressed(BezGuiKey_UpArrow))
                 {
-                    event_flag = ImGuiInputTextFlags_CallbackHistory;
-                    event_key = ImGuiKey_UpArrow;
+                    event_flag = BezGuiInputTextFlags_CallbackHistory;
+                    event_key = BezGuiKey_UpArrow;
                 }
-                else if ((flags & ImGuiInputTextFlags_CallbackHistory) != 0 && IsKeyPressed(ImGuiKey_DownArrow))
+                else if ((flags & BezGuiInputTextFlags_CallbackHistory) != 0 && IsKeyPressed(BezGuiKey_DownArrow))
                 {
-                    event_flag = ImGuiInputTextFlags_CallbackHistory;
-                    event_key = ImGuiKey_DownArrow;
+                    event_flag = BezGuiInputTextFlags_CallbackHistory;
+                    event_key = BezGuiKey_DownArrow;
                 }
-                else if ((flags & ImGuiInputTextFlags_CallbackEdit) && state->Edited)
+                else if ((flags & BezGuiInputTextFlags_CallbackEdit) && state->Edited)
                 {
-                    event_flag = ImGuiInputTextFlags_CallbackEdit;
+                    event_flag = BezGuiInputTextFlags_CallbackEdit;
                 }
-                else if (flags & ImGuiInputTextFlags_CallbackAlways)
+                else if (flags & BezGuiInputTextFlags_CallbackAlways)
                 {
-                    event_flag = ImGuiInputTextFlags_CallbackAlways;
+                    event_flag = BezGuiInputTextFlags_CallbackAlways;
                 }
 
                 if (event_flag)
                 {
-                    ImGuiInputTextCallbackData callback_data;
+                    BezGuiInputTextCallbackData callback_data;
                     callback_data.Ctx = &g;
                     callback_data.EventFlag = event_flag;
                     callback_data.Flags = flags;
@@ -4494,9 +4491,9 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         IM_ASSERT(apply_new_text_length >= 0);
         if (is_resizable)
         {
-            ImGuiInputTextCallbackData callback_data;
+            BezGuiInputTextCallbackData callback_data;
             callback_data.Ctx = &g;
-            callback_data.EventFlag = ImGuiInputTextFlags_CallbackResize;
+            callback_data.EventFlag = BezGuiInputTextFlags_CallbackResize;
             callback_data.Flags = flags;
             callback_data.Buf = buf;
             callback_data.BufTextLen = apply_new_text_length;
@@ -4520,7 +4517,7 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
     if (!is_multiline)
     {
         RenderNavCursor(frame_bb, id);
-        RenderFrame(frame_bb.Min, frame_bb.Max, GetColorU32(ImGuiCol_FrameBg), true, style.FrameRounding);
+        RenderFrame(frame_bb.Min, frame_bb.Max, GetColorU32(BezGuiCol_FrameBg), true, style.FrameRounding);
     }
 
     const ImVec4 clip_rect(frame_bb.Min.x, frame_bb.Min.y, frame_bb.Min.x + inner_size.x, frame_bb.Min.y + inner_size.y);
@@ -4593,7 +4590,7 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         if (render_cursor && state->CursorFollow)
         {
 
-            if (!(flags & ImGuiInputTextFlags_NoHorizontalScroll))
+            if (!(flags & BezGuiInputTextFlags_NoHorizontalScroll))
             {
                 const float scroll_increment_x = inner_size.x * 0.25f;
                 const float visible_width = inner_size.x - style.FramePadding.x;
@@ -4629,7 +4626,7 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
             const char* text_selected_begin = text_begin + ImMin(state->Stb->select_start, state->Stb->select_end);
             const char* text_selected_end = text_begin + ImMax(state->Stb->select_start, state->Stb->select_end);
 
-            ImU32 bg_color = GetColorU32(ImGuiCol_TextSelectedBg, render_cursor ? 1.0f : 0.6f);
+            ImU32 bg_color = GetColorU32(BezGuiCol_TextSelectedBg, render_cursor ? 1.0f : 0.6f);
             float bg_offy_up = is_multiline ? 0.0f : -1.0f;
             float bg_offy_dn = is_multiline ? 0.0f : 2.0f;
             ImVec2 rect_pos = draw_pos + select_start_offset - draw_scroll;
@@ -4658,7 +4655,7 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
 
         if (is_multiline || (buf_display_end - buf_display) < buf_display_max_length)
         {
-            ImU32 col = GetColorU32(is_displaying_hint ? ImGuiCol_TextDisabled : ImGuiCol_Text);
+            ImU32 col = GetColorU32(is_displaying_hint ? BezGuiCol_TextDisabled : BezGuiCol_Text);
             draw_window->DrawList->AddText(g.Font, g.FontSize, draw_pos - draw_scroll, col, buf_display, buf_display_end, 0.0f, is_multiline ? NULL : &clip_rect);
         }
 
@@ -4669,7 +4666,7 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
             ImVec2 cursor_screen_pos = ImTrunc(draw_pos + cursor_offset - draw_scroll);
             ImRect cursor_screen_rect(cursor_screen_pos.x, cursor_screen_pos.y - g.FontSize + 0.5f, cursor_screen_pos.x + 1.0f, cursor_screen_pos.y - 1.5f);
             if (cursor_is_visible && cursor_screen_rect.Overlaps(clip_rect))
-                draw_window->DrawList->AddLine(cursor_screen_rect.Min, cursor_screen_rect.GetBL(), GetColorU32(ImGuiCol_Text));
+                draw_window->DrawList->AddLine(cursor_screen_rect.Min, cursor_screen_rect.GetBL(), GetColorU32(BezGuiCol_Text));
 
             if (!is_readonly)
             {
@@ -4692,11 +4689,11 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         if (is_multiline || (buf_display_end - buf_display) < buf_display_max_length)
         {
 
-            if (flags & ImGuiInputTextFlags_ElideLeft)
+            if (flags & BezGuiInputTextFlags_ElideLeft)
                 draw_pos.x = ImMin(draw_pos.x, frame_bb.Max.x - CalcTextSize(buf_display, NULL).x - style.FramePadding.x);
 
             const ImVec2 draw_scroll =   ImVec2(0.0f, 0.0f);
-            ImU32 col = GetColorU32(is_displaying_hint ? ImGuiCol_TextDisabled : ImGuiCol_Text);
+            ImU32 col = GetColorU32(is_displaying_hint ? BezGuiCol_TextDisabled : BezGuiCol_Text);
             draw_window->DrawList->AddText(g.Font, g.FontSize, draw_pos - draw_scroll, col, buf_display, buf_display_end, 0.0f, is_multiline ? NULL : &clip_rect);
         }
     }
@@ -4708,12 +4705,12 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
     {
 
         Dummy(ImVec2(text_size.x, text_size.y + style.FramePadding.y));
-        g.NextItemData.ItemFlags |= (ImGuiItemFlags)ImGuiItemFlags_Inputable | ImGuiItemFlags_NoTabStop;
+        g.NextItemData.ItemFlags |= (BezGuiItemFlags)BezGuiItemFlags_Inputable | BezGuiItemFlags_NoTabStop;
         EndChild();
-        item_data_backup.StatusFlags |= (g.LastItemData.StatusFlags & ImGuiItemStatusFlags_HoveredWindow);
+        item_data_backup.StatusFlags |= (g.LastItemData.StatusFlags & BezGuiItemStatusFlags_HoveredWindow);
 
         EndGroup();
-        if (g.LastItemData.ID == 0 || g.LastItemData.ID != GetWindowScrollbarID(draw_window, ImGuiAxis_Y))
+        if (g.LastItemData.ID == 0 || g.LastItemData.ID != GetWindowScrollbarID(draw_window, BezGuiAxis_Y))
         {
             g.LastItemData.ID = id;
             g.LastItemData.ItemFlags = item_data_backup.ItemFlags;
@@ -4735,17 +4732,17 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
     if (value_changed)
         MarkItemEdited(id);
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | ImGuiItemStatusFlags_Inputable);
-    if ((flags & ImGuiInputTextFlags_EnterReturnsTrue) != 0)
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | BezGuiItemStatusFlags_Inputable);
+    if ((flags & BezGuiInputTextFlags_EnterReturnsTrue) != 0)
         return validated;
     else
         return value_changed;
 }
 
-void ImGui::DebugNodeInputTextState(ImGuiInputTextState* state)
+void BezGui::DebugNodeInputTextState(BezGuiInputTextState* state)
 {
-#ifndef IMGUI_DISABLE_DEBUG_TOOLS
-    ImGuiContext& g = *GImGui;
+#ifndef BEZGUI_DISABLE_DEBUG_TOOLS
+    BezGuiContext& g = *GBezGui;
     ImStb::STB_TexteditState* stb_state = state->Stb;
     ImStb::StbUndoState* undo_state = &stb_state->undostate;
     Text("ID: 0x%08X, ActiveID: 0x%08X", state->ID, g.ActiveId);
@@ -4755,9 +4752,9 @@ void ImGui::DebugNodeInputTextState(ImGuiInputTextState* state)
     Text("(Internal Buffer: TextA Size: %d, Capacity: %d)", state->TextA.Size, state->TextA.Capacity);
     Text("has_preferred_x: %d (%.2f)", stb_state->has_preferred_x, stb_state->preferred_x);
     Text("undo_point: %d, redo_point: %d, undo_char_point: %d, redo_char_point: %d", undo_state->undo_point, undo_state->redo_point, undo_state->undo_char_point, undo_state->redo_char_point);
-    if (BeginChild("undopoints", ImVec2(0.0f, GetTextLineHeight() * 10), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeY))
+    if (BeginChild("undopoints", ImVec2(0.0f, GetTextLineHeight() * 10), BezGuiChildFlags_Borders | BezGuiChildFlags_ResizeY))
     {
-        PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+        PushStyleVar(BezGuiStyleVar_ItemSpacing, ImVec2(0, 0));
         for (int n = 0; n < IMSTB_TEXTEDIT_UNDOSTATECOUNT; n++)
         {
             ImStb::StbUndoRecord* undo_rec = &undo_state->undo_rec[n];
@@ -4779,25 +4776,25 @@ void ImGui::DebugNodeInputTextState(ImGuiInputTextState* state)
 #endif
 }
 
-bool ImGui::ColorEdit3(const char* label, float col[3], ImGuiColorEditFlags flags)
+bool BezGui::ColorEdit3(const char* label, float col[3], BezGuiColorEditFlags flags)
 {
-    return ColorEdit4(label, col, flags | ImGuiColorEditFlags_NoAlpha);
+    return ColorEdit4(label, col, flags | BezGuiColorEditFlags_NoAlpha);
 }
 
 static void ColorEditRestoreH(const float* col, float* H)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     IM_ASSERT(g.ColorEditCurrentID != 0);
-    if (g.ColorEditSavedID != g.ColorEditCurrentID || g.ColorEditSavedColor != ImGui::ColorConvertFloat4ToU32(ImVec4(col[0], col[1], col[2], 0)))
+    if (g.ColorEditSavedID != g.ColorEditCurrentID || g.ColorEditSavedColor != BezGui::ColorConvertFloat4ToU32(ImVec4(col[0], col[1], col[2], 0)))
         return;
     *H = g.ColorEditSavedHue;
 }
 
 static void ColorEditRestoreHS(const float* col, float* H, float* S, float* V)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     IM_ASSERT(g.ColorEditCurrentID != 0);
-    if (g.ColorEditSavedID != g.ColorEditCurrentID || g.ColorEditSavedColor != ImGui::ColorConvertFloat4ToU32(ImVec4(col[0], col[1], col[2], 0)))
+    if (g.ColorEditSavedID != g.ColorEditCurrentID || g.ColorEditSavedColor != BezGui::ColorConvertFloat4ToU32(ImVec4(col[0], col[1], col[2], 0)))
         return;
 
     if (*S == 0.0f || (*H == 0.0f && g.ColorEditSavedHue == 1))
@@ -4807,14 +4804,14 @@ static void ColorEditRestoreHS(const float* col, float* H, float* S, float* V)
         *S = g.ColorEditSavedSat;
 }
 
-bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flags)
+bool BezGui::ColorEdit4(const char* label, float col[4], BezGuiColorEditFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
     const float square_sz = GetFrameHeight();
     const char* label_display_end = FindRenderedTextEnd(label);
     float w_full = CalcItemWidth();
@@ -4826,36 +4823,36 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
     if (set_current_color_edit_id)
         g.ColorEditCurrentID = window->IDStack.back();
 
-    const ImGuiColorEditFlags flags_untouched = flags;
-    if (flags & ImGuiColorEditFlags_NoInputs)
-        flags = (flags & (~ImGuiColorEditFlags_DisplayMask_)) | ImGuiColorEditFlags_DisplayRGB | ImGuiColorEditFlags_NoOptions;
+    const BezGuiColorEditFlags flags_untouched = flags;
+    if (flags & BezGuiColorEditFlags_NoInputs)
+        flags = (flags & (~BezGuiColorEditFlags_DisplayMask_)) | BezGuiColorEditFlags_DisplayRGB | BezGuiColorEditFlags_NoOptions;
 
-    if (!(flags & ImGuiColorEditFlags_NoOptions))
+    if (!(flags & BezGuiColorEditFlags_NoOptions))
         ColorEditOptionsPopup(col, flags);
 
-    if (!(flags & ImGuiColorEditFlags_DisplayMask_))
-        flags |= (g.ColorEditOptions & ImGuiColorEditFlags_DisplayMask_);
-    if (!(flags & ImGuiColorEditFlags_DataTypeMask_))
-        flags |= (g.ColorEditOptions & ImGuiColorEditFlags_DataTypeMask_);
-    if (!(flags & ImGuiColorEditFlags_PickerMask_))
-        flags |= (g.ColorEditOptions & ImGuiColorEditFlags_PickerMask_);
-    if (!(flags & ImGuiColorEditFlags_InputMask_))
-        flags |= (g.ColorEditOptions & ImGuiColorEditFlags_InputMask_);
-    flags |= (g.ColorEditOptions & ~(ImGuiColorEditFlags_DisplayMask_ | ImGuiColorEditFlags_DataTypeMask_ | ImGuiColorEditFlags_PickerMask_ | ImGuiColorEditFlags_InputMask_));
-    IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiColorEditFlags_DisplayMask_));
-    IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiColorEditFlags_InputMask_));
+    if (!(flags & BezGuiColorEditFlags_DisplayMask_))
+        flags |= (g.ColorEditOptions & BezGuiColorEditFlags_DisplayMask_);
+    if (!(flags & BezGuiColorEditFlags_DataTypeMask_))
+        flags |= (g.ColorEditOptions & BezGuiColorEditFlags_DataTypeMask_);
+    if (!(flags & BezGuiColorEditFlags_PickerMask_))
+        flags |= (g.ColorEditOptions & BezGuiColorEditFlags_PickerMask_);
+    if (!(flags & BezGuiColorEditFlags_InputMask_))
+        flags |= (g.ColorEditOptions & BezGuiColorEditFlags_InputMask_);
+    flags |= (g.ColorEditOptions & ~(BezGuiColorEditFlags_DisplayMask_ | BezGuiColorEditFlags_DataTypeMask_ | BezGuiColorEditFlags_PickerMask_ | BezGuiColorEditFlags_InputMask_));
+    IM_ASSERT(ImIsPowerOfTwo(flags & BezGuiColorEditFlags_DisplayMask_));
+    IM_ASSERT(ImIsPowerOfTwo(flags & BezGuiColorEditFlags_InputMask_));
 
-    const bool alpha = (flags & ImGuiColorEditFlags_NoAlpha) == 0;
-    const bool hdr = (flags & ImGuiColorEditFlags_HDR) != 0;
+    const bool alpha = (flags & BezGuiColorEditFlags_NoAlpha) == 0;
+    const bool hdr = (flags & BezGuiColorEditFlags_HDR) != 0;
     const int components = alpha ? 4 : 3;
-    const float w_button = (flags & ImGuiColorEditFlags_NoSmallPreview) ? 0.0f : (square_sz + style.ItemInnerSpacing.x);
+    const float w_button = (flags & BezGuiColorEditFlags_NoSmallPreview) ? 0.0f : (square_sz + style.ItemInnerSpacing.x);
     const float w_inputs = ImMax(w_full - w_button, 1.0f);
     w_full = w_inputs + w_button;
 
     float f[4] = { col[0], col[1], col[2], alpha ? col[3] : 1.0f };
-    if ((flags & ImGuiColorEditFlags_InputHSV) && (flags & ImGuiColorEditFlags_DisplayRGB))
+    if ((flags & BezGuiColorEditFlags_InputHSV) && (flags & BezGuiColorEditFlags_DisplayRGB))
         ColorConvertHSVtoRGB(f[0], f[1], f[2], f[0], f[1], f[2]);
-    else if ((flags & ImGuiColorEditFlags_InputRGB) && (flags & ImGuiColorEditFlags_DisplayHSV))
+    else if ((flags & BezGuiColorEditFlags_InputRGB) && (flags & BezGuiColorEditFlags_DisplayHSV))
     {
 
         ColorConvertRGBtoHSV(f[0], f[1], f[2], f[0], f[1], f[2]);
@@ -4867,15 +4864,15 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
     bool value_changed_as_float = false;
 
     const ImVec2 pos = window->DC.CursorPos;
-    const float inputs_offset_x = (style.ColorButtonPosition == ImGuiDir_Left) ? w_button : 0.0f;
+    const float inputs_offset_x = (style.ColorButtonPosition == BezGuiDir_Left) ? w_button : 0.0f;
     window->DC.CursorPos.x = pos.x + inputs_offset_x;
 
-    if ((flags & (ImGuiColorEditFlags_DisplayRGB | ImGuiColorEditFlags_DisplayHSV)) != 0 && (flags & ImGuiColorEditFlags_NoInputs) == 0)
+    if ((flags & (BezGuiColorEditFlags_DisplayRGB | BezGuiColorEditFlags_DisplayHSV)) != 0 && (flags & BezGuiColorEditFlags_NoInputs) == 0)
     {
 
         const float w_items = w_inputs - style.ItemInnerSpacing.x * (components - 1);
 
-        const bool hide_prefix = (IM_TRUNC(w_items / components) <= CalcTextSize((flags & ImGuiColorEditFlags_Float) ? "M:0.000" : "M:000").x);
+        const bool hide_prefix = (IM_TRUNC(w_items / components) <= CalcTextSize((flags & BezGuiColorEditFlags_Float) ? "M:0.000" : "M:000").x);
         static const char* ids[4] = { "##X", "##Y", "##Z", "##W" };
         static const char* fmt_table_int[3][4] =
         {
@@ -4889,7 +4886,7 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
             { "R:%0.3f", "G:%0.3f", "B:%0.3f", "A:%0.3f" },
             { "H:%0.3f", "S:%0.3f", "V:%0.3f", "A:%0.3f" }
         };
-        const int fmt_idx = hide_prefix ? 0 : (flags & ImGuiColorEditFlags_DisplayHSV) ? 2 : 1;
+        const int fmt_idx = hide_prefix ? 0 : (flags & BezGuiColorEditFlags_DisplayHSV) ? 2 : 1;
 
         float prev_split = 0.0f;
         for (int n = 0; n < components; n++)
@@ -4900,7 +4897,7 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
             SetNextItemWidth(ImMax(next_split - prev_split, 1.0f));
             prev_split = next_split;
 
-            if (flags & ImGuiColorEditFlags_Float)
+            if (flags & BezGuiColorEditFlags_Float)
             {
                 value_changed |= DragFloat(ids[n], &f[n], 1.0f / 255.0f, 0.0f, hdr ? 0.0f : 1.0f, fmt_table_float[fmt_idx][n]);
                 value_changed_as_float |= value_changed;
@@ -4909,11 +4906,11 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
             {
                 value_changed |= DragInt(ids[n], &i[n], 1.0f, 0, hdr ? 0 : 255, fmt_table_int[fmt_idx][n]);
             }
-            if (!(flags & ImGuiColorEditFlags_NoOptions))
-                OpenPopupOnItemClick("context", ImGuiPopupFlags_MouseButtonRight);
+            if (!(flags & BezGuiColorEditFlags_NoOptions))
+                OpenPopupOnItemClick("context", BezGuiPopupFlags_MouseButtonRight);
         }
     }
-    else if ((flags & ImGuiColorEditFlags_DisplayHex) != 0 && (flags & ImGuiColorEditFlags_NoInputs) == 0)
+    else if ((flags & BezGuiColorEditFlags_DisplayHex) != 0 && (flags & BezGuiColorEditFlags_NoInputs) == 0)
     {
 
         char buf[64];
@@ -4922,7 +4919,7 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
         else
             ImFormatString(buf, IM_ARRAYSIZE(buf), "#%02X%02X%02X", ImClamp(i[0], 0, 255), ImClamp(i[1], 0, 255), ImClamp(i[2], 0, 255));
         SetNextItemWidth(w_inputs);
-        if (InputText("##Text", buf, IM_ARRAYSIZE(buf), ImGuiInputTextFlags_CharsUppercase))
+        if (InputText("##Text", buf, IM_ARRAYSIZE(buf), BezGuiInputTextFlags_CharsUppercase))
         {
             value_changed = true;
             char* p = buf;
@@ -4937,20 +4934,20 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
                 r = sscanf(p, "%02X%02X%02X", (unsigned int*)&i[0], (unsigned int*)&i[1], (unsigned int*)&i[2]);
             IM_UNUSED(r);
         }
-        if (!(flags & ImGuiColorEditFlags_NoOptions))
-            OpenPopupOnItemClick("context", ImGuiPopupFlags_MouseButtonRight);
+        if (!(flags & BezGuiColorEditFlags_NoOptions))
+            OpenPopupOnItemClick("context", BezGuiPopupFlags_MouseButtonRight);
     }
 
-    ImGuiWindow* picker_active_window = NULL;
-    if (!(flags & ImGuiColorEditFlags_NoSmallPreview))
+    BezGuiWindow* picker_active_window = NULL;
+    if (!(flags & BezGuiColorEditFlags_NoSmallPreview))
     {
-        const float button_offset_x = ((flags & ImGuiColorEditFlags_NoInputs) || (style.ColorButtonPosition == ImGuiDir_Left)) ? 0.0f : w_inputs + style.ItemInnerSpacing.x;
+        const float button_offset_x = ((flags & BezGuiColorEditFlags_NoInputs) || (style.ColorButtonPosition == BezGuiDir_Left)) ? 0.0f : w_inputs + style.ItemInnerSpacing.x;
         window->DC.CursorPos = ImVec2(pos.x + button_offset_x, pos.y);
 
         const ImVec4 col_v4(col[0], col[1], col[2], alpha ? col[3] : 1.0f);
         if (ColorButton("##ColorButton", col_v4, flags))
         {
-            if (!(flags & ImGuiColorEditFlags_NoPicker))
+            if (!(flags & BezGuiColorEditFlags_NoPicker))
             {
 
                 g.ColorPickerRef = col_v4;
@@ -4958,8 +4955,8 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
                 SetNextWindowPos(g.LastItemData.Rect.GetBL() + ImVec2(0.0f, style.ItemSpacing.y));
             }
         }
-        if (!(flags & ImGuiColorEditFlags_NoOptions))
-            OpenPopupOnItemClick("context", ImGuiPopupFlags_MouseButtonRight);
+        if (!(flags & BezGuiColorEditFlags_NoOptions))
+            OpenPopupOnItemClick("context", BezGuiPopupFlags_MouseButtonRight);
 
         if (BeginPopup("picker"))
         {
@@ -4971,8 +4968,8 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
                     TextEx(label, label_display_end);
                     Spacing();
                 }
-                ImGuiColorEditFlags picker_flags_to_forward = ImGuiColorEditFlags_DataTypeMask_ | ImGuiColorEditFlags_PickerMask_ | ImGuiColorEditFlags_InputMask_ | ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_NoAlpha | ImGuiColorEditFlags_AlphaBar;
-                ImGuiColorEditFlags picker_flags = (flags_untouched & picker_flags_to_forward) | ImGuiColorEditFlags_DisplayMask_ | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_AlphaPreviewHalf;
+                BezGuiColorEditFlags picker_flags_to_forward = BezGuiColorEditFlags_DataTypeMask_ | BezGuiColorEditFlags_PickerMask_ | BezGuiColorEditFlags_InputMask_ | BezGuiColorEditFlags_HDR | BezGuiColorEditFlags_NoAlpha | BezGuiColorEditFlags_AlphaBar;
+                BezGuiColorEditFlags picker_flags = (flags_untouched & picker_flags_to_forward) | BezGuiColorEditFlags_DisplayMask_ | BezGuiColorEditFlags_NoLabel | BezGuiColorEditFlags_AlphaPreviewHalf;
                 SetNextItemWidth(square_sz * 12.0f);
                 value_changed |= ColorPicker4("##picker", col, picker_flags, &g.ColorPickerRef.x);
             }
@@ -4980,11 +4977,11 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
         }
     }
 
-    if (label != label_display_end && !(flags & ImGuiColorEditFlags_NoLabel))
+    if (label != label_display_end && !(flags & BezGuiColorEditFlags_NoLabel))
     {
 
         SameLine(0.0f, style.ItemInnerSpacing.x);
-        window->DC.CursorPos.x = pos.x + ((flags & ImGuiColorEditFlags_NoInputs) ? w_button : w_full + style.ItemInnerSpacing.x);
+        window->DC.CursorPos.x = pos.x + ((flags & BezGuiColorEditFlags_NoInputs) ? w_button : w_full + style.ItemInnerSpacing.x);
         TextEx(label, label_display_end);
     }
 
@@ -4993,7 +4990,7 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
         if (!value_changed_as_float)
             for (int n = 0; n < 4; n++)
                 f[n] = i[n] / 255.0f;
-        if ((flags & ImGuiColorEditFlags_DisplayHSV) && (flags & ImGuiColorEditFlags_InputRGB))
+        if ((flags & BezGuiColorEditFlags_DisplayHSV) && (flags & BezGuiColorEditFlags_InputRGB))
         {
             g.ColorEditSavedHue = f[0];
             g.ColorEditSavedSat = f[1];
@@ -5001,7 +4998,7 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
             g.ColorEditSavedID = g.ColorEditCurrentID;
             g.ColorEditSavedColor = ColorConvertFloat4ToU32(ImVec4(f[0], f[1], f[2], 0));
         }
-        if ((flags & ImGuiColorEditFlags_DisplayRGB) && (flags & ImGuiColorEditFlags_InputHSV))
+        if ((flags & BezGuiColorEditFlags_DisplayRGB) && (flags & BezGuiColorEditFlags_InputHSV))
             ColorConvertRGBtoHSV(f[0], f[1], f[2], f[0], f[1], f[2]);
 
         col[0] = f[0];
@@ -5016,21 +5013,21 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
     PopID();
     EndGroup();
 
-    if ((g.LastItemData.StatusFlags & ImGuiItemStatusFlags_HoveredRect) && !(g.LastItemData.ItemFlags & ImGuiItemFlags_ReadOnly) && !(flags & ImGuiColorEditFlags_NoDragDrop) && BeginDragDropTarget())
+    if ((g.LastItemData.StatusFlags & BezGuiItemStatusFlags_HoveredRect) && !(g.LastItemData.ItemFlags & BezGuiItemFlags_ReadOnly) && !(flags & BezGuiColorEditFlags_NoDragDrop) && BeginDragDropTarget())
     {
         bool accepted_drag_drop = false;
-        if (const ImGuiPayload* payload = AcceptDragDropPayload(IMGUI_PAYLOAD_TYPE_COLOR_3F))
+        if (const BezGuiPayload* payload = AcceptDragDropPayload(BEZGUI_PAYLOAD_TYPE_COLOR_3F))
         {
             memcpy((float*)col, payload->Data, sizeof(float) * 3);
             value_changed = accepted_drag_drop = true;
         }
-        if (const ImGuiPayload* payload = AcceptDragDropPayload(IMGUI_PAYLOAD_TYPE_COLOR_4F))
+        if (const BezGuiPayload* payload = AcceptDragDropPayload(BEZGUI_PAYLOAD_TYPE_COLOR_4F))
         {
             memcpy((float*)col, payload->Data, sizeof(float) * components);
             value_changed = accepted_drag_drop = true;
         }
 
-        if (accepted_drag_drop && (flags & ImGuiColorEditFlags_InputHSV))
+        if (accepted_drag_drop && (flags & BezGuiColorEditFlags_InputHSV))
             ColorConvertRGBtoHSV(col[0], col[1], col[2], col[0], col[1], col[2]);
         EndDragDropTarget();
     }
@@ -5044,10 +5041,10 @@ bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flag
     return value_changed;
 }
 
-bool ImGui::ColorPicker3(const char* label, float col[3], ImGuiColorEditFlags flags)
+bool BezGui::ColorPicker3(const char* label, float col[3], BezGuiColorEditFlags flags)
 {
     float col4[4] = { col[0], col[1], col[2], 1.0f };
-    if (!ColorPicker4(label, col4, flags | ImGuiColorEditFlags_NoAlpha))
+    if (!ColorPicker4(label, col4, flags | BezGuiColorEditFlags_NoAlpha))
         return false;
     col[0] = col4[0]; col[1] = col4[1]; col[2] = col4[2];
     return true;
@@ -5056,25 +5053,25 @@ bool ImGui::ColorPicker3(const char* label, float col[3], ImGuiColorEditFlags fl
 static void RenderArrowsForVerticalBar(ImDrawList* draw_list, ImVec2 pos, ImVec2 half_sz, float bar_w, float alpha)
 {
     ImU32 alpha8 = IM_F32_TO_INT8_SAT(alpha);
-    ImGui::RenderArrowPointingAt(draw_list, ImVec2(pos.x + half_sz.x + 1,         pos.y), ImVec2(half_sz.x + 2, half_sz.y + 1), ImGuiDir_Right, IM_COL32(0,0,0,alpha8));
-    ImGui::RenderArrowPointingAt(draw_list, ImVec2(pos.x + half_sz.x,             pos.y), half_sz,                              ImGuiDir_Right, IM_COL32(255,255,255,alpha8));
-    ImGui::RenderArrowPointingAt(draw_list, ImVec2(pos.x + bar_w - half_sz.x - 1, pos.y), ImVec2(half_sz.x + 2, half_sz.y + 1), ImGuiDir_Left,  IM_COL32(0,0,0,alpha8));
-    ImGui::RenderArrowPointingAt(draw_list, ImVec2(pos.x + bar_w - half_sz.x,     pos.y), half_sz,                              ImGuiDir_Left,  IM_COL32(255,255,255,alpha8));
+    BezGui::RenderArrowPointingAt(draw_list, ImVec2(pos.x + half_sz.x + 1,         pos.y), ImVec2(half_sz.x + 2, half_sz.y + 1), BezGuiDir_Right, IM_COL32(0,0,0,alpha8));
+    BezGui::RenderArrowPointingAt(draw_list, ImVec2(pos.x + half_sz.x,             pos.y), half_sz,                              BezGuiDir_Right, IM_COL32(255,255,255,alpha8));
+    BezGui::RenderArrowPointingAt(draw_list, ImVec2(pos.x + bar_w - half_sz.x - 1, pos.y), ImVec2(half_sz.x + 2, half_sz.y + 1), BezGuiDir_Left,  IM_COL32(0,0,0,alpha8));
+    BezGui::RenderArrowPointingAt(draw_list, ImVec2(pos.x + bar_w - half_sz.x,     pos.y), half_sz,                              BezGuiDir_Left,  IM_COL32(255,255,255,alpha8));
 }
 
-bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags flags, const float* ref_col)
+bool BezGui::ColorPicker4(const char* label, float col[4], BezGuiColorEditFlags flags, const float* ref_col)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
     ImDrawList* draw_list = window->DrawList;
-    ImGuiStyle& style = g.Style;
-    ImGuiIO& io = g.IO;
+    BezGuiStyle& style = g.Style;
+    BezGuiIO& io = g.IO;
 
     const float width = CalcItemWidth();
-    const bool is_readonly = ((g.NextItemData.ItemFlags | g.CurrentItemFlags) & ImGuiItemFlags_ReadOnly) != 0;
+    const bool is_readonly = ((g.NextItemData.ItemFlags | g.CurrentItemFlags) & BezGuiItemFlags_ReadOnly) != 0;
     g.NextItemData.ClearFlags();
 
     PushID(label);
@@ -5083,23 +5080,23 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
         g.ColorEditCurrentID = window->IDStack.back();
     BeginGroup();
 
-    if (!(flags & ImGuiColorEditFlags_NoSidePreview))
-        flags |= ImGuiColorEditFlags_NoSmallPreview;
+    if (!(flags & BezGuiColorEditFlags_NoSidePreview))
+        flags |= BezGuiColorEditFlags_NoSmallPreview;
 
-    if (!(flags & ImGuiColorEditFlags_NoOptions))
+    if (!(flags & BezGuiColorEditFlags_NoOptions))
         ColorPickerOptionsPopup(col, flags);
 
-    if (!(flags & ImGuiColorEditFlags_PickerMask_))
-        flags |= ((g.ColorEditOptions & ImGuiColorEditFlags_PickerMask_) ? g.ColorEditOptions : ImGuiColorEditFlags_DefaultOptions_) & ImGuiColorEditFlags_PickerMask_;
-    if (!(flags & ImGuiColorEditFlags_InputMask_))
-        flags |= ((g.ColorEditOptions & ImGuiColorEditFlags_InputMask_) ? g.ColorEditOptions : ImGuiColorEditFlags_DefaultOptions_) & ImGuiColorEditFlags_InputMask_;
-    IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiColorEditFlags_PickerMask_));
-    IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiColorEditFlags_InputMask_));
-    if (!(flags & ImGuiColorEditFlags_NoOptions))
-        flags |= (g.ColorEditOptions & ImGuiColorEditFlags_AlphaBar);
+    if (!(flags & BezGuiColorEditFlags_PickerMask_))
+        flags |= ((g.ColorEditOptions & BezGuiColorEditFlags_PickerMask_) ? g.ColorEditOptions : BezGuiColorEditFlags_DefaultOptions_) & BezGuiColorEditFlags_PickerMask_;
+    if (!(flags & BezGuiColorEditFlags_InputMask_))
+        flags |= ((g.ColorEditOptions & BezGuiColorEditFlags_InputMask_) ? g.ColorEditOptions : BezGuiColorEditFlags_DefaultOptions_) & BezGuiColorEditFlags_InputMask_;
+    IM_ASSERT(ImIsPowerOfTwo(flags & BezGuiColorEditFlags_PickerMask_));
+    IM_ASSERT(ImIsPowerOfTwo(flags & BezGuiColorEditFlags_InputMask_));
+    if (!(flags & BezGuiColorEditFlags_NoOptions))
+        flags |= (g.ColorEditOptions & BezGuiColorEditFlags_AlphaBar);
 
-    int components = (flags & ImGuiColorEditFlags_NoAlpha) ? 3 : 4;
-    bool alpha_bar = (flags & ImGuiColorEditFlags_AlphaBar) && !(flags & ImGuiColorEditFlags_NoAlpha);
+    int components = (flags & BezGuiColorEditFlags_NoAlpha) ? 3 : 4;
+    bool alpha_bar = (flags & BezGuiColorEditFlags_AlphaBar) && !(flags & BezGuiColorEditFlags_NoAlpha);
     ImVec2 picker_pos = window->DC.CursorPos;
     float square_sz = GetFrameHeight();
     float bars_width = square_sz;
@@ -5123,21 +5120,21 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
 
     float H = col[0], S = col[1], V = col[2];
     float R = col[0], G = col[1], B = col[2];
-    if (flags & ImGuiColorEditFlags_InputRGB)
+    if (flags & BezGuiColorEditFlags_InputRGB)
     {
 
         ColorConvertRGBtoHSV(R, G, B, H, S, V);
         ColorEditRestoreHS(col, &H, &S, &V);
     }
-    else if (flags & ImGuiColorEditFlags_InputHSV)
+    else if (flags & BezGuiColorEditFlags_InputHSV)
     {
         ColorConvertHSVtoRGB(H, S, V, R, G, B);
     }
 
     bool value_changed = false, value_changed_h = false, value_changed_sv = false;
 
-    PushItemFlag(ImGuiItemFlags_NoNav, true);
-    if (flags & ImGuiColorEditFlags_PickerHueWheel)
+    PushItemFlag(BezGuiItemFlags_NoNav, true);
+    if (flags & BezGuiColorEditFlags_PickerHueWheel)
     {
 
         InvisibleButton("hsv", ImVec2(sv_picker_size + style.ItemInnerSpacing.x + bars_width, sv_picker_size));
@@ -5169,10 +5166,10 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
                 value_changed = value_changed_sv = true;
             }
         }
-        if (!(flags & ImGuiColorEditFlags_NoOptions))
-            OpenPopupOnItemClick("context", ImGuiPopupFlags_MouseButtonRight);
+        if (!(flags & BezGuiColorEditFlags_NoOptions))
+            OpenPopupOnItemClick("context", BezGuiPopupFlags_MouseButtonRight);
     }
-    else if (flags & ImGuiColorEditFlags_PickerHueBar)
+    else if (flags & BezGuiColorEditFlags_PickerHueBar)
     {
 
         InvisibleButton("sv", ImVec2(sv_picker_size, sv_picker_size));
@@ -5183,8 +5180,8 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
             ColorEditRestoreH(col, &H);
             value_changed = value_changed_sv = true;
         }
-        if (!(flags & ImGuiColorEditFlags_NoOptions))
-            OpenPopupOnItemClick("context", ImGuiPopupFlags_MouseButtonRight);
+        if (!(flags & BezGuiColorEditFlags_NoOptions))
+            OpenPopupOnItemClick("context", BezGuiPopupFlags_MouseButtonRight);
 
         SetCursorScreenPos(ImVec2(bar0_pos_x, picker_pos.y));
         InvisibleButton("hue", ImVec2(bars_width, sv_picker_size));
@@ -5207,36 +5204,36 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
     }
     PopItemFlag();
 
-    if (!(flags & ImGuiColorEditFlags_NoSidePreview))
+    if (!(flags & BezGuiColorEditFlags_NoSidePreview))
     {
         SameLine(0, style.ItemInnerSpacing.x);
         BeginGroup();
     }
 
-    if (!(flags & ImGuiColorEditFlags_NoLabel))
+    if (!(flags & BezGuiColorEditFlags_NoLabel))
     {
         const char* label_display_end = FindRenderedTextEnd(label);
         if (label != label_display_end)
         {
-            if ((flags & ImGuiColorEditFlags_NoSidePreview))
+            if ((flags & BezGuiColorEditFlags_NoSidePreview))
                 SameLine(0, style.ItemInnerSpacing.x);
             TextEx(label, label_display_end);
         }
     }
 
-    if (!(flags & ImGuiColorEditFlags_NoSidePreview))
+    if (!(flags & BezGuiColorEditFlags_NoSidePreview))
     {
-        PushItemFlag(ImGuiItemFlags_NoNavDefaultFocus, true);
-        ImVec4 col_v4(col[0], col[1], col[2], (flags & ImGuiColorEditFlags_NoAlpha) ? 1.0f : col[3]);
-        if ((flags & ImGuiColorEditFlags_NoLabel))
+        PushItemFlag(BezGuiItemFlags_NoNavDefaultFocus, true);
+        ImVec4 col_v4(col[0], col[1], col[2], (flags & BezGuiColorEditFlags_NoAlpha) ? 1.0f : col[3]);
+        if ((flags & BezGuiColorEditFlags_NoLabel))
             Text("Current");
 
-        ImGuiColorEditFlags sub_flags_to_forward = ImGuiColorEditFlags_InputMask_ | ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_AlphaMask_ | ImGuiColorEditFlags_NoTooltip;
+        BezGuiColorEditFlags sub_flags_to_forward = BezGuiColorEditFlags_InputMask_ | BezGuiColorEditFlags_HDR | BezGuiColorEditFlags_AlphaMask_ | BezGuiColorEditFlags_NoTooltip;
         ColorButton("##current", col_v4, (flags & sub_flags_to_forward), ImVec2(square_sz * 3, square_sz * 2));
         if (ref_col != NULL)
         {
             Text("Original");
-            ImVec4 ref_col_v4(ref_col[0], ref_col[1], ref_col[2], (flags & ImGuiColorEditFlags_NoAlpha) ? 1.0f : ref_col[3]);
+            ImVec4 ref_col_v4(ref_col[0], ref_col[1], ref_col[2], (flags & BezGuiColorEditFlags_NoAlpha) ? 1.0f : ref_col[3]);
             if (ColorButton("##original", ref_col_v4, (flags & sub_flags_to_forward), ImVec2(square_sz * 3, square_sz * 2)))
             {
                 memcpy(col, ref_col, components * sizeof(float));
@@ -5249,7 +5246,7 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
 
     if (value_changed_h || value_changed_sv)
     {
-        if (flags & ImGuiColorEditFlags_InputRGB)
+        if (flags & BezGuiColorEditFlags_InputRGB)
         {
             ColorConvertHSVtoRGB(H, S, V, col[0], col[1], col[2]);
             g.ColorEditSavedHue = H;
@@ -5257,7 +5254,7 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
             g.ColorEditSavedID = g.ColorEditCurrentID;
             g.ColorEditSavedColor = ColorConvertFloat4ToU32(ImVec4(col[0], col[1], col[2], 0));
         }
-        else if (flags & ImGuiColorEditFlags_InputHSV)
+        else if (flags & BezGuiColorEditFlags_InputHSV)
         {
             col[0] = H;
             col[1] = S;
@@ -5266,26 +5263,26 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
     }
 
     bool value_changed_fix_hue_wrap = false;
-    if ((flags & ImGuiColorEditFlags_NoInputs) == 0)
+    if ((flags & BezGuiColorEditFlags_NoInputs) == 0)
     {
         PushItemWidth((alpha_bar ? bar1_pos_x : bar0_pos_x) + bars_width - picker_pos.x);
-        ImGuiColorEditFlags sub_flags_to_forward = ImGuiColorEditFlags_DataTypeMask_ | ImGuiColorEditFlags_InputMask_ | ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_AlphaMask_ | ImGuiColorEditFlags_NoOptions | ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoSmallPreview;
-        ImGuiColorEditFlags sub_flags = (flags & sub_flags_to_forward) | ImGuiColorEditFlags_NoPicker;
-        if (flags & ImGuiColorEditFlags_DisplayRGB || (flags & ImGuiColorEditFlags_DisplayMask_) == 0)
-            if (ColorEdit4("##rgb", col, sub_flags | ImGuiColorEditFlags_DisplayRGB))
+        BezGuiColorEditFlags sub_flags_to_forward = BezGuiColorEditFlags_DataTypeMask_ | BezGuiColorEditFlags_InputMask_ | BezGuiColorEditFlags_HDR | BezGuiColorEditFlags_AlphaMask_ | BezGuiColorEditFlags_NoOptions | BezGuiColorEditFlags_NoTooltip | BezGuiColorEditFlags_NoSmallPreview;
+        BezGuiColorEditFlags sub_flags = (flags & sub_flags_to_forward) | BezGuiColorEditFlags_NoPicker;
+        if (flags & BezGuiColorEditFlags_DisplayRGB || (flags & BezGuiColorEditFlags_DisplayMask_) == 0)
+            if (ColorEdit4("##rgb", col, sub_flags | BezGuiColorEditFlags_DisplayRGB))
             {
 
                 value_changed_fix_hue_wrap = (g.ActiveId != 0 && !g.ActiveIdAllowOverlap);
                 value_changed = true;
             }
-        if (flags & ImGuiColorEditFlags_DisplayHSV || (flags & ImGuiColorEditFlags_DisplayMask_) == 0)
-            value_changed |= ColorEdit4("##hsv", col, sub_flags | ImGuiColorEditFlags_DisplayHSV);
-        if (flags & ImGuiColorEditFlags_DisplayHex || (flags & ImGuiColorEditFlags_DisplayMask_) == 0)
-            value_changed |= ColorEdit4("##hex", col, sub_flags | ImGuiColorEditFlags_DisplayHex);
+        if (flags & BezGuiColorEditFlags_DisplayHSV || (flags & BezGuiColorEditFlags_DisplayMask_) == 0)
+            value_changed |= ColorEdit4("##hsv", col, sub_flags | BezGuiColorEditFlags_DisplayHSV);
+        if (flags & BezGuiColorEditFlags_DisplayHex || (flags & BezGuiColorEditFlags_DisplayMask_) == 0)
+            value_changed |= ColorEdit4("##hex", col, sub_flags | BezGuiColorEditFlags_DisplayHex);
         PopItemWidth();
     }
 
-    if (value_changed_fix_hue_wrap && (flags & ImGuiColorEditFlags_InputRGB))
+    if (value_changed_fix_hue_wrap && (flags & BezGuiColorEditFlags_InputRGB))
     {
         float new_H, new_S, new_V;
         ColorConvertRGBtoHSV(col[0], col[1], col[2], new_H, new_S, new_V);
@@ -5300,7 +5297,7 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
 
     if (value_changed)
     {
-        if (flags & ImGuiColorEditFlags_InputRGB)
+        if (flags & BezGuiColorEditFlags_InputRGB)
         {
             R = col[0];
             G = col[1];
@@ -5308,7 +5305,7 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
             ColorConvertRGBtoHSV(R, G, B, H, S, V);
             ColorEditRestoreHS(col, &H, &S, &V);
         }
-        else if (flags & ImGuiColorEditFlags_InputHSV)
+        else if (flags & BezGuiColorEditFlags_InputHSV)
         {
             H = col[0];
             S = col[1];
@@ -5329,7 +5326,7 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
 
     ImVec2 sv_cursor_pos;
 
-    if (flags & ImGuiColorEditFlags_PickerHueWheel)
+    if (flags & BezGuiColorEditFlags_PickerHueWheel)
     {
 
         const float aeps = 0.5f / wheel_r_outer;
@@ -5368,7 +5365,7 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
         draw_list->AddTriangle(tra, trb, trc, col_midgrey, 1.5f);
         sv_cursor_pos = ImLerp(ImLerp(trc, tra, ImSaturate(S)), trb, ImSaturate(1 - V));
     }
-    else if (flags & ImGuiColorEditFlags_PickerHueBar)
+    else if (flags & BezGuiColorEditFlags_PickerHueBar)
     {
 
         draw_list->AddRectFilledMultiColor(picker_pos, picker_pos + ImVec2(sv_picker_size, sv_picker_size), col_white, hue_color32, hue_color32, col_white);
@@ -5415,14 +5412,14 @@ bool ImGui::ColorPicker4(const char* label, float col[4], ImGuiColorEditFlags fl
     return value_changed;
 }
 
-bool ImGui::ColorButton(const char* desc_id, const ImVec4& col, ImGuiColorEditFlags flags, const ImVec2& size_arg)
+bool BezGui::ColorButton(const char* desc_id, const ImVec4& col, BezGuiColorEditFlags flags, const ImVec2& size_arg)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiID id = window->GetID(desc_id);
+    BezGuiContext& g = *GBezGui;
+    const BezGuiID id = window->GetID(desc_id);
     const float default_size = GetFrameHeight();
     const ImVec2 size(size_arg.x == 0.0f ? default_size : size_arg.x, size_arg.y == 0.0f ? default_size : size_arg.y);
     const ImRect bb(window->DC.CursorPos, window->DC.CursorPos + size);
@@ -5433,11 +5430,11 @@ bool ImGui::ColorButton(const char* desc_id, const ImVec4& col, ImGuiColorEditFl
     bool hovered, held;
     bool pressed = ButtonBehavior(bb, id, &hovered, &held);
 
-    if (flags & (ImGuiColorEditFlags_NoAlpha | ImGuiColorEditFlags_AlphaOpaque))
-        flags &= ~(ImGuiColorEditFlags_AlphaNoBg | ImGuiColorEditFlags_AlphaPreviewHalf);
+    if (flags & (BezGuiColorEditFlags_NoAlpha | BezGuiColorEditFlags_AlphaOpaque))
+        flags &= ~(BezGuiColorEditFlags_AlphaNoBg | BezGuiColorEditFlags_AlphaPreviewHalf);
 
     ImVec4 col_rgb = col;
-    if (flags & ImGuiColorEditFlags_InputHSV)
+    if (flags & BezGuiColorEditFlags_InputHSV)
         ColorConvertHSVtoRGB(col_rgb.x, col_rgb.y, col_rgb.z, col_rgb.x, col_rgb.y, col_rgb.z);
 
     ImVec4 col_rgb_without_alpha(col_rgb.x, col_rgb.y, col_rgb.z, 1.0f);
@@ -5445,15 +5442,15 @@ bool ImGui::ColorButton(const char* desc_id, const ImVec4& col, ImGuiColorEditFl
     float rounding = ImMin(g.Style.FrameRounding, grid_step * 0.5f);
     ImRect bb_inner = bb;
     float off = 0.0f;
-    if ((flags & ImGuiColorEditFlags_NoBorder) == 0)
+    if ((flags & BezGuiColorEditFlags_NoBorder) == 0)
     {
         off = -0.75f;
         bb_inner.Expand(off);
     }
-    if ((flags & ImGuiColorEditFlags_AlphaPreviewHalf) && col_rgb.w < 1.0f)
+    if ((flags & BezGuiColorEditFlags_AlphaPreviewHalf) && col_rgb.w < 1.0f)
     {
         float mid_x = IM_ROUND((bb_inner.Min.x + bb_inner.Max.x) * 0.5f);
-        if ((flags & ImGuiColorEditFlags_AlphaNoBg) == 0)
+        if ((flags & BezGuiColorEditFlags_AlphaNoBg) == 0)
             RenderColorRectWithAlphaCheckerboard(window->DrawList, ImVec2(bb_inner.Min.x + grid_step, bb_inner.Min.y), bb_inner.Max, GetColorU32(col_rgb), grid_step, ImVec2(-grid_step + off, off), rounding, ImDrawFlags_RoundCornersRight);
         else
             window->DrawList->AddRectFilled(ImVec2(bb_inner.Min.x + grid_step, bb_inner.Min.y), bb_inner.Max, GetColorU32(col_rgb), rounding, ImDrawFlags_RoundCornersRight);
@@ -5462,62 +5459,62 @@ bool ImGui::ColorButton(const char* desc_id, const ImVec4& col, ImGuiColorEditFl
     else
     {
 
-        ImVec4 col_source = (flags & ImGuiColorEditFlags_AlphaOpaque) ? col_rgb_without_alpha : col_rgb;
-        if (col_source.w < 1.0f && (flags & ImGuiColorEditFlags_AlphaNoBg) == 0)
+        ImVec4 col_source = (flags & BezGuiColorEditFlags_AlphaOpaque) ? col_rgb_without_alpha : col_rgb;
+        if (col_source.w < 1.0f && (flags & BezGuiColorEditFlags_AlphaNoBg) == 0)
             RenderColorRectWithAlphaCheckerboard(window->DrawList, bb_inner.Min, bb_inner.Max, GetColorU32(col_source), grid_step, ImVec2(off, off), rounding);
         else
             window->DrawList->AddRectFilled(bb_inner.Min, bb_inner.Max, GetColorU32(col_source), rounding);
     }
     RenderNavCursor(bb, id);
-    if ((flags & ImGuiColorEditFlags_NoBorder) == 0)
+    if ((flags & BezGuiColorEditFlags_NoBorder) == 0)
     {
         if (g.Style.FrameBorderSize > 0.0f)
             RenderFrameBorder(bb.Min, bb.Max, rounding);
         else
-            window->DrawList->AddRect(bb.Min, bb.Max, GetColorU32(ImGuiCol_FrameBg), rounding);
+            window->DrawList->AddRect(bb.Min, bb.Max, GetColorU32(BezGuiCol_FrameBg), rounding);
     }
 
-    if (g.ActiveId == id && !(flags & ImGuiColorEditFlags_NoDragDrop) && BeginDragDropSource())
+    if (g.ActiveId == id && !(flags & BezGuiColorEditFlags_NoDragDrop) && BeginDragDropSource())
     {
-        if (flags & ImGuiColorEditFlags_NoAlpha)
-            SetDragDropPayload(IMGUI_PAYLOAD_TYPE_COLOR_3F, &col_rgb, sizeof(float) * 3, ImGuiCond_Once);
+        if (flags & BezGuiColorEditFlags_NoAlpha)
+            SetDragDropPayload(BEZGUI_PAYLOAD_TYPE_COLOR_3F, &col_rgb, sizeof(float) * 3, BezGuiCond_Once);
         else
-            SetDragDropPayload(IMGUI_PAYLOAD_TYPE_COLOR_4F, &col_rgb, sizeof(float) * 4, ImGuiCond_Once);
+            SetDragDropPayload(BEZGUI_PAYLOAD_TYPE_COLOR_4F, &col_rgb, sizeof(float) * 4, BezGuiCond_Once);
         ColorButton(desc_id, col, flags);
         SameLine();
         TextEx("Color");
         EndDragDropSource();
     }
 
-    if (!(flags & ImGuiColorEditFlags_NoTooltip) && hovered && IsItemHovered(ImGuiHoveredFlags_ForTooltip))
-        ColorTooltip(desc_id, &col.x, flags & (ImGuiColorEditFlags_InputMask_ | ImGuiColorEditFlags_AlphaMask_));
+    if (!(flags & BezGuiColorEditFlags_NoTooltip) && hovered && IsItemHovered(BezGuiHoveredFlags_ForTooltip))
+        ColorTooltip(desc_id, &col.x, flags & (BezGuiColorEditFlags_InputMask_ | BezGuiColorEditFlags_AlphaMask_));
 
     return pressed;
 }
 
-void ImGui::SetColorEditOptions(ImGuiColorEditFlags flags)
+void BezGui::SetColorEditOptions(BezGuiColorEditFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    if ((flags & ImGuiColorEditFlags_DisplayMask_) == 0)
-        flags |= ImGuiColorEditFlags_DefaultOptions_ & ImGuiColorEditFlags_DisplayMask_;
-    if ((flags & ImGuiColorEditFlags_DataTypeMask_) == 0)
-        flags |= ImGuiColorEditFlags_DefaultOptions_ & ImGuiColorEditFlags_DataTypeMask_;
-    if ((flags & ImGuiColorEditFlags_PickerMask_) == 0)
-        flags |= ImGuiColorEditFlags_DefaultOptions_ & ImGuiColorEditFlags_PickerMask_;
-    if ((flags & ImGuiColorEditFlags_InputMask_) == 0)
-        flags |= ImGuiColorEditFlags_DefaultOptions_ & ImGuiColorEditFlags_InputMask_;
-    IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiColorEditFlags_DisplayMask_));
-    IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiColorEditFlags_DataTypeMask_));
-    IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiColorEditFlags_PickerMask_));
-    IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiColorEditFlags_InputMask_));
+    BezGuiContext& g = *GBezGui;
+    if ((flags & BezGuiColorEditFlags_DisplayMask_) == 0)
+        flags |= BezGuiColorEditFlags_DefaultOptions_ & BezGuiColorEditFlags_DisplayMask_;
+    if ((flags & BezGuiColorEditFlags_DataTypeMask_) == 0)
+        flags |= BezGuiColorEditFlags_DefaultOptions_ & BezGuiColorEditFlags_DataTypeMask_;
+    if ((flags & BezGuiColorEditFlags_PickerMask_) == 0)
+        flags |= BezGuiColorEditFlags_DefaultOptions_ & BezGuiColorEditFlags_PickerMask_;
+    if ((flags & BezGuiColorEditFlags_InputMask_) == 0)
+        flags |= BezGuiColorEditFlags_DefaultOptions_ & BezGuiColorEditFlags_InputMask_;
+    IM_ASSERT(ImIsPowerOfTwo(flags & BezGuiColorEditFlags_DisplayMask_));
+    IM_ASSERT(ImIsPowerOfTwo(flags & BezGuiColorEditFlags_DataTypeMask_));
+    IM_ASSERT(ImIsPowerOfTwo(flags & BezGuiColorEditFlags_PickerMask_));
+    IM_ASSERT(ImIsPowerOfTwo(flags & BezGuiColorEditFlags_InputMask_));
     g.ColorEditOptions = flags;
 }
 
-void ImGui::ColorTooltip(const char* text, const float* col, ImGuiColorEditFlags flags)
+void BezGui::ColorTooltip(const char* text, const float* col, BezGuiColorEditFlags flags)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
 
-    if (!BeginTooltipEx(ImGuiTooltipFlags_OverridePrevious, ImGuiWindowFlags_None))
+    if (!BeginTooltipEx(BezGuiTooltipFlags_OverridePrevious, BezGuiWindowFlags_None))
         return;
     const char* text_end = text ? FindRenderedTextEnd(text, NULL) : text;
     if (text_end > text)
@@ -5527,21 +5524,21 @@ void ImGui::ColorTooltip(const char* text, const float* col, ImGuiColorEditFlags
     }
 
     ImVec2 sz(g.FontSize * 3 + g.Style.FramePadding.y * 2, g.FontSize * 3 + g.Style.FramePadding.y * 2);
-    ImVec4 cf(col[0], col[1], col[2], (flags & ImGuiColorEditFlags_NoAlpha) ? 1.0f : col[3]);
-    int cr = IM_F32_TO_INT8_SAT(col[0]), cg = IM_F32_TO_INT8_SAT(col[1]), cb = IM_F32_TO_INT8_SAT(col[2]), ca = (flags & ImGuiColorEditFlags_NoAlpha) ? 255 : IM_F32_TO_INT8_SAT(col[3]);
-    ImGuiColorEditFlags flags_to_forward = ImGuiColorEditFlags_InputMask_ | ImGuiColorEditFlags_AlphaMask_;
-    ColorButton("##preview", cf, (flags & flags_to_forward) | ImGuiColorEditFlags_NoTooltip, sz);
+    ImVec4 cf(col[0], col[1], col[2], (flags & BezGuiColorEditFlags_NoAlpha) ? 1.0f : col[3]);
+    int cr = IM_F32_TO_INT8_SAT(col[0]), cg = IM_F32_TO_INT8_SAT(col[1]), cb = IM_F32_TO_INT8_SAT(col[2]), ca = (flags & BezGuiColorEditFlags_NoAlpha) ? 255 : IM_F32_TO_INT8_SAT(col[3]);
+    BezGuiColorEditFlags flags_to_forward = BezGuiColorEditFlags_InputMask_ | BezGuiColorEditFlags_AlphaMask_;
+    ColorButton("##preview", cf, (flags & flags_to_forward) | BezGuiColorEditFlags_NoTooltip, sz);
     SameLine();
-    if ((flags & ImGuiColorEditFlags_InputRGB) || !(flags & ImGuiColorEditFlags_InputMask_))
+    if ((flags & BezGuiColorEditFlags_InputRGB) || !(flags & BezGuiColorEditFlags_InputMask_))
     {
-        if (flags & ImGuiColorEditFlags_NoAlpha)
+        if (flags & BezGuiColorEditFlags_NoAlpha)
             Text("#%02X%02X%02X\nR: %d, G: %d, B: %d\n(%.3f, %.3f, %.3f)", cr, cg, cb, cr, cg, cb, col[0], col[1], col[2]);
         else
             Text("#%02X%02X%02X%02X\nR:%d, G:%d, B:%d, A:%d\n(%.3f, %.3f, %.3f, %.3f)", cr, cg, cb, ca, cr, cg, cb, ca, col[0], col[1], col[2], col[3]);
     }
-    else if (flags & ImGuiColorEditFlags_InputHSV)
+    else if (flags & BezGuiColorEditFlags_InputHSV)
     {
-        if (flags & ImGuiColorEditFlags_NoAlpha)
+        if (flags & BezGuiColorEditFlags_NoAlpha)
             Text("H: %.3f, S: %.3f, V: %.3f", col[0], col[1], col[2]);
         else
             Text("H: %.3f, S: %.3f, V: %.3f, A: %.3f", col[0], col[1], col[2], col[3]);
@@ -5549,27 +5546,27 @@ void ImGui::ColorTooltip(const char* text, const float* col, ImGuiColorEditFlags
     EndTooltip();
 }
 
-void ImGui::ColorEditOptionsPopup(const float* col, ImGuiColorEditFlags flags)
+void BezGui::ColorEditOptionsPopup(const float* col, BezGuiColorEditFlags flags)
 {
-    bool allow_opt_inputs = !(flags & ImGuiColorEditFlags_DisplayMask_);
-    bool allow_opt_datatype = !(flags & ImGuiColorEditFlags_DataTypeMask_);
+    bool allow_opt_inputs = !(flags & BezGuiColorEditFlags_DisplayMask_);
+    bool allow_opt_datatype = !(flags & BezGuiColorEditFlags_DataTypeMask_);
     if ((!allow_opt_inputs && !allow_opt_datatype) || !BeginPopup("context"))
         return;
 
-    ImGuiContext& g = *GImGui;
-    PushItemFlag(ImGuiItemFlags_NoMarkEdited, true);
-    ImGuiColorEditFlags opts = g.ColorEditOptions;
+    BezGuiContext& g = *GBezGui;
+    PushItemFlag(BezGuiItemFlags_NoMarkEdited, true);
+    BezGuiColorEditFlags opts = g.ColorEditOptions;
     if (allow_opt_inputs)
     {
-        if (RadioButton("RGB", (opts & ImGuiColorEditFlags_DisplayRGB) != 0)) opts = (opts & ~ImGuiColorEditFlags_DisplayMask_) | ImGuiColorEditFlags_DisplayRGB;
-        if (RadioButton("HSV", (opts & ImGuiColorEditFlags_DisplayHSV) != 0)) opts = (opts & ~ImGuiColorEditFlags_DisplayMask_) | ImGuiColorEditFlags_DisplayHSV;
-        if (RadioButton("Hex", (opts & ImGuiColorEditFlags_DisplayHex) != 0)) opts = (opts & ~ImGuiColorEditFlags_DisplayMask_) | ImGuiColorEditFlags_DisplayHex;
+        if (RadioButton("RGB", (opts & BezGuiColorEditFlags_DisplayRGB) != 0)) opts = (opts & ~BezGuiColorEditFlags_DisplayMask_) | BezGuiColorEditFlags_DisplayRGB;
+        if (RadioButton("HSV", (opts & BezGuiColorEditFlags_DisplayHSV) != 0)) opts = (opts & ~BezGuiColorEditFlags_DisplayMask_) | BezGuiColorEditFlags_DisplayHSV;
+        if (RadioButton("Hex", (opts & BezGuiColorEditFlags_DisplayHex) != 0)) opts = (opts & ~BezGuiColorEditFlags_DisplayMask_) | BezGuiColorEditFlags_DisplayHex;
     }
     if (allow_opt_datatype)
     {
         if (allow_opt_inputs) Separator();
-        if (RadioButton("0..255",     (opts & ImGuiColorEditFlags_Uint8) != 0)) opts = (opts & ~ImGuiColorEditFlags_DataTypeMask_) | ImGuiColorEditFlags_Uint8;
-        if (RadioButton("0.00..1.00", (opts & ImGuiColorEditFlags_Float) != 0)) opts = (opts & ~ImGuiColorEditFlags_DataTypeMask_) | ImGuiColorEditFlags_Float;
+        if (RadioButton("0..255",     (opts & BezGuiColorEditFlags_Uint8) != 0)) opts = (opts & ~BezGuiColorEditFlags_DataTypeMask_) | BezGuiColorEditFlags_Uint8;
+        if (RadioButton("0.00..1.00", (opts & BezGuiColorEditFlags_Float) != 0)) opts = (opts & ~BezGuiColorEditFlags_DataTypeMask_) | BezGuiColorEditFlags_Float;
     }
 
     if (allow_opt_inputs || allow_opt_datatype)
@@ -5578,9 +5575,9 @@ void ImGui::ColorEditOptionsPopup(const float* col, ImGuiColorEditFlags flags)
         OpenPopup("Copy");
     if (BeginPopup("Copy"))
     {
-        int cr = IM_F32_TO_INT8_SAT(col[0]), cg = IM_F32_TO_INT8_SAT(col[1]), cb = IM_F32_TO_INT8_SAT(col[2]), ca = (flags & ImGuiColorEditFlags_NoAlpha) ? 255 : IM_F32_TO_INT8_SAT(col[3]);
+        int cr = IM_F32_TO_INT8_SAT(col[0]), cg = IM_F32_TO_INT8_SAT(col[1]), cb = IM_F32_TO_INT8_SAT(col[2]), ca = (flags & BezGuiColorEditFlags_NoAlpha) ? 255 : IM_F32_TO_INT8_SAT(col[3]);
         char buf[64];
-        ImFormatString(buf, IM_ARRAYSIZE(buf), "(%.3ff, %.3ff, %.3ff, %.3ff)", col[0], col[1], col[2], (flags & ImGuiColorEditFlags_NoAlpha) ? 1.0f : col[3]);
+        ImFormatString(buf, IM_ARRAYSIZE(buf), "(%.3ff, %.3ff, %.3ff, %.3ff)", col[0], col[1], col[2], (flags & BezGuiColorEditFlags_NoAlpha) ? 1.0f : col[3]);
         if (Selectable(buf))
             SetClipboardText(buf);
         ImFormatString(buf, IM_ARRAYSIZE(buf), "(%d,%d,%d,%d)", cr, cg, cb, ca);
@@ -5589,7 +5586,7 @@ void ImGui::ColorEditOptionsPopup(const float* col, ImGuiColorEditFlags flags)
         ImFormatString(buf, IM_ARRAYSIZE(buf), "#%02X%02X%02X", cr, cg, cb);
         if (Selectable(buf))
             SetClipboardText(buf);
-        if (!(flags & ImGuiColorEditFlags_NoAlpha))
+        if (!(flags & BezGuiColorEditFlags_NoAlpha))
         {
             ImFormatString(buf, IM_ARRAYSIZE(buf), "#%02X%02X%02X%02X", cr, cg, cb, ca);
             if (Selectable(buf))
@@ -5603,15 +5600,15 @@ void ImGui::ColorEditOptionsPopup(const float* col, ImGuiColorEditFlags flags)
     EndPopup();
 }
 
-void ImGui::ColorPickerOptionsPopup(const float* ref_col, ImGuiColorEditFlags flags)
+void BezGui::ColorPickerOptionsPopup(const float* ref_col, BezGuiColorEditFlags flags)
 {
-    bool allow_opt_picker = !(flags & ImGuiColorEditFlags_PickerMask_);
-    bool allow_opt_alpha_bar = !(flags & ImGuiColorEditFlags_NoAlpha) && !(flags & ImGuiColorEditFlags_AlphaBar);
+    bool allow_opt_picker = !(flags & BezGuiColorEditFlags_PickerMask_);
+    bool allow_opt_alpha_bar = !(flags & BezGuiColorEditFlags_NoAlpha) && !(flags & BezGuiColorEditFlags_AlphaBar);
     if ((!allow_opt_picker && !allow_opt_alpha_bar) || !BeginPopup("context"))
         return;
 
-    ImGuiContext& g = *GImGui;
-    PushItemFlag(ImGuiItemFlags_NoMarkEdited, true);
+    BezGuiContext& g = *GBezGui;
+    PushItemFlag(BezGuiItemFlags_NoMarkEdited, true);
     if (allow_opt_picker)
     {
         ImVec2 picker_size(g.FontSize * 8, ImMax(g.FontSize * 8 - (GetFrameHeight() + g.Style.ItemInnerSpacing.x), 1.0f));
@@ -5621,15 +5618,15 @@ void ImGui::ColorPickerOptionsPopup(const float* ref_col, ImGuiColorEditFlags fl
 
             if (picker_type > 0) Separator();
             PushID(picker_type);
-            ImGuiColorEditFlags picker_flags = ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoOptions | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_NoSidePreview | (flags & ImGuiColorEditFlags_NoAlpha);
-            if (picker_type == 0) picker_flags |= ImGuiColorEditFlags_PickerHueBar;
-            if (picker_type == 1) picker_flags |= ImGuiColorEditFlags_PickerHueWheel;
+            BezGuiColorEditFlags picker_flags = BezGuiColorEditFlags_NoInputs | BezGuiColorEditFlags_NoOptions | BezGuiColorEditFlags_NoLabel | BezGuiColorEditFlags_NoSidePreview | (flags & BezGuiColorEditFlags_NoAlpha);
+            if (picker_type == 0) picker_flags |= BezGuiColorEditFlags_PickerHueBar;
+            if (picker_type == 1) picker_flags |= BezGuiColorEditFlags_PickerHueWheel;
             ImVec2 backup_pos = GetCursorScreenPos();
             if (Selectable("##selectable", false, 0, picker_size))
-                g.ColorEditOptions = (g.ColorEditOptions & ~ImGuiColorEditFlags_PickerMask_) | (picker_flags & ImGuiColorEditFlags_PickerMask_);
+                g.ColorEditOptions = (g.ColorEditOptions & ~BezGuiColorEditFlags_PickerMask_) | (picker_flags & BezGuiColorEditFlags_PickerMask_);
             SetCursorScreenPos(backup_pos);
             ImVec4 previewing_ref_col;
-            memcpy(&previewing_ref_col, ref_col, sizeof(float) * ((picker_flags & ImGuiColorEditFlags_NoAlpha) ? 3 : 4));
+            memcpy(&previewing_ref_col, ref_col, sizeof(float) * ((picker_flags & BezGuiColorEditFlags_NoAlpha) ? 3 : 4));
             ColorPicker4("##previewing_picker", &previewing_ref_col.x, picker_flags);
             PopID();
         }
@@ -5638,13 +5635,13 @@ void ImGui::ColorPickerOptionsPopup(const float* ref_col, ImGuiColorEditFlags fl
     if (allow_opt_alpha_bar)
     {
         if (allow_opt_picker) Separator();
-        CheckboxFlags("Alpha Bar", &g.ColorEditOptions, ImGuiColorEditFlags_AlphaBar);
+        CheckboxFlags("Alpha Bar", &g.ColorEditOptions, BezGuiColorEditFlags_AlphaBar);
     }
     PopItemFlag();
     EndPopup();
 }
 
-bool ImGui::TreeNode(const char* str_id, const char* fmt, ...)
+bool BezGui::TreeNode(const char* str_id, const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -5653,7 +5650,7 @@ bool ImGui::TreeNode(const char* str_id, const char* fmt, ...)
     return is_open;
 }
 
-bool ImGui::TreeNode(const void* ptr_id, const char* fmt, ...)
+bool BezGui::TreeNode(const void* ptr_id, const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -5662,35 +5659,35 @@ bool ImGui::TreeNode(const void* ptr_id, const char* fmt, ...)
     return is_open;
 }
 
-bool ImGui::TreeNode(const char* label)
+bool BezGui::TreeNode(const char* label)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
-    ImGuiID id = window->GetID(label);
-    return TreeNodeBehavior(id, ImGuiTreeNodeFlags_None, label, NULL);
+    BezGuiID id = window->GetID(label);
+    return TreeNodeBehavior(id, BezGuiTreeNodeFlags_None, label, NULL);
 }
 
-bool ImGui::TreeNodeV(const char* str_id, const char* fmt, va_list args)
+bool BezGui::TreeNodeV(const char* str_id, const char* fmt, va_list args)
 {
     return TreeNodeExV(str_id, 0, fmt, args);
 }
 
-bool ImGui::TreeNodeV(const void* ptr_id, const char* fmt, va_list args)
+bool BezGui::TreeNodeV(const void* ptr_id, const char* fmt, va_list args)
 {
     return TreeNodeExV(ptr_id, 0, fmt, args);
 }
 
-bool ImGui::TreeNodeEx(const char* label, ImGuiTreeNodeFlags flags)
+bool BezGui::TreeNodeEx(const char* label, BezGuiTreeNodeFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
-    ImGuiID id = window->GetID(label);
+    BezGuiID id = window->GetID(label);
     return TreeNodeBehavior(id, flags, label, NULL);
 }
 
-bool ImGui::TreeNodeEx(const char* str_id, ImGuiTreeNodeFlags flags, const char* fmt, ...)
+bool BezGui::TreeNodeEx(const char* str_id, BezGuiTreeNodeFlags flags, const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -5699,7 +5696,7 @@ bool ImGui::TreeNodeEx(const char* str_id, ImGuiTreeNodeFlags flags, const char*
     return is_open;
 }
 
-bool ImGui::TreeNodeEx(const void* ptr_id, ImGuiTreeNodeFlags flags, const char* fmt, ...)
+bool BezGui::TreeNodeEx(const void* ptr_id, BezGuiTreeNodeFlags flags, const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -5708,57 +5705,57 @@ bool ImGui::TreeNodeEx(const void* ptr_id, ImGuiTreeNodeFlags flags, const char*
     return is_open;
 }
 
-bool ImGui::TreeNodeExV(const char* str_id, ImGuiTreeNodeFlags flags, const char* fmt, va_list args)
+bool BezGui::TreeNodeExV(const char* str_id, BezGuiTreeNodeFlags flags, const char* fmt, va_list args)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiID id = window->GetID(str_id);
+    BezGuiID id = window->GetID(str_id);
     const char* label, *label_end;
     ImFormatStringToTempBufferV(&label, &label_end, fmt, args);
     return TreeNodeBehavior(id, flags, label, label_end);
 }
 
-bool ImGui::TreeNodeExV(const void* ptr_id, ImGuiTreeNodeFlags flags, const char* fmt, va_list args)
+bool BezGui::TreeNodeExV(const void* ptr_id, BezGuiTreeNodeFlags flags, const char* fmt, va_list args)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiID id = window->GetID(ptr_id);
+    BezGuiID id = window->GetID(ptr_id);
     const char* label, *label_end;
     ImFormatStringToTempBufferV(&label, &label_end, fmt, args);
     return TreeNodeBehavior(id, flags, label, label_end);
 }
 
-bool ImGui::TreeNodeGetOpen(ImGuiID storage_id)
+bool BezGui::TreeNodeGetOpen(BezGuiID storage_id)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiStorage* storage = g.CurrentWindow->DC.StateStorage;
+    BezGuiContext& g = *GBezGui;
+    BezGuiStorage* storage = g.CurrentWindow->DC.StateStorage;
     return storage->GetInt(storage_id, 0) != 0;
 }
 
-void ImGui::TreeNodeSetOpen(ImGuiID storage_id, bool open)
+void BezGui::TreeNodeSetOpen(BezGuiID storage_id, bool open)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiStorage* storage = g.CurrentWindow->DC.StateStorage;
+    BezGuiContext& g = *GBezGui;
+    BezGuiStorage* storage = g.CurrentWindow->DC.StateStorage;
     storage->SetInt(storage_id, open ? 1 : 0);
 }
 
-bool ImGui::TreeNodeUpdateNextOpen(ImGuiID storage_id, ImGuiTreeNodeFlags flags)
+bool BezGui::TreeNodeUpdateNextOpen(BezGuiID storage_id, BezGuiTreeNodeFlags flags)
 {
-    if (flags & ImGuiTreeNodeFlags_Leaf)
+    if (flags & BezGuiTreeNodeFlags_Leaf)
         return true;
 
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
-    ImGuiStorage* storage = window->DC.StateStorage;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
+    BezGuiStorage* storage = window->DC.StateStorage;
 
     bool is_open;
-    if (g.NextItemData.HasFlags & ImGuiNextItemDataFlags_HasOpen)
+    if (g.NextItemData.HasFlags & BezGuiNextItemDataFlags_HasOpen)
     {
-        if (g.NextItemData.OpenCond & ImGuiCond_Always)
+        if (g.NextItemData.OpenCond & BezGuiCond_Always)
         {
             is_open = g.NextItemData.OpenVal;
             TreeNodeSetOpen(storage_id, is_open);
@@ -5780,22 +5777,22 @@ bool ImGui::TreeNodeUpdateNextOpen(ImGuiID storage_id, ImGuiTreeNodeFlags flags)
     }
     else
     {
-        is_open = storage->GetInt(storage_id, (flags & ImGuiTreeNodeFlags_DefaultOpen) ? 1 : 0) != 0;
+        is_open = storage->GetInt(storage_id, (flags & BezGuiTreeNodeFlags_DefaultOpen) ? 1 : 0) != 0;
     }
 
-    if (g.LogEnabled && !(flags & ImGuiTreeNodeFlags_NoAutoOpenOnLog) && (window->DC.TreeDepth - g.LogDepthRef) < g.LogDepthToExpand)
+    if (g.LogEnabled && !(flags & BezGuiTreeNodeFlags_NoAutoOpenOnLog) && (window->DC.TreeDepth - g.LogDepthRef) < g.LogDepthToExpand)
         is_open = true;
 
     return is_open;
 }
 
-static void TreeNodeStoreStackData(ImGuiTreeNodeFlags flags)
+static void TreeNodeStoreStackData(BezGuiTreeNodeFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
 
     g.TreeNodeStack.resize(g.TreeNodeStack.Size + 1);
-    ImGuiTreeNodeStackData* tree_node_data = &g.TreeNodeStack.back();
+    BezGuiTreeNodeStackData* tree_node_data = &g.TreeNodeStack.back();
     tree_node_data->ID = g.LastItemData.ID;
     tree_node_data->TreeFlags = flags;
     tree_node_data->ItemFlags = g.LastItemData.ItemFlags;
@@ -5803,16 +5800,16 @@ static void TreeNodeStoreStackData(ImGuiTreeNodeFlags flags)
     window->DC.TreeHasStackDataDepthMask |= (1 << window->DC.TreeDepth);
 }
 
-bool ImGui::TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags, const char* label, const char* label_end)
+bool BezGui::TreeNodeBehavior(BezGuiID id, BezGuiTreeNodeFlags flags, const char* label, const char* label_end)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
-    const bool display_frame = (flags & ImGuiTreeNodeFlags_Framed) != 0;
-    const ImVec2 padding = (display_frame || (flags & ImGuiTreeNodeFlags_FramePadding)) ? style.FramePadding : ImVec2(style.FramePadding.x, ImMin(window->DC.CurrLineTextBaseOffset, style.FramePadding.y));
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
+    const bool display_frame = (flags & BezGuiTreeNodeFlags_Framed) != 0;
+    const ImVec2 padding = (display_frame || (flags & BezGuiTreeNodeFlags_FramePadding)) ? style.FramePadding : ImVec2(style.FramePadding.x, ImMin(window->DC.CurrLineTextBaseOffset, style.FramePadding.y));
 
     if (!label_end)
         label_end = FindRenderedTextEnd(label);
@@ -5823,12 +5820,12 @@ bool ImGui::TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags, const char* l
     const float text_width = g.FontSize + label_size.x + padding.x * 2;
 
     const float frame_height = ImMax(ImMin(window->DC.CurrLineSize.y, g.FontSize + style.FramePadding.y * 2), label_size.y + padding.y * 2);
-    const bool span_all_columns = (flags & ImGuiTreeNodeFlags_SpanAllColumns) != 0 && (g.CurrentTable != NULL);
-    const bool span_all_columns_label = (flags & ImGuiTreeNodeFlags_LabelSpanAllColumns) != 0 && (g.CurrentTable != NULL);
+    const bool span_all_columns = (flags & BezGuiTreeNodeFlags_SpanAllColumns) != 0 && (g.CurrentTable != NULL);
+    const bool span_all_columns_label = (flags & BezGuiTreeNodeFlags_LabelSpanAllColumns) != 0 && (g.CurrentTable != NULL);
     ImRect frame_bb;
-    frame_bb.Min.x = span_all_columns ? window->ParentWorkRect.Min.x : (flags & ImGuiTreeNodeFlags_SpanFullWidth) ? window->WorkRect.Min.x : window->DC.CursorPos.x;
+    frame_bb.Min.x = span_all_columns ? window->ParentWorkRect.Min.x : (flags & BezGuiTreeNodeFlags_SpanFullWidth) ? window->WorkRect.Min.x : window->DC.CursorPos.x;
     frame_bb.Min.y = window->DC.CursorPos.y;
-    frame_bb.Max.x = span_all_columns ? window->ParentWorkRect.Max.x : (flags & ImGuiTreeNodeFlags_SpanLabelWidth) ? window->DC.CursorPos.x + text_width + padding.x : window->WorkRect.Max.x;
+    frame_bb.Max.x = span_all_columns ? window->ParentWorkRect.Max.x : (flags & BezGuiTreeNodeFlags_SpanLabelWidth) ? window->DC.CursorPos.x + text_width + padding.x : window->WorkRect.Max.x;
     frame_bb.Max.y = window->DC.CursorPos.y + frame_height;
     if (display_frame)
     {
@@ -5841,10 +5838,10 @@ bool ImGui::TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags, const char* l
     ItemSize(ImVec2(text_width, frame_height), padding.y);
 
     ImRect interact_bb = frame_bb;
-    if ((flags & (ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_SpanLabelWidth | ImGuiTreeNodeFlags_SpanAllColumns)) == 0)
+    if ((flags & (BezGuiTreeNodeFlags_Framed | BezGuiTreeNodeFlags_SpanAvailWidth | BezGuiTreeNodeFlags_SpanFullWidth | BezGuiTreeNodeFlags_SpanLabelWidth | BezGuiTreeNodeFlags_SpanAllColumns)) == 0)
         interact_bb.Max.x = frame_bb.Min.x + text_width + (label_size.x > 0.0f ? style.ItemSpacing.x * 2.0f : 0.0f);
 
-    ImGuiID storage_id = (g.NextItemData.HasFlags & ImGuiNextItemDataFlags_HasStorageID) ? g.NextItemData.StorageId : id;
+    BezGuiID storage_id = (g.NextItemData.HasFlags & BezGuiNextItemDataFlags_HasStorageID) ? g.NextItemData.StorageId : id;
     bool is_open = TreeNodeUpdateNextOpen(storage_id, flags);
 
     bool is_visible;
@@ -5863,57 +5860,57 @@ bool ImGui::TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags, const char* l
     {
         is_visible = ItemAdd(interact_bb, id);
     }
-    g.LastItemData.StatusFlags |= ImGuiItemStatusFlags_HasDisplayRect;
+    g.LastItemData.StatusFlags |= BezGuiItemStatusFlags_HasDisplayRect;
     g.LastItemData.DisplayRect = frame_bb;
 
     bool store_tree_node_stack_data = false;
-    if (!(flags & ImGuiTreeNodeFlags_NoTreePushOnOpen))
+    if (!(flags & BezGuiTreeNodeFlags_NoTreePushOnOpen))
     {
-        if ((flags & ImGuiTreeNodeFlags_NavLeftJumpsBackHere) && is_open && !g.NavIdIsAlive)
-            if (g.NavMoveDir == ImGuiDir_Left && g.NavWindow == window && NavMoveRequestButNoResultYet())
+        if ((flags & BezGuiTreeNodeFlags_NavLeftJumpsBackHere) && is_open && !g.NavIdIsAlive)
+            if (g.NavMoveDir == BezGuiDir_Left && g.NavWindow == window && NavMoveRequestButNoResultYet())
                 store_tree_node_stack_data = true;
     }
 
-    const bool is_leaf = (flags & ImGuiTreeNodeFlags_Leaf) != 0;
+    const bool is_leaf = (flags & BezGuiTreeNodeFlags_Leaf) != 0;
     if (!is_visible)
     {
         if (store_tree_node_stack_data && is_open)
             TreeNodeStoreStackData(flags);
-        if (is_open && !(flags & ImGuiTreeNodeFlags_NoTreePushOnOpen))
+        if (is_open && !(flags & BezGuiTreeNodeFlags_NoTreePushOnOpen))
             TreePushOverrideID(id);
-        IMGUI_TEST_ENGINE_ITEM_INFO(g.LastItemData.ID, label, g.LastItemData.StatusFlags | (is_leaf ? 0 : ImGuiItemStatusFlags_Openable) | (is_open ? ImGuiItemStatusFlags_Opened : 0));
+        BEZGUI_TEST_ENGINE_ITEM_INFO(g.LastItemData.ID, label, g.LastItemData.StatusFlags | (is_leaf ? 0 : BezGuiItemStatusFlags_Openable) | (is_open ? BezGuiItemStatusFlags_Opened : 0));
         return is_open;
     }
 
     if (span_all_columns || span_all_columns_label)
     {
         TablePushBackgroundChannel();
-        g.LastItemData.StatusFlags |= ImGuiItemStatusFlags_HasClipRect;
+        g.LastItemData.StatusFlags |= BezGuiItemStatusFlags_HasClipRect;
         g.LastItemData.ClipRect = window->ClipRect;
     }
 
-    ImGuiButtonFlags button_flags = ImGuiTreeNodeFlags_None;
-    if ((flags & ImGuiTreeNodeFlags_AllowOverlap) || (g.LastItemData.ItemFlags & ImGuiItemFlags_AllowOverlap))
-        button_flags |= ImGuiButtonFlags_AllowOverlap;
+    BezGuiButtonFlags button_flags = BezGuiTreeNodeFlags_None;
+    if ((flags & BezGuiTreeNodeFlags_AllowOverlap) || (g.LastItemData.ItemFlags & BezGuiItemFlags_AllowOverlap))
+        button_flags |= BezGuiButtonFlags_AllowOverlap;
     if (!is_leaf)
-        button_flags |= ImGuiButtonFlags_PressedOnDragDropHold;
+        button_flags |= BezGuiButtonFlags_PressedOnDragDropHold;
 
     const float arrow_hit_x1 = (text_pos.x - text_offset_x) - style.TouchExtraPadding.x;
     const float arrow_hit_x2 = (text_pos.x - text_offset_x) + (g.FontSize + padding.x * 2.0f) + style.TouchExtraPadding.x;
     const bool is_mouse_x_over_arrow = (g.IO.MousePos.x >= arrow_hit_x1 && g.IO.MousePos.x < arrow_hit_x2);
 
-    const bool is_multi_select = (g.LastItemData.ItemFlags & ImGuiItemFlags_IsMultiSelect) != 0;
+    const bool is_multi_select = (g.LastItemData.ItemFlags & BezGuiItemFlags_IsMultiSelect) != 0;
     if (is_multi_select)
-        flags |= (flags & ImGuiTreeNodeFlags_OpenOnMask_) == 0 ? ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick : ImGuiTreeNodeFlags_OpenOnArrow;
+        flags |= (flags & BezGuiTreeNodeFlags_OpenOnMask_) == 0 ? BezGuiTreeNodeFlags_OpenOnArrow | BezGuiTreeNodeFlags_OpenOnDoubleClick : BezGuiTreeNodeFlags_OpenOnArrow;
 
     if (is_mouse_x_over_arrow)
-        button_flags |= ImGuiButtonFlags_PressedOnClick;
-    else if (flags & ImGuiTreeNodeFlags_OpenOnDoubleClick)
-        button_flags |= ImGuiButtonFlags_PressedOnClickRelease | ImGuiButtonFlags_PressedOnDoubleClick;
+        button_flags |= BezGuiButtonFlags_PressedOnClick;
+    else if (flags & BezGuiTreeNodeFlags_OpenOnDoubleClick)
+        button_flags |= BezGuiButtonFlags_PressedOnClickRelease | BezGuiButtonFlags_PressedOnDoubleClick;
     else
-        button_flags |= ImGuiButtonFlags_PressedOnClickRelease;
+        button_flags |= BezGuiButtonFlags_PressedOnClickRelease;
 
-    bool selected = (flags & ImGuiTreeNodeFlags_Selected) != 0;
+    bool selected = (flags & BezGuiTreeNodeFlags_Selected) != 0;
     const bool was_selected = selected;
 
     if (is_multi_select)
@@ -5921,12 +5918,12 @@ bool ImGui::TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags, const char* l
 
         MultiSelectItemHeader(id, &selected, &button_flags);
         if (is_mouse_x_over_arrow)
-            button_flags = (button_flags | ImGuiButtonFlags_PressedOnClick) & ~ImGuiButtonFlags_PressedOnClickRelease;
+            button_flags = (button_flags | BezGuiButtonFlags_PressedOnClick) & ~BezGuiButtonFlags_PressedOnClickRelease;
     }
     else
     {
         if (window != g.HoveredWindow || !is_mouse_x_over_arrow)
-            button_flags |= ImGuiButtonFlags_NoKeyModsAllowed;
+            button_flags |= BezGuiButtonFlags_NoKeyModsAllowed;
     }
 
     bool hovered, held;
@@ -5936,32 +5933,32 @@ bool ImGui::TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags, const char* l
     {
         if (pressed && g.DragDropHoldJustPressedId != id)
         {
-            if ((flags & ImGuiTreeNodeFlags_OpenOnMask_) == 0 || (g.NavActivateId == id && !is_multi_select))
+            if ((flags & BezGuiTreeNodeFlags_OpenOnMask_) == 0 || (g.NavActivateId == id && !is_multi_select))
                 toggled = true;
-            if (flags & ImGuiTreeNodeFlags_OpenOnArrow)
+            if (flags & BezGuiTreeNodeFlags_OpenOnArrow)
                 toggled |= is_mouse_x_over_arrow && !g.NavHighlightItemUnderNav;
-            if ((flags & ImGuiTreeNodeFlags_OpenOnDoubleClick) && g.IO.MouseClickedCount[0] == 2)
+            if ((flags & BezGuiTreeNodeFlags_OpenOnDoubleClick) && g.IO.MouseClickedCount[0] == 2)
                 toggled = true;
         }
         else if (pressed && g.DragDropHoldJustPressedId == id)
         {
-            IM_ASSERT(button_flags & ImGuiButtonFlags_PressedOnDragDropHold);
+            IM_ASSERT(button_flags & BezGuiButtonFlags_PressedOnDragDropHold);
             if (!is_open)
                 toggled = true;
             else
                 pressed = false;
         }
 
-        if (g.NavId == id && g.NavMoveDir == ImGuiDir_Left && is_open)
+        if (g.NavId == id && g.NavMoveDir == BezGuiDir_Left && is_open)
         {
             toggled = true;
-            NavClearPreferredPosForAxis(ImGuiAxis_X);
+            NavClearPreferredPosForAxis(BezGuiAxis_X);
             NavMoveRequestCancel();
         }
-        if (g.NavId == id && g.NavMoveDir == ImGuiDir_Right && !is_open)
+        if (g.NavId == id && g.NavMoveDir == BezGuiDir_Right && !is_open)
         {
             toggled = true;
-            NavClearPreferredPosForAxis(ImGuiAxis_X);
+            NavClearPreferredPosForAxis(BezGuiAxis_X);
             NavMoveRequestCancel();
         }
 
@@ -5969,7 +5966,7 @@ bool ImGui::TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags, const char* l
         {
             is_open = !is_open;
             window->DC.StateStorage->SetInt(storage_id, is_open);
-            g.LastItemData.StatusFlags |= ImGuiItemStatusFlags_ToggledOpen;
+            g.LastItemData.StatusFlags |= BezGuiItemStatusFlags_ToggledOpen;
         }
     }
 
@@ -5982,26 +5979,26 @@ bool ImGui::TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags, const char* l
     }
 
     if (selected != was_selected)
-        g.LastItemData.StatusFlags |= ImGuiItemStatusFlags_ToggledSelection;
+        g.LastItemData.StatusFlags |= BezGuiItemStatusFlags_ToggledSelection;
 
     {
-        const ImU32 text_col = GetColorU32(ImGuiCol_Text);
-        ImGuiNavRenderCursorFlags nav_render_cursor_flags = ImGuiNavRenderCursorFlags_Compact;
+        const ImU32 text_col = GetColorU32(BezGuiCol_Text);
+        BezGuiNavRenderCursorFlags nav_render_cursor_flags = BezGuiNavRenderCursorFlags_Compact;
         if (is_multi_select)
-            nav_render_cursor_flags |= ImGuiNavRenderCursorFlags_AlwaysDraw;
+            nav_render_cursor_flags |= BezGuiNavRenderCursorFlags_AlwaysDraw;
         if (display_frame)
         {
 
-            const ImU32 bg_col = GetColorU32((held && hovered) ? ImGuiCol_HeaderActive : hovered ? ImGuiCol_HeaderHovered : ImGuiCol_Header);
+            const ImU32 bg_col = GetColorU32((held && hovered) ? BezGuiCol_HeaderActive : hovered ? BezGuiCol_HeaderHovered : BezGuiCol_Header);
             RenderFrame(frame_bb.Min, frame_bb.Max, bg_col, true, style.FrameRounding);
             RenderNavCursor(frame_bb, id, nav_render_cursor_flags);
-            if (flags & ImGuiTreeNodeFlags_Bullet)
+            if (flags & BezGuiTreeNodeFlags_Bullet)
                 RenderBullet(window->DrawList, ImVec2(text_pos.x - text_offset_x * 0.60f, text_pos.y + g.FontSize * 0.5f), text_col);
             else if (!is_leaf)
-                RenderArrow(window->DrawList, ImVec2(text_pos.x - text_offset_x + padding.x, text_pos.y), text_col, is_open ? ((flags & ImGuiTreeNodeFlags_UpsideDownArrow) ? ImGuiDir_Up : ImGuiDir_Down) : ImGuiDir_Right, 1.0f);
+                RenderArrow(window->DrawList, ImVec2(text_pos.x - text_offset_x + padding.x, text_pos.y), text_col, is_open ? ((flags & BezGuiTreeNodeFlags_UpsideDownArrow) ? BezGuiDir_Up : BezGuiDir_Down) : BezGuiDir_Right, 1.0f);
             else
                 text_pos.x -= text_offset_x - padding.x;
-            if (flags & ImGuiTreeNodeFlags_ClipLabelForTrailingButton)
+            if (flags & BezGuiTreeNodeFlags_ClipLabelForTrailingButton)
                 frame_bb.Max.x -= g.FontSize + style.FramePadding.x;
             if (g.LogEnabled)
                 LogSetNextTextDecoration("###", "###");
@@ -6011,14 +6008,14 @@ bool ImGui::TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags, const char* l
 
             if (hovered || selected)
             {
-                const ImU32 bg_col = GetColorU32((held && hovered) ? ImGuiCol_HeaderActive : hovered ? ImGuiCol_HeaderHovered : ImGuiCol_Header);
+                const ImU32 bg_col = GetColorU32((held && hovered) ? BezGuiCol_HeaderActive : hovered ? BezGuiCol_HeaderHovered : BezGuiCol_Header);
                 RenderFrame(frame_bb.Min, frame_bb.Max, bg_col, false);
             }
             RenderNavCursor(frame_bb, id, nav_render_cursor_flags);
-            if (flags & ImGuiTreeNodeFlags_Bullet)
+            if (flags & BezGuiTreeNodeFlags_Bullet)
                 RenderBullet(window->DrawList, ImVec2(text_pos.x - text_offset_x * 0.5f, text_pos.y + g.FontSize * 0.5f), text_col);
             else if (!is_leaf)
-                RenderArrow(window->DrawList, ImVec2(text_pos.x - text_offset_x + padding.x, text_pos.y + g.FontSize * 0.15f), text_col, is_open ? ((flags & ImGuiTreeNodeFlags_UpsideDownArrow) ? ImGuiDir_Up : ImGuiDir_Down) : ImGuiDir_Right, 0.70f);
+                RenderArrow(window->DrawList, ImVec2(text_pos.x - text_offset_x + padding.x, text_pos.y + g.FontSize * 0.15f), text_col, is_open ? ((flags & BezGuiTreeNodeFlags_UpsideDownArrow) ? BezGuiDir_Up : BezGuiDir_Down) : BezGuiDir_Right, 0.70f);
             if (g.LogEnabled)
                 LogSetNextTextDecoration(">", NULL);
         }
@@ -6037,42 +6034,42 @@ bool ImGui::TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags, const char* l
 
     if (store_tree_node_stack_data && is_open)
         TreeNodeStoreStackData(flags);
-    if (is_open && !(flags & ImGuiTreeNodeFlags_NoTreePushOnOpen))
+    if (is_open && !(flags & BezGuiTreeNodeFlags_NoTreePushOnOpen))
         TreePushOverrideID(id);
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | (is_leaf ? 0 : ImGuiItemStatusFlags_Openable) | (is_open ? ImGuiItemStatusFlags_Opened : 0));
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | (is_leaf ? 0 : BezGuiItemStatusFlags_Openable) | (is_open ? BezGuiItemStatusFlags_Opened : 0));
     return is_open;
 }
 
-void ImGui::TreePush(const char* str_id)
+void BezGui::TreePush(const char* str_id)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     Indent();
     window->DC.TreeDepth++;
     PushID(str_id);
 }
 
-void ImGui::TreePush(const void* ptr_id)
+void BezGui::TreePush(const void* ptr_id)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     Indent();
     window->DC.TreeDepth++;
     PushID(ptr_id);
 }
 
-void ImGui::TreePushOverrideID(ImGuiID id)
+void BezGui::TreePushOverrideID(BezGuiID id)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     Indent();
     window->DC.TreeDepth++;
     PushOverrideID(id);
 }
 
-void ImGui::TreePop()
+void BezGui::TreePop()
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     Unindent();
 
     window->DC.TreeDepth--;
@@ -6080,12 +6077,12 @@ void ImGui::TreePop()
 
     if (window->DC.TreeHasStackDataDepthMask & tree_depth_mask)
     {
-        ImGuiTreeNodeStackData* data = &g.TreeNodeStack.back();
+        BezGuiTreeNodeStackData* data = &g.TreeNodeStack.back();
         IM_ASSERT(data->ID == window->IDStack.back());
-        if (data->TreeFlags & ImGuiTreeNodeFlags_NavLeftJumpsBackHere)
+        if (data->TreeFlags & BezGuiTreeNodeFlags_NavLeftJumpsBackHere)
         {
 
-            if (g.NavIdIsAlive && g.NavMoveDir == ImGuiDir_Left && g.NavWindow == window && NavMoveRequestButNoResultYet())
+            if (g.NavIdIsAlive && g.NavMoveDir == BezGuiDir_Left && g.NavWindow == window && NavMoveRequestButNoResultYet())
                 NavMoveRequestResolveWithPastTreeNode(&g.NavMoveResultLocal, data);
         }
         g.TreeNodeStack.pop_back();
@@ -6096,63 +6093,63 @@ void ImGui::TreePop()
     PopID();
 }
 
-float ImGui::GetTreeNodeToLabelSpacing()
+float BezGui::GetTreeNodeToLabelSpacing()
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     return g.FontSize + (g.Style.FramePadding.x * 2.0f);
 }
 
-void ImGui::SetNextItemOpen(bool is_open, ImGuiCond cond)
+void BezGui::SetNextItemOpen(bool is_open, BezGuiCond cond)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     if (g.CurrentWindow->SkipItems)
         return;
-    g.NextItemData.HasFlags |= ImGuiNextItemDataFlags_HasOpen;
+    g.NextItemData.HasFlags |= BezGuiNextItemDataFlags_HasOpen;
     g.NextItemData.OpenVal = is_open;
-    g.NextItemData.OpenCond = (ImU8)(cond ? cond : ImGuiCond_Always);
+    g.NextItemData.OpenCond = (ImU8)(cond ? cond : BezGuiCond_Always);
 }
 
-void ImGui::SetNextItemStorageID(ImGuiID storage_id)
+void BezGui::SetNextItemStorageID(BezGuiID storage_id)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     if (g.CurrentWindow->SkipItems)
         return;
-    g.NextItemData.HasFlags |= ImGuiNextItemDataFlags_HasStorageID;
+    g.NextItemData.HasFlags |= BezGuiNextItemDataFlags_HasStorageID;
     g.NextItemData.StorageId = storage_id;
 }
 
-bool ImGui::CollapsingHeader(const char* label, ImGuiTreeNodeFlags flags)
+bool BezGui::CollapsingHeader(const char* label, BezGuiTreeNodeFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
-    ImGuiID id = window->GetID(label);
-    return TreeNodeBehavior(id, flags | ImGuiTreeNodeFlags_CollapsingHeader, label);
+    BezGuiID id = window->GetID(label);
+    return TreeNodeBehavior(id, flags | BezGuiTreeNodeFlags_CollapsingHeader, label);
 }
 
-bool ImGui::CollapsingHeader(const char* label, bool* p_visible, ImGuiTreeNodeFlags flags)
+bool BezGui::CollapsingHeader(const char* label, bool* p_visible, BezGuiTreeNodeFlags flags)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
     if (p_visible && !*p_visible)
         return false;
 
-    ImGuiID id = window->GetID(label);
-    flags |= ImGuiTreeNodeFlags_CollapsingHeader;
+    BezGuiID id = window->GetID(label);
+    flags |= BezGuiTreeNodeFlags_CollapsingHeader;
     if (p_visible)
-        flags |= ImGuiTreeNodeFlags_AllowOverlap | (ImGuiTreeNodeFlags)ImGuiTreeNodeFlags_ClipLabelForTrailingButton;
+        flags |= BezGuiTreeNodeFlags_AllowOverlap | (BezGuiTreeNodeFlags)BezGuiTreeNodeFlags_ClipLabelForTrailingButton;
     bool is_open = TreeNodeBehavior(id, flags, label);
     if (p_visible != NULL)
     {
 
-        ImGuiContext& g = *GImGui;
-        ImGuiLastItemData last_item_backup = g.LastItemData;
+        BezGuiContext& g = *GBezGui;
+        BezGuiLastItemData last_item_backup = g.LastItemData;
         float button_size = g.FontSize;
         float button_x = ImMax(g.LastItemData.Rect.Min.x, g.LastItemData.Rect.Max.x - g.Style.FramePadding.x - button_size);
         float button_y = g.LastItemData.Rect.Min.y + g.Style.FramePadding.y;
-        ImGuiID close_button_id = GetIDWithSeed("#CLOSE", NULL, id);
+        BezGuiID close_button_id = GetIDWithSeed("#CLOSE", NULL, id);
         if (CloseButton(close_button_id, ImVec2(button_x, button_y)))
             *p_visible = false;
         g.LastItemData = last_item_backup;
@@ -6161,30 +6158,30 @@ bool ImGui::CollapsingHeader(const char* label, bool* p_visible, ImGuiTreeNodeFl
     return is_open;
 }
 
-bool ImGui::Selectable(const char* label, bool selected, ImGuiSelectableFlags flags, const ImVec2& size_arg)
+bool BezGui::Selectable(const char* label, bool selected, BezGuiSelectableFlags flags, const ImVec2& size_arg)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
 
-    ImGuiID id = window->GetID(label);
+    BezGuiID id = window->GetID(label);
     ImVec2 label_size = CalcTextSize(label, NULL, true);
     ImVec2 size(size_arg.x != 0.0f ? size_arg.x : label_size.x, size_arg.y != 0.0f ? size_arg.y : label_size.y);
     ImVec2 pos = window->DC.CursorPos;
     pos.y += window->DC.CurrLineTextBaseOffset;
     ItemSize(size, 0.0f);
 
-    const bool span_all_columns = (flags & ImGuiSelectableFlags_SpanAllColumns) != 0;
+    const bool span_all_columns = (flags & BezGuiSelectableFlags_SpanAllColumns) != 0;
     const float min_x = span_all_columns ? window->ParentWorkRect.Min.x : pos.x;
     const float max_x = span_all_columns ? window->ParentWorkRect.Max.x : window->WorkRect.Max.x;
-    if (size_arg.x == 0.0f || (flags & ImGuiSelectableFlags_SpanAvailWidth))
+    if (size_arg.x == 0.0f || (flags & BezGuiSelectableFlags_SpanAvailWidth))
         size.x = ImMax(label_size.x, max_x - min_x);
 
     ImRect bb(min_x, pos.y, min_x + size.x, pos.y + size.y);
-    if ((flags & ImGuiSelectableFlags_NoPadWithHalfSpacing) == 0)
+    if ((flags & BezGuiSelectableFlags_NoPadWithHalfSpacing) == 0)
     {
         const float spacing_x = span_all_columns ? 0.0f : style.ItemSpacing.x;
         const float spacing_y = style.ItemSpacing.y;
@@ -6196,8 +6193,8 @@ bool ImGui::Selectable(const char* label, bool selected, ImGuiSelectableFlags fl
         bb.Max.y += (spacing_y - spacing_U);
     }
 
-    const bool disabled_item = (flags & ImGuiSelectableFlags_Disabled) != 0;
-    const ImGuiItemFlags extra_item_flags = disabled_item ? (ImGuiItemFlags)ImGuiItemFlags_Disabled : ImGuiItemFlags_None;
+    const bool disabled_item = (flags & BezGuiSelectableFlags_Disabled) != 0;
+    const BezGuiItemFlags extra_item_flags = disabled_item ? (BezGuiItemFlags)BezGuiItemFlags_Disabled : BezGuiItemFlags_None;
     bool is_visible;
     if (span_all_columns)
     {
@@ -6215,12 +6212,12 @@ bool ImGui::Selectable(const char* label, bool selected, ImGuiSelectableFlags fl
         is_visible = ItemAdd(bb, id, NULL, extra_item_flags);
     }
 
-    const bool is_multi_select = (g.LastItemData.ItemFlags & ImGuiItemFlags_IsMultiSelect) != 0;
+    const bool is_multi_select = (g.LastItemData.ItemFlags & BezGuiItemFlags_IsMultiSelect) != 0;
     if (!is_visible)
         if (!is_multi_select || !g.BoxSelectState.UnclipMode || !g.BoxSelectState.UnclipRect.Overlaps(bb))
             return false;
 
-    const bool disabled_global = (g.CurrentItemFlags & ImGuiItemFlags_Disabled) != 0;
+    const bool disabled_global = (g.CurrentItemFlags & BezGuiItemFlags_Disabled) != 0;
     if (disabled_item && !disabled_global)
         BeginDisabled();
 
@@ -6230,17 +6227,17 @@ bool ImGui::Selectable(const char* label, bool selected, ImGuiSelectableFlags fl
             TablePushBackgroundChannel();
         else if (window->DC.CurrentColumns)
             PushColumnsBackground();
-        g.LastItemData.StatusFlags |= ImGuiItemStatusFlags_HasClipRect;
+        g.LastItemData.StatusFlags |= BezGuiItemStatusFlags_HasClipRect;
         g.LastItemData.ClipRect = window->ClipRect;
     }
 
-    ImGuiButtonFlags button_flags = 0;
-    if (flags & ImGuiSelectableFlags_NoHoldingActiveID) { button_flags |= ImGuiButtonFlags_NoHoldingActiveId; }
-    if (flags & ImGuiSelectableFlags_NoSetKeyOwner)     { button_flags |= ImGuiButtonFlags_NoSetKeyOwner; }
-    if (flags & ImGuiSelectableFlags_SelectOnClick)     { button_flags |= ImGuiButtonFlags_PressedOnClick; }
-    if (flags & ImGuiSelectableFlags_SelectOnRelease)   { button_flags |= ImGuiButtonFlags_PressedOnRelease; }
-    if (flags & ImGuiSelectableFlags_AllowDoubleClick)  { button_flags |= ImGuiButtonFlags_PressedOnClickRelease | ImGuiButtonFlags_PressedOnDoubleClick; }
-    if ((flags & ImGuiSelectableFlags_AllowOverlap) || (g.LastItemData.ItemFlags & ImGuiItemFlags_AllowOverlap)) { button_flags |= ImGuiButtonFlags_AllowOverlap; }
+    BezGuiButtonFlags button_flags = 0;
+    if (flags & BezGuiSelectableFlags_NoHoldingActiveID) { button_flags |= BezGuiButtonFlags_NoHoldingActiveId; }
+    if (flags & BezGuiSelectableFlags_NoSetKeyOwner)     { button_flags |= BezGuiButtonFlags_NoSetKeyOwner; }
+    if (flags & BezGuiSelectableFlags_SelectOnClick)     { button_flags |= BezGuiButtonFlags_PressedOnClick; }
+    if (flags & BezGuiSelectableFlags_SelectOnRelease)   { button_flags |= BezGuiButtonFlags_PressedOnRelease; }
+    if (flags & BezGuiSelectableFlags_AllowDoubleClick)  { button_flags |= BezGuiButtonFlags_PressedOnClickRelease | BezGuiButtonFlags_PressedOnDoubleClick; }
+    if ((flags & BezGuiSelectableFlags_AllowOverlap) || (g.LastItemData.ItemFlags & BezGuiItemFlags_AllowOverlap)) { button_flags |= BezGuiButtonFlags_AllowOverlap; }
 
     const bool was_selected = selected;
     if (is_multi_select)
@@ -6259,12 +6256,12 @@ bool ImGui::Selectable(const char* label, bool selected, ImGuiSelectableFlags fl
     else
     {
 
-        if ((flags & ImGuiSelectableFlags_SelectOnNav) && g.NavJustMovedToId != 0 && g.NavJustMovedToFocusScopeId == g.CurrentFocusScopeId)
+        if ((flags & BezGuiSelectableFlags_SelectOnNav) && g.NavJustMovedToId != 0 && g.NavJustMovedToFocusScopeId == g.CurrentFocusScopeId)
             if (g.NavJustMovedToId == id)
                 selected = pressed = true;
     }
 
-    if (pressed || (hovered && (flags & ImGuiSelectableFlags_SetNavIdOnHover)))
+    if (pressed || (hovered && (flags & BezGuiSelectableFlags_SetNavIdOnHover)))
     {
         if (!g.NavHighlightItemUnderNav && g.NavWindow == window && g.NavLayer == window->DC.NavLayerCurrent)
         {
@@ -6277,22 +6274,22 @@ bool ImGui::Selectable(const char* label, bool selected, ImGuiSelectableFlags fl
         MarkItemEdited(id);
 
     if (selected != was_selected)
-        g.LastItemData.StatusFlags |= ImGuiItemStatusFlags_ToggledSelection;
+        g.LastItemData.StatusFlags |= BezGuiItemStatusFlags_ToggledSelection;
 
     if (is_visible)
     {
-        const bool highlighted = hovered || (flags & ImGuiSelectableFlags_Highlight);
+        const bool highlighted = hovered || (flags & BezGuiSelectableFlags_Highlight);
         if (highlighted || selected)
         {
 
-            ImU32 col = GetColorU32((held && highlighted) ? ImGuiCol_HeaderActive : highlighted ? ImGuiCol_HeaderHovered : ImGuiCol_Header);
+            ImU32 col = GetColorU32((held && highlighted) ? BezGuiCol_HeaderActive : highlighted ? BezGuiCol_HeaderHovered : BezGuiCol_Header);
             RenderFrame(bb.Min, bb.Max, col, false, 0.0f);
         }
         if (g.NavId == id)
         {
-            ImGuiNavRenderCursorFlags nav_render_cursor_flags = ImGuiNavRenderCursorFlags_Compact | ImGuiNavRenderCursorFlags_NoRounding;
+            BezGuiNavRenderCursorFlags nav_render_cursor_flags = BezGuiNavRenderCursorFlags_Compact | BezGuiNavRenderCursorFlags_NoRounding;
             if (is_multi_select)
-                nav_render_cursor_flags |= ImGuiNavRenderCursorFlags_AlwaysDraw;
+                nav_render_cursor_flags |= BezGuiNavRenderCursorFlags_AlwaysDraw;
             RenderNavCursor(bb, id, nav_render_cursor_flags);
         }
     }
@@ -6308,17 +6305,17 @@ bool ImGui::Selectable(const char* label, bool selected, ImGuiSelectableFlags fl
     if (is_visible)
         RenderTextClipped(pos, ImVec2(ImMin(pos.x + size.x, window->WorkRect.Max.x), pos.y + size.y), label, NULL, &label_size, style.SelectableTextAlign, &bb);
 
-    if (pressed && (window->Flags & ImGuiWindowFlags_Popup) && !(flags & ImGuiSelectableFlags_NoAutoClosePopups) && (g.LastItemData.ItemFlags & ImGuiItemFlags_AutoClosePopups))
+    if (pressed && (window->Flags & BezGuiWindowFlags_Popup) && !(flags & BezGuiSelectableFlags_NoAutoClosePopups) && (g.LastItemData.ItemFlags & BezGuiItemFlags_AutoClosePopups))
         CloseCurrentPopup();
 
     if (disabled_item && !disabled_global)
         EndDisabled();
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
     return pressed;
 }
 
-bool ImGui::Selectable(const char* label, bool* p_selected, ImGuiSelectableFlags flags, const ImVec2& size_arg)
+bool BezGui::Selectable(const char* label, bool* p_selected, BezGuiSelectableFlags flags, const ImVec2& size_arg)
 {
     if (Selectable(label, *p_selected, flags, size_arg))
     {
@@ -6328,11 +6325,11 @@ bool ImGui::Selectable(const char* label, bool* p_selected, ImGuiSelectableFlags
     return false;
 }
 
-ImGuiTypingSelectRequest* ImGui::GetTypingSelectRequest(ImGuiTypingSelectFlags flags)
+BezGuiTypingSelectRequest* BezGui::GetTypingSelectRequest(BezGuiTypingSelectFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiTypingSelectState* data = &g.TypingSelectState;
-    ImGuiTypingSelectRequest* out_request = &data->Request;
+    BezGuiContext& g = *GBezGui;
+    BezGuiTypingSelectState* data = &g.TypingSelectState;
+    BezGuiTypingSelectRequest* out_request = &data->Request;
 
     const float TYPING_SELECT_RESET_TIMER = 1.80f;
     const int TYPING_SELECT_SINGLE_CHAR_COUNT_FOR_LOCK = 4;
@@ -6343,8 +6340,8 @@ ImGuiTypingSelectRequest* ImGui::GetTypingSelectRequest(ImGuiTypingSelectFlags f
         clear_buffer |= (data->LastRequestTime + TYPING_SELECT_RESET_TIMER < g.Time);
         clear_buffer |= g.NavAnyRequest;
         clear_buffer |= g.ActiveId != 0 && g.NavActivateId == 0;
-        clear_buffer |= IsKeyPressed(ImGuiKey_Escape) || IsKeyPressed(ImGuiKey_Enter);
-        clear_buffer |= IsKeyPressed(ImGuiKey_Backspace) && (flags & ImGuiTypingSelectFlags_AllowBackspace) == 0;
+        clear_buffer |= IsKeyPressed(BezGuiKey_Escape) || IsKeyPressed(BezGuiKey_Enter);
+        clear_buffer |= IsKeyPressed(BezGuiKey_Backspace) && (flags & BezGuiTypingSelectFlags_AllowBackspace) == 0;
 
         if (clear_buffer)
             data->Clear();
@@ -6376,7 +6373,7 @@ ImGuiTypingSelectRequest* ImGui::GetTypingSelectRequest(ImGuiTypingSelectFlags f
     }
     g.IO.InputQueueCharacters.resize(0);
 
-    if ((flags & ImGuiTypingSelectFlags_AllowBackspace) && IsKeyPressed(ImGuiKey_Backspace, ImGuiInputFlags_Repeat))
+    if ((flags & BezGuiTypingSelectFlags_AllowBackspace) && IsKeyPressed(BezGuiKey_Backspace, BezGuiInputFlags_Repeat))
     {
         char* p = (char*)(void*)ImTextFindPreviousUtf8Codepoint(data->SearchBuffer, data->SearchBuffer + buffer_len);
         *p = 0;
@@ -6398,7 +6395,7 @@ ImGuiTypingSelectRequest* ImGui::GetTypingSelectRequest(ImGuiTypingSelectFlags f
     out_request->SingleCharMode = false;
     out_request->SingleCharSize = 0;
 
-    if (flags & ImGuiTypingSelectFlags_AllowSingleCharMode)
+    if (flags & BezGuiTypingSelectFlags_AllowSingleCharMode)
     {
         const char* buf_begin = out_request->SearchBuffer;
         const char* buf_end = out_request->SearchBuffer + out_request->SearchBufferLen;
@@ -6424,12 +6421,12 @@ static int ImStrimatchlen(const char* s1, const char* s1_end, const char* s2)
     return match_len;
 }
 
-int ImGui::TypingSelectFindMatch(ImGuiTypingSelectRequest* req, int items_count, const char* (*get_item_name_func)(void*, int), void* user_data, int nav_item_idx)
+int BezGui::TypingSelectFindMatch(BezGuiTypingSelectRequest* req, int items_count, const char* (*get_item_name_func)(void*, int), void* user_data, int nav_item_idx)
 {
     if (req == NULL || req->SelectRequest == false)
         return -1;
     int idx = -1;
-    if (req->SingleCharMode && (req->Flags & ImGuiTypingSelectFlags_AllowSingleCharMode))
+    if (req->SingleCharMode && (req->Flags & BezGuiTypingSelectFlags_AllowSingleCharMode))
         idx = TypingSelectFindNextSingleCharMatch(req, items_count, get_item_name_func, user_data, nav_item_idx);
     else
         idx = TypingSelectFindBestLeadingMatch(req, items_count, get_item_name_func, user_data);
@@ -6438,7 +6435,7 @@ int ImGui::TypingSelectFindMatch(ImGuiTypingSelectRequest* req, int items_count,
     return idx;
 }
 
-int ImGui::TypingSelectFindNextSingleCharMatch(ImGuiTypingSelectRequest* req, int items_count, const char* (*get_item_name_func)(void*, int), void* user_data, int nav_item_idx)
+int BezGui::TypingSelectFindNextSingleCharMatch(BezGuiTypingSelectRequest* req, int items_count, const char* (*get_item_name_func)(void*, int), void* user_data, int nav_item_idx)
 {
 
     int first_match_idx = -1;
@@ -6460,7 +6457,7 @@ int ImGui::TypingSelectFindNextSingleCharMatch(ImGuiTypingSelectRequest* req, in
     return first_match_idx;
 }
 
-int ImGui::TypingSelectFindBestLeadingMatch(ImGuiTypingSelectRequest* req, int items_count, const char* (*get_item_name_func)(void*, int), void* user_data)
+int BezGui::TypingSelectFindBestLeadingMatch(BezGuiTypingSelectRequest* req, int items_count, const char* (*get_item_name_func)(void*, int), void* user_data)
 {
     int longest_match_idx = -1;
     int longest_match_len = 0;
@@ -6478,9 +6475,9 @@ int ImGui::TypingSelectFindBestLeadingMatch(ImGuiTypingSelectRequest* req, int i
     return longest_match_idx;
 }
 
-void ImGui::DebugNodeTypingSelectState(ImGuiTypingSelectState* data)
+void BezGui::DebugNodeTypingSelectState(BezGuiTypingSelectState* data)
 {
-#ifndef IMGUI_DISABLE_DEBUG_TOOLS
+#ifndef BEZGUI_DISABLE_DEBUG_TOOLS
     Text("SearchBuffer = \"%s\"", data->SearchBuffer);
     Text("SingleCharMode = %d, Size = %d, Lock = %d", data->Request.SingleCharMode, data->Request.SingleCharSize, data->SingleCharModeLock);
     Text("LastRequest = time: %.2f, frame: %d", data->LastRequestTime, data->LastRequestFrame);
@@ -6489,47 +6486,47 @@ void ImGui::DebugNodeTypingSelectState(ImGuiTypingSelectState* data)
 #endif
 }
 
-static void BoxSelectPreStartDrag(ImGuiID id, ImGuiSelectionUserData clicked_item)
+static void BoxSelectPreStartDrag(BezGuiID id, BezGuiSelectionUserData clicked_item)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiBoxSelectState* bs = &g.BoxSelectState;
+    BezGuiContext& g = *GBezGui;
+    BezGuiBoxSelectState* bs = &g.BoxSelectState;
     bs->ID = id;
     bs->IsStarting = true;
-    bs->IsStartedFromVoid = (clicked_item == ImGuiSelectionUserData_Invalid);
+    bs->IsStartedFromVoid = (clicked_item == BezGuiSelectionUserData_Invalid);
     bs->IsStartedSetNavIdOnce = bs->IsStartedFromVoid;
     bs->KeyMods = g.IO.KeyMods;
-    bs->StartPosRel = bs->EndPosRel = ImGui::WindowPosAbsToRel(g.CurrentWindow, g.IO.MousePos);
+    bs->StartPosRel = bs->EndPosRel = BezGui::WindowPosAbsToRel(g.CurrentWindow, g.IO.MousePos);
     bs->ScrollAccum = ImVec2(0.0f, 0.0f);
 }
 
-static void BoxSelectActivateDrag(ImGuiBoxSelectState* bs, ImGuiWindow* window)
+static void BoxSelectActivateDrag(BezGuiBoxSelectState* bs, BezGuiWindow* window)
 {
-    ImGuiContext& g = *GImGui;
-    IMGUI_DEBUG_LOG_SELECTION("[selection] BeginBoxSelect() 0X%08X: Activate\n", bs->ID);
+    BezGuiContext& g = *GBezGui;
+    BEZGUI_DEBUG_LOG_SELECTION("[selection] BeginBoxSelect() 0X%08X: Activate\n", bs->ID);
     bs->IsActive = true;
     bs->Window = window;
     bs->IsStarting = false;
-    ImGui::SetActiveID(bs->ID, window);
-    ImGui::SetActiveIdUsingAllKeyboardKeys();
-    if (bs->IsStartedFromVoid && (bs->KeyMods & (ImGuiMod_Ctrl | ImGuiMod_Shift)) == 0)
+    BezGui::SetActiveID(bs->ID, window);
+    BezGui::SetActiveIdUsingAllKeyboardKeys();
+    if (bs->IsStartedFromVoid && (bs->KeyMods & (BezGuiMod_Ctrl | BezGuiMod_Shift)) == 0)
         bs->RequestClear = true;
 }
 
-static void BoxSelectDeactivateDrag(ImGuiBoxSelectState* bs)
+static void BoxSelectDeactivateDrag(BezGuiBoxSelectState* bs)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     bs->IsActive = bs->IsStarting = false;
     if (g.ActiveId == bs->ID)
     {
-        IMGUI_DEBUG_LOG_SELECTION("[selection] BeginBoxSelect() 0X%08X: Deactivate\n", bs->ID);
-        ImGui::ClearActiveID();
+        BEZGUI_DEBUG_LOG_SELECTION("[selection] BeginBoxSelect() 0X%08X: Deactivate\n", bs->ID);
+        BezGui::ClearActiveID();
     }
     bs->ID = 0;
 }
 
-static void BoxSelectScrollWithMouseDrag(ImGuiBoxSelectState* bs, ImGuiWindow* window, const ImRect& inner_r)
+static void BoxSelectScrollWithMouseDrag(BezGuiBoxSelectState* bs, BezGuiWindow* window, const ImRect& inner_r)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     IM_ASSERT(bs->Window == window);
     for (int n = 0; n < 2; n++)
     {
@@ -6547,17 +6544,17 @@ static void BoxSelectScrollWithMouseDrag(ImGuiBoxSelectState* bs, ImGuiWindow* w
         if (scroll_step_i == 0.0f)
             continue;
         if (n == 0)
-            ImGui::SetScrollX(window, scroll_curr + scroll_step_i);
+            BezGui::SetScrollX(window, scroll_curr + scroll_step_i);
         else
-            ImGui::SetScrollY(window, scroll_curr + scroll_step_i);
+            BezGui::SetScrollY(window, scroll_curr + scroll_step_i);
         bs->ScrollAccum[n] -= scroll_step_i;
     }
 }
 
-bool ImGui::BeginBoxSelect(const ImRect& scope_rect, ImGuiWindow* window, ImGuiID box_select_id, ImGuiMultiSelectFlags ms_flags)
+bool BezGui::BeginBoxSelect(const ImRect& scope_rect, BezGuiWindow* window, BezGuiID box_select_id, BezGuiMultiSelectFlags ms_flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiBoxSelectState* bs = &g.BoxSelectState;
+    BezGuiContext& g = *GBezGui;
+    BezGuiBoxSelectState* bs = &g.BoxSelectState;
     KeepAliveID(box_select_id);
     if (bs->ID != box_select_id)
         return false;
@@ -6574,14 +6571,14 @@ bool ImGui::BeginBoxSelect(const ImRect& scope_rect, ImGuiWindow* window, ImGuiI
     ImVec2 start_pos_abs = WindowPosRelToAbs(window, bs->StartPosRel);
     ImVec2 prev_end_pos_abs = WindowPosRelToAbs(window, bs->EndPosRel);
     ImVec2 curr_end_pos_abs = g.IO.MousePos;
-    if (ms_flags & ImGuiMultiSelectFlags_ScopeWindow)
+    if (ms_flags & BezGuiMultiSelectFlags_ScopeWindow)
         curr_end_pos_abs = ImClamp(curr_end_pos_abs, scope_rect.Min, scope_rect.Max);
     bs->BoxSelectRectPrev.Min = ImMin(start_pos_abs, prev_end_pos_abs);
     bs->BoxSelectRectPrev.Max = ImMax(start_pos_abs, prev_end_pos_abs);
     bs->BoxSelectRectCurr.Min = ImMin(start_pos_abs, curr_end_pos_abs);
     bs->BoxSelectRectCurr.Max = ImMax(start_pos_abs, curr_end_pos_abs);
 
-    if (ms_flags & ImGuiMultiSelectFlags_BoxSelect2d)
+    if (ms_flags & BezGuiMultiSelectFlags_BoxSelect2d)
         if (bs->BoxSelectRectPrev.Min.x != bs->BoxSelectRectCurr.Min.x || bs->BoxSelectRectPrev.Max.x != bs->BoxSelectRectCurr.Max.x)
         {
             bs->UnclipMode = true;
@@ -6592,21 +6589,21 @@ bool ImGui::BeginBoxSelect(const ImRect& scope_rect, ImGuiWindow* window, ImGuiI
     return true;
 }
 
-void ImGui::EndBoxSelect(const ImRect& scope_rect, ImGuiMultiSelectFlags ms_flags)
+void BezGui::EndBoxSelect(const ImRect& scope_rect, BezGuiMultiSelectFlags ms_flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
-    ImGuiBoxSelectState* bs = &g.BoxSelectState;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
+    BezGuiBoxSelectState* bs = &g.BoxSelectState;
     IM_ASSERT(bs->IsActive);
     bs->UnclipMode = false;
 
     bs->EndPosRel = WindowPosAbsToRel(window, ImClamp(g.IO.MousePos, scope_rect.Min, scope_rect.Max));
     ImRect box_select_r = bs->BoxSelectRectCurr;
     box_select_r.ClipWith(scope_rect);
-    window->DrawList->AddRectFilled(box_select_r.Min, box_select_r.Max, GetColorU32(ImGuiCol_SeparatorHovered, 0.30f));
-    window->DrawList->AddRect(box_select_r.Min, box_select_r.Max, GetColorU32(ImGuiCol_NavCursor));
+    window->DrawList->AddRectFilled(box_select_r.Min, box_select_r.Max, GetColorU32(BezGuiCol_SeparatorHovered, 0.30f));
+    window->DrawList->AddRect(box_select_r.Min, box_select_r.Max, GetColorU32(BezGuiCol_NavCursor));
 
-    const bool enable_scroll = (ms_flags & ImGuiMultiSelectFlags_ScopeWindow) && (ms_flags & ImGuiMultiSelectFlags_BoxSelectNoScroll) == 0;
+    const bool enable_scroll = (ms_flags & BezGuiMultiSelectFlags_ScopeWindow) && (ms_flags & BezGuiMultiSelectFlags_BoxSelectNoScroll) == 0;
     if (enable_scroll)
     {
         ImRect scroll_r = scope_rect;
@@ -6617,21 +6614,21 @@ void ImGui::EndBoxSelect(const ImRect& scope_rect, ImGuiMultiSelectFlags ms_flag
     }
 }
 
-static void DebugLogMultiSelectRequests(const char* function, const ImGuiMultiSelectIO* io)
+static void DebugLogMultiSelectRequests(const char* function, const BezGuiMultiSelectIO* io)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     IM_UNUSED(function);
-    for (const ImGuiSelectionRequest& req : io->Requests)
+    for (const BezGuiSelectionRequest& req : io->Requests)
     {
-        if (req.Type == ImGuiSelectionRequestType_SetAll)    IMGUI_DEBUG_LOG_SELECTION("[selection] %s: Request: SetAll %d (= %s)\n", function, req.Selected, req.Selected ? "SelectAll" : "Clear");
-        if (req.Type == ImGuiSelectionRequestType_SetRange)  IMGUI_DEBUG_LOG_SELECTION("[selection] %s: Request: SetRange %" IM_PRId64 "..%" IM_PRId64 " (0x%" IM_PRIX64 "..0x%" IM_PRIX64 ") = %d (dir %d)\n", function, req.RangeFirstItem, req.RangeLastItem, req.RangeFirstItem, req.RangeLastItem, req.Selected, req.RangeDirection);
+        if (req.Type == BezGuiSelectionRequestType_SetAll)    BEZGUI_DEBUG_LOG_SELECTION("[selection] %s: Request: SetAll %d (= %s)\n", function, req.Selected, req.Selected ? "SelectAll" : "Clear");
+        if (req.Type == BezGuiSelectionRequestType_SetRange)  BEZGUI_DEBUG_LOG_SELECTION("[selection] %s: Request: SetRange %" IM_PRId64 "..%" IM_PRId64 " (0x%" IM_PRIX64 "..0x%" IM_PRIX64 ") = %d (dir %d)\n", function, req.RangeFirstItem, req.RangeLastItem, req.RangeFirstItem, req.RangeLastItem, req.Selected, req.RangeDirection);
     }
 }
 
-static ImRect CalcScopeRect(ImGuiMultiSelectTempData* ms, ImGuiWindow* window)
+static ImRect CalcScopeRect(BezGuiMultiSelectTempData* ms, BezGuiWindow* window)
 {
-    ImGuiContext& g = *GImGui;
-    if (ms->Flags & ImGuiMultiSelectFlags_ScopeRect)
+    BezGuiContext& g = *GBezGui;
+    if (ms->Flags & BezGuiMultiSelectFlags_ScopeRect)
     {
 
         return ImRect(ms->ScopeRectMin, ImMax(window->DC.CursorMaxPos, ms->ScopeRectMin));
@@ -6648,28 +6645,28 @@ static ImRect CalcScopeRect(ImGuiMultiSelectTempData* ms, ImGuiWindow* window)
     }
 }
 
-ImGuiMultiSelectIO* ImGui::BeginMultiSelect(ImGuiMultiSelectFlags flags, int selection_size, int items_count)
+BezGuiMultiSelectIO* BezGui::BeginMultiSelect(BezGuiMultiSelectFlags flags, int selection_size, int items_count)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
 
     if (++g.MultiSelectTempDataStacked > g.MultiSelectTempData.Size)
-        g.MultiSelectTempData.resize(g.MultiSelectTempDataStacked, ImGuiMultiSelectTempData());
-    ImGuiMultiSelectTempData* ms = &g.MultiSelectTempData[g.MultiSelectTempDataStacked - 1];
-    IM_STATIC_ASSERT(offsetof(ImGuiMultiSelectTempData, IO) == 0);
+        g.MultiSelectTempData.resize(g.MultiSelectTempDataStacked, BezGuiMultiSelectTempData());
+    BezGuiMultiSelectTempData* ms = &g.MultiSelectTempData[g.MultiSelectTempDataStacked - 1];
+    IM_STATIC_ASSERT(offsetof(BezGuiMultiSelectTempData, IO) == 0);
     g.CurrentMultiSelect = ms;
-    if ((flags & (ImGuiMultiSelectFlags_ScopeWindow | ImGuiMultiSelectFlags_ScopeRect)) == 0)
-        flags |= ImGuiMultiSelectFlags_ScopeWindow;
-    if (flags & ImGuiMultiSelectFlags_SingleSelect)
-        flags &= ~(ImGuiMultiSelectFlags_BoxSelect2d | ImGuiMultiSelectFlags_BoxSelect1d);
-    if (flags & ImGuiMultiSelectFlags_BoxSelect2d)
-        flags &= ~ImGuiMultiSelectFlags_BoxSelect1d;
+    if ((flags & (BezGuiMultiSelectFlags_ScopeWindow | BezGuiMultiSelectFlags_ScopeRect)) == 0)
+        flags |= BezGuiMultiSelectFlags_ScopeWindow;
+    if (flags & BezGuiMultiSelectFlags_SingleSelect)
+        flags &= ~(BezGuiMultiSelectFlags_BoxSelect2d | BezGuiMultiSelectFlags_BoxSelect1d);
+    if (flags & BezGuiMultiSelectFlags_BoxSelect2d)
+        flags &= ~BezGuiMultiSelectFlags_BoxSelect1d;
 
-    if (ImGuiTable* table = g.CurrentTable)
+    if (BezGuiTable* table = g.CurrentTable)
         if (table->CurrentColumn != -1)
             TableEndCell(table);
 
-    const ImGuiID id = window->IDStack.back();
+    const BezGuiID id = window->IDStack.back();
     ms->Clear();
     ms->FocusScopeId = id;
     ms->Flags = flags;
@@ -6677,14 +6674,14 @@ ImGuiMultiSelectIO* ImGui::BeginMultiSelect(ImGuiMultiSelectFlags flags, int sel
     ms->BackupCursorMaxPos = window->DC.CursorMaxPos;
     ms->ScopeRectMin = window->DC.CursorMaxPos = window->DC.CursorPos;
     PushFocusScope(ms->FocusScopeId);
-    if (flags & ImGuiMultiSelectFlags_ScopeWindow)
-        window->DC.NavLayersActiveMask |= 1 << ImGuiNavLayer_Main;
+    if (flags & BezGuiMultiSelectFlags_ScopeWindow)
+        window->DC.NavLayersActiveMask |= 1 << BezGuiNavLayer_Main;
 
     ms->KeyMods = g.NavJustMovedToId ? (g.NavJustMovedToIsTabbing ? 0 : g.NavJustMovedToKeyMods) : g.IO.KeyMods;
-    if (flags & ImGuiMultiSelectFlags_NoRangeSelect)
-        ms->KeyMods &= ~ImGuiMod_Shift;
+    if (flags & BezGuiMultiSelectFlags_NoRangeSelect)
+        ms->KeyMods &= ~BezGuiMod_Shift;
 
-    ImGuiMultiSelectState* storage = g.MultiSelectStorage.GetOrAddByKey(id);
+    BezGuiMultiSelectState* storage = g.MultiSelectStorage.GetOrAddByKey(id);
     storage->ID = id;
     storage->LastFrameActive = g.FrameCount;
     storage->LastSelectionSize = selection_size;
@@ -6701,22 +6698,22 @@ ImGuiMultiSelectIO* ImGui::BeginMultiSelect(ImGuiMultiSelectFlags flags, int sel
     bool request_select_all = false;
     if (g.NavJustMovedToId != 0 && g.NavJustMovedToFocusScopeId == ms->FocusScopeId && g.NavJustMovedToHasSelectionData)
     {
-        if (ms->KeyMods & ImGuiMod_Shift)
+        if (ms->KeyMods & BezGuiMod_Shift)
             ms->IsKeyboardSetRange = true;
         if (ms->IsKeyboardSetRange)
-            IM_ASSERT(storage->RangeSrcItem != ImGuiSelectionUserData_Invalid);
-        if ((ms->KeyMods & (ImGuiMod_Ctrl | ImGuiMod_Shift)) == 0 && (flags & (ImGuiMultiSelectFlags_NoAutoClear | ImGuiMultiSelectFlags_NoAutoSelect)) == 0)
+            IM_ASSERT(storage->RangeSrcItem != BezGuiSelectionUserData_Invalid);
+        if ((ms->KeyMods & (BezGuiMod_Ctrl | BezGuiMod_Shift)) == 0 && (flags & (BezGuiMultiSelectFlags_NoAutoClear | BezGuiMultiSelectFlags_NoAutoSelect)) == 0)
             request_clear = true;
     }
     else if (g.NavJustMovedFromFocusScopeId == ms->FocusScopeId)
     {
 
-        if ((ms->KeyMods & (ImGuiMod_Ctrl | ImGuiMod_Shift)) == 0 && (flags & (ImGuiMultiSelectFlags_NoAutoClear | ImGuiMultiSelectFlags_NoAutoSelect)) == 0)
+        if ((ms->KeyMods & (BezGuiMod_Ctrl | BezGuiMod_Shift)) == 0 && (flags & (BezGuiMultiSelectFlags_NoAutoClear | BezGuiMultiSelectFlags_NoAutoSelect)) == 0)
             request_clear = true;
     }
 
-    ImGuiBoxSelectState* bs = &g.BoxSelectState;
-    if (flags & (ImGuiMultiSelectFlags_BoxSelect1d | ImGuiMultiSelectFlags_BoxSelect2d))
+    BezGuiBoxSelectState* bs = &g.BoxSelectState;
+    if (flags & (BezGuiMultiSelectFlags_BoxSelect1d | BezGuiMultiSelectFlags_BoxSelect2d))
     {
         ms->BoxSelectId = GetID("##BoxSelect");
         if (BeginBoxSelect(CalcScopeRect(ms, window), window, ms->BoxSelectId, flags))
@@ -6726,10 +6723,10 @@ ImGuiMultiSelectIO* ImGui::BeginMultiSelect(ImGuiMultiSelectFlags flags, int sel
     if (ms->IsFocused)
     {
 
-        if (flags & ImGuiMultiSelectFlags_ClearOnEscape)
+        if (flags & BezGuiMultiSelectFlags_ClearOnEscape)
         {
             if (selection_size != 0 || bs->IsActive)
-                if (Shortcut(ImGuiKey_Escape, ImGuiInputFlags_None, bs->IsActive ? bs->ID : 0))
+                if (Shortcut(BezGuiKey_Escape, BezGuiInputFlags_None, bs->IsActive ? bs->ID : 0))
                 {
                     request_clear = true;
                     if (bs->IsActive)
@@ -6737,8 +6734,8 @@ ImGuiMultiSelectIO* ImGui::BeginMultiSelect(ImGuiMultiSelectFlags flags, int sel
                 }
         }
 
-        if (!(flags & ImGuiMultiSelectFlags_SingleSelect) && !(flags & ImGuiMultiSelectFlags_NoSelectAll))
-            if (Shortcut(ImGuiMod_Ctrl | ImGuiKey_A))
+        if (!(flags & BezGuiMultiSelectFlags_SingleSelect) && !(flags & BezGuiMultiSelectFlags_NoSelectAll))
+            if (Shortcut(BezGuiMod_Ctrl | BezGuiKey_A))
                 request_select_all = true;
     }
 
@@ -6749,20 +6746,20 @@ ImGuiMultiSelectIO* ImGui::BeginMultiSelect(ImGuiMultiSelectFlags flags, int sel
             storage->LastSelectionSize = 0;
     }
     ms->LoopRequestSetAll = request_select_all ? 1 : request_clear ? 0 : -1;
-    ms->LastSubmittedItem = ImGuiSelectionUserData_Invalid;
+    ms->LastSubmittedItem = BezGuiSelectionUserData_Invalid;
 
-    if (g.DebugLogFlags & ImGuiDebugLogFlags_EventSelection)
+    if (g.DebugLogFlags & BezGuiDebugLogFlags_EventSelection)
         DebugLogMultiSelectRequests("BeginMultiSelect", &ms->IO);
 
     return &ms->IO;
 }
 
-ImGuiMultiSelectIO* ImGui::EndMultiSelect()
+BezGuiMultiSelectIO* BezGui::EndMultiSelect()
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiMultiSelectTempData* ms = g.CurrentMultiSelect;
-    ImGuiMultiSelectState* storage = ms->Storage;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiMultiSelectTempData* ms = g.CurrentMultiSelect;
+    BezGuiMultiSelectState* storage = ms->Storage;
+    BezGuiWindow* window = g.CurrentWindow;
     IM_ASSERT_USER_ERROR(ms->FocusScopeId == g.CurrentFocusScopeId, "EndMultiSelect() FocusScope mismatch!");
     IM_ASSERT(g.CurrentMultiSelect != NULL && storage->Window == g.CurrentWindow);
     IM_ASSERT(g.MultiSelectTempDataStacked > 0 && &g.MultiSelectTempData[g.MultiSelectTempDataStacked - 1] == g.CurrentMultiSelect);
@@ -6771,19 +6768,19 @@ ImGuiMultiSelectIO* ImGui::EndMultiSelect()
     if (ms->IsFocused)
     {
 
-        if (ms->IO.RangeSrcReset || (ms->RangeSrcPassedBy == false && ms->IO.RangeSrcItem != ImGuiSelectionUserData_Invalid))
+        if (ms->IO.RangeSrcReset || (ms->RangeSrcPassedBy == false && ms->IO.RangeSrcItem != BezGuiSelectionUserData_Invalid))
         {
-            IMGUI_DEBUG_LOG_SELECTION("[selection] EndMultiSelect: Reset RangeSrcItem.\n");
-            storage->RangeSrcItem = ImGuiSelectionUserData_Invalid;
+            BEZGUI_DEBUG_LOG_SELECTION("[selection] EndMultiSelect: Reset RangeSrcItem.\n");
+            storage->RangeSrcItem = BezGuiSelectionUserData_Invalid;
         }
-        if (ms->NavIdPassedBy == false && storage->NavIdItem != ImGuiSelectionUserData_Invalid)
+        if (ms->NavIdPassedBy == false && storage->NavIdItem != BezGuiSelectionUserData_Invalid)
         {
-            IMGUI_DEBUG_LOG_SELECTION("[selection] EndMultiSelect: Reset NavIdItem.\n");
-            storage->NavIdItem = ImGuiSelectionUserData_Invalid;
+            BEZGUI_DEBUG_LOG_SELECTION("[selection] EndMultiSelect: Reset NavIdItem.\n");
+            storage->NavIdItem = BezGuiSelectionUserData_Invalid;
             storage->NavIdSelected = -1;
         }
 
-        if ((ms->Flags & (ImGuiMultiSelectFlags_BoxSelect1d | ImGuiMultiSelectFlags_BoxSelect2d)) && GetBoxSelectState(ms->BoxSelectId))
+        if ((ms->Flags & (BezGuiMultiSelectFlags_BoxSelect1d | BezGuiMultiSelectFlags_BoxSelect2d)) && GetBoxSelectState(ms->BoxSelectId))
             EndBoxSelect(scope_rect, ms->Flags);
     }
 
@@ -6791,76 +6788,76 @@ ImGuiMultiSelectIO* ImGui::EndMultiSelect()
         ms->IO.Requests.resize(0);
 
     bool scope_hovered = IsWindowHovered() && window->InnerRect.Contains(g.IO.MousePos);
-    if (scope_hovered && (ms->Flags & ImGuiMultiSelectFlags_ScopeRect))
+    if (scope_hovered && (ms->Flags & BezGuiMultiSelectFlags_ScopeRect))
         scope_hovered &= scope_rect.Contains(g.IO.MousePos);
     if (scope_hovered && g.HoveredId == 0 && g.ActiveId == 0)
     {
-        if (ms->Flags & (ImGuiMultiSelectFlags_BoxSelect1d | ImGuiMultiSelectFlags_BoxSelect2d))
+        if (ms->Flags & (BezGuiMultiSelectFlags_BoxSelect1d | BezGuiMultiSelectFlags_BoxSelect2d))
         {
             if (!g.BoxSelectState.IsActive && !g.BoxSelectState.IsStarting && g.IO.MouseClickedCount[0] == 1)
             {
-                BoxSelectPreStartDrag(ms->BoxSelectId, ImGuiSelectionUserData_Invalid);
-                FocusWindow(window, ImGuiFocusRequestFlags_UnlessBelowModal);
+                BoxSelectPreStartDrag(ms->BoxSelectId, BezGuiSelectionUserData_Invalid);
+                FocusWindow(window, BezGuiFocusRequestFlags_UnlessBelowModal);
                 SetHoveredID(ms->BoxSelectId);
-                if (ms->Flags & ImGuiMultiSelectFlags_ScopeRect)
-                    SetNavID(0, ImGuiNavLayer_Main, ms->FocusScopeId, ImRect(g.IO.MousePos, g.IO.MousePos));
+                if (ms->Flags & BezGuiMultiSelectFlags_ScopeRect)
+                    SetNavID(0, BezGuiNavLayer_Main, ms->FocusScopeId, ImRect(g.IO.MousePos, g.IO.MousePos));
             }
         }
 
-        if (ms->Flags & ImGuiMultiSelectFlags_ClearOnClickVoid)
-            if (IsMouseReleased(0) && IsMouseDragPastThreshold(0) == false && g.IO.KeyMods == ImGuiMod_None)
+        if (ms->Flags & BezGuiMultiSelectFlags_ClearOnClickVoid)
+            if (IsMouseReleased(0) && IsMouseDragPastThreshold(0) == false && g.IO.KeyMods == BezGuiMod_None)
                 MultiSelectAddSetAll(ms, false);
     }
 
-    if (ms->Flags & ImGuiMultiSelectFlags_NavWrapX)
+    if (ms->Flags & BezGuiMultiSelectFlags_NavWrapX)
     {
-        IM_ASSERT(ms->Flags & ImGuiMultiSelectFlags_ScopeWindow);
-        ImGui::NavMoveRequestTryWrapping(ImGui::GetCurrentWindow(), ImGuiNavMoveFlags_WrapX);
+        IM_ASSERT(ms->Flags & BezGuiMultiSelectFlags_ScopeWindow);
+        BezGui::NavMoveRequestTryWrapping(BezGui::GetCurrentWindow(), BezGuiNavMoveFlags_WrapX);
     }
 
     window->DC.CursorMaxPos = ImMax(ms->BackupCursorMaxPos, window->DC.CursorMaxPos);
     PopFocusScope();
 
-    if (g.DebugLogFlags & ImGuiDebugLogFlags_EventSelection)
+    if (g.DebugLogFlags & BezGuiDebugLogFlags_EventSelection)
         DebugLogMultiSelectRequests("EndMultiSelect", &ms->IO);
 
     ms->FocusScopeId = 0;
-    ms->Flags = ImGuiMultiSelectFlags_None;
+    ms->Flags = BezGuiMultiSelectFlags_None;
     g.CurrentMultiSelect = (--g.MultiSelectTempDataStacked > 0) ? &g.MultiSelectTempData[g.MultiSelectTempDataStacked - 1] : NULL;
 
     return &ms->IO;
 }
 
-void ImGui::SetNextItemSelectionUserData(ImGuiSelectionUserData selection_user_data)
+void BezGui::SetNextItemSelectionUserData(BezGuiSelectionUserData selection_user_data)
 {
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     g.NextItemData.SelectionUserData = selection_user_data;
     g.NextItemData.FocusScopeId = g.CurrentFocusScopeId;
 
-    if (ImGuiMultiSelectTempData* ms = g.CurrentMultiSelect)
+    if (BezGuiMultiSelectTempData* ms = g.CurrentMultiSelect)
     {
 
-        g.NextItemData.ItemFlags |= ImGuiItemFlags_HasSelectionUserData | ImGuiItemFlags_IsMultiSelect;
+        g.NextItemData.ItemFlags |= BezGuiItemFlags_HasSelectionUserData | BezGuiItemFlags_IsMultiSelect;
         if (ms->IO.RangeSrcItem == selection_user_data)
             ms->RangeSrcPassedBy = true;
     }
     else
     {
-        g.NextItemData.ItemFlags |= ImGuiItemFlags_HasSelectionUserData;
+        g.NextItemData.ItemFlags |= BezGuiItemFlags_HasSelectionUserData;
     }
 }
 
-void ImGui::MultiSelectItemHeader(ImGuiID id, bool* p_selected, ImGuiButtonFlags* p_button_flags)
+void BezGui::MultiSelectItemHeader(BezGuiID id, bool* p_selected, BezGuiButtonFlags* p_button_flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiMultiSelectTempData* ms = g.CurrentMultiSelect;
+    BezGuiContext& g = *GBezGui;
+    BezGuiMultiSelectTempData* ms = g.CurrentMultiSelect;
 
     bool selected = *p_selected;
     if (ms->IsFocused)
     {
-        ImGuiMultiSelectState* storage = ms->Storage;
-        ImGuiSelectionUserData item_data = g.NextItemData.SelectionUserData;
+        BezGuiMultiSelectState* storage = ms->Storage;
+        BezGuiSelectionUserData item_data = g.NextItemData.SelectionUserData;
         IM_ASSERT(g.NextItemData.FocusScopeId == g.CurrentFocusScopeId && "Forgot to call SetNextItemSelectionUserData() prior to item, required in BeginMultiSelect()/EndMultiSelect() scope");
 
         if (ms->LoopRequestSetAll != -1)
@@ -6868,11 +6865,11 @@ void ImGui::MultiSelectItemHeader(ImGuiID id, bool* p_selected, ImGuiButtonFlags
 
         if (ms->IsKeyboardSetRange)
         {
-            IM_ASSERT(id != 0 && (ms->KeyMods & ImGuiMod_Shift) != 0);
+            IM_ASSERT(id != 0 && (ms->KeyMods & BezGuiMod_Shift) != 0);
             const bool is_range_dst = (ms->RangeDstPassedBy == false) && g.NavJustMovedToId == id;
             if (is_range_dst)
                 ms->RangeDstPassedBy = true;
-            if (is_range_dst && storage->RangeSrcItem == ImGuiSelectionUserData_Invalid)
+            if (is_range_dst && storage->RangeSrcItem == BezGuiSelectionUserData_Invalid)
             {
                 storage->RangeSrcItem = item_data;
                 storage->RangeSelected = selected ? 1 : 0;
@@ -6881,10 +6878,10 @@ void ImGui::MultiSelectItemHeader(ImGuiID id, bool* p_selected, ImGuiButtonFlags
             if (is_range_src || is_range_dst || ms->RangeSrcPassedBy != ms->RangeDstPassedBy)
             {
 
-                IM_ASSERT(storage->RangeSrcItem != ImGuiSelectionUserData_Invalid && storage->RangeSelected != -1);
+                IM_ASSERT(storage->RangeSrcItem != BezGuiSelectionUserData_Invalid && storage->RangeSelected != -1);
                 selected = (storage->RangeSelected != 0);
             }
-            else if ((ms->KeyMods & ImGuiMod_Ctrl) == 0 && (ms->Flags & ImGuiMultiSelectFlags_NoAutoClear) == 0)
+            else if ((ms->KeyMods & BezGuiMod_Ctrl) == 0 && (ms->Flags & BezGuiMultiSelectFlags_NoAutoClear) == 0)
             {
 
                 selected = false;
@@ -6895,44 +6892,44 @@ void ImGui::MultiSelectItemHeader(ImGuiID id, bool* p_selected, ImGuiButtonFlags
 
     if (p_button_flags != NULL)
     {
-        ImGuiButtonFlags button_flags = *p_button_flags;
-        button_flags |= ImGuiButtonFlags_NoHoveredOnFocus;
-        if ((!selected || (g.ActiveId == id && g.ActiveIdHasBeenPressedBefore)) && !(ms->Flags & ImGuiMultiSelectFlags_SelectOnClickRelease))
-            button_flags = (button_flags | ImGuiButtonFlags_PressedOnClick) & ~ImGuiButtonFlags_PressedOnClickRelease;
+        BezGuiButtonFlags button_flags = *p_button_flags;
+        button_flags |= BezGuiButtonFlags_NoHoveredOnFocus;
+        if ((!selected || (g.ActiveId == id && g.ActiveIdHasBeenPressedBefore)) && !(ms->Flags & BezGuiMultiSelectFlags_SelectOnClickRelease))
+            button_flags = (button_flags | BezGuiButtonFlags_PressedOnClick) & ~BezGuiButtonFlags_PressedOnClickRelease;
         else
-            button_flags |= ImGuiButtonFlags_PressedOnClickRelease;
+            button_flags |= BezGuiButtonFlags_PressedOnClickRelease;
         *p_button_flags = button_flags;
     }
 }
 
-void ImGui::MultiSelectItemFooter(ImGuiID id, bool* p_selected, bool* p_pressed)
+void BezGui::MultiSelectItemFooter(BezGuiID id, bool* p_selected, bool* p_pressed)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
 
     bool selected = *p_selected;
     bool pressed = *p_pressed;
-    ImGuiMultiSelectTempData* ms = g.CurrentMultiSelect;
-    ImGuiMultiSelectState* storage = ms->Storage;
+    BezGuiMultiSelectTempData* ms = g.CurrentMultiSelect;
+    BezGuiMultiSelectState* storage = ms->Storage;
     if (pressed)
         ms->IsFocused = true;
 
     bool hovered = false;
-    if (g.LastItemData.StatusFlags & ImGuiItemStatusFlags_HoveredRect)
-        hovered = IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByPopup);
+    if (g.LastItemData.StatusFlags & BezGuiItemStatusFlags_HoveredRect)
+        hovered = IsItemHovered(BezGuiHoveredFlags_AllowWhenBlockedByPopup);
     if (!ms->IsFocused && !hovered)
         return;
 
-    ImGuiSelectionUserData item_data = g.NextItemData.SelectionUserData;
+    BezGuiSelectionUserData item_data = g.NextItemData.SelectionUserData;
 
-    ImGuiMultiSelectFlags flags = ms->Flags;
-    const bool is_singleselect = (flags & ImGuiMultiSelectFlags_SingleSelect) != 0;
-    bool is_ctrl = (ms->KeyMods & ImGuiMod_Ctrl) != 0;
-    bool is_shift = (ms->KeyMods & ImGuiMod_Shift) != 0;
+    BezGuiMultiSelectFlags flags = ms->Flags;
+    const bool is_singleselect = (flags & BezGuiMultiSelectFlags_SingleSelect) != 0;
+    bool is_ctrl = (ms->KeyMods & BezGuiMod_Ctrl) != 0;
+    bool is_shift = (ms->KeyMods & BezGuiMod_Shift) != 0;
 
     bool apply_to_range_src = false;
 
-    if (g.NavId == id && storage->RangeSrcItem == ImGuiSelectionUserData_Invalid)
+    if (g.NavId == id && storage->RangeSrcItem == BezGuiSelectionUserData_Invalid)
         apply_to_range_src = true;
     if (ms->IsEndIO == false)
     {
@@ -6942,7 +6939,7 @@ void ImGui::MultiSelectItemFooter(ImGuiID id, bool* p_selected, bool* p_pressed)
 
     if (g.NavJustMovedToId == id)
     {
-        if ((flags & ImGuiMultiSelectFlags_NoAutoSelect) == 0)
+        if ((flags & BezGuiMultiSelectFlags_NoAutoSelect) == 0)
         {
             if (is_ctrl && is_shift)
                 pressed = true;
@@ -6966,7 +6963,7 @@ void ImGui::MultiSelectItemFooter(ImGuiID id, bool* p_selected, bool* p_pressed)
     }
 
     if (ms->BoxSelectId != 0)
-        if (ImGuiBoxSelectState* bs = GetBoxSelectState(ms->BoxSelectId))
+        if (BezGuiBoxSelectState* bs = GetBoxSelectState(ms->BoxSelectId))
         {
             const bool rect_overlap_curr = bs->BoxSelectRectCurr.Overlaps(g.LastItemData.Rect);
             const bool rect_overlap_prev = bs->BoxSelectRectPrev.Overlaps(g.LastItemData.Rect);
@@ -6986,7 +6983,7 @@ void ImGui::MultiSelectItemFooter(ImGuiID id, bool* p_selected, bool* p_pressed)
             }
         }
 
-    if (hovered && IsMouseClicked(1) && (flags & ImGuiMultiSelectFlags_NoAutoSelect) == 0)
+    if (hovered && IsMouseClicked(1) && (flags & BezGuiMultiSelectFlags_NoAutoSelect) == 0)
     {
         if (g.ActiveId != 0 && g.ActiveId != id)
             ClearActiveID();
@@ -6998,24 +6995,24 @@ void ImGui::MultiSelectItemFooter(ImGuiID id, bool* p_selected, bool* p_pressed)
         }
     }
 
-    const bool enter_pressed = pressed && (g.NavActivateId == id) && (g.NavActivateFlags & ImGuiActivateFlags_PreferInput);
+    const bool enter_pressed = pressed && (g.NavActivateId == id) && (g.NavActivateFlags & BezGuiActivateFlags_PreferInput);
 
     if (pressed && (!enter_pressed || !selected))
     {
 
-        ImGuiInputSource input_source = (g.NavJustMovedToId == id || g.NavActivateId == id) ? g.NavInputSource : ImGuiInputSource_Mouse;
-        if (flags & (ImGuiMultiSelectFlags_BoxSelect1d | ImGuiMultiSelectFlags_BoxSelect2d))
-            if (selected == false && !g.BoxSelectState.IsActive && !g.BoxSelectState.IsStarting && input_source == ImGuiInputSource_Mouse && g.IO.MouseClickedCount[0] == 1)
+        BezGuiInputSource input_source = (g.NavJustMovedToId == id || g.NavActivateId == id) ? g.NavInputSource : BezGuiInputSource_Mouse;
+        if (flags & (BezGuiMultiSelectFlags_BoxSelect1d | BezGuiMultiSelectFlags_BoxSelect2d))
+            if (selected == false && !g.BoxSelectState.IsActive && !g.BoxSelectState.IsStarting && input_source == BezGuiInputSource_Mouse && g.IO.MouseClickedCount[0] == 1)
                 BoxSelectPreStartDrag(ms->BoxSelectId, item_data);
 
-        if ((flags & ImGuiMultiSelectFlags_NoAutoClear) == 0)
+        if ((flags & BezGuiMultiSelectFlags_NoAutoClear) == 0)
         {
             bool request_clear = false;
             if (is_singleselect)
                 request_clear = true;
-            else if ((input_source == ImGuiInputSource_Mouse || g.NavActivateId == id) && !is_ctrl)
-                request_clear = (flags & ImGuiMultiSelectFlags_NoAutoClearOnReselect) ? !selected : true;
-            else if ((input_source == ImGuiInputSource_Keyboard || input_source == ImGuiInputSource_Gamepad) && is_shift && !is_ctrl)
+            else if ((input_source == BezGuiInputSource_Mouse || g.NavActivateId == id) && !is_ctrl)
+                request_clear = (flags & BezGuiMultiSelectFlags_NoAutoClearOnReselect) ? !selected : true;
+            else if ((input_source == BezGuiInputSource_Keyboard || input_source == BezGuiInputSource_Gamepad) && is_shift && !is_ctrl)
                 request_clear = true;
             if (request_clear)
                 MultiSelectAddSetAll(ms, false);
@@ -7026,9 +7023,9 @@ void ImGui::MultiSelectItemFooter(ImGuiID id, bool* p_selected, bool* p_pressed)
         if (is_shift && !is_singleselect)
         {
 
-            if (storage->RangeSrcItem == ImGuiSelectionUserData_Invalid)
+            if (storage->RangeSrcItem == BezGuiSelectionUserData_Invalid)
                 storage->RangeSrcItem = item_data;
-            if ((flags & ImGuiMultiSelectFlags_NoAutoSelect) == 0)
+            if ((flags & BezGuiMultiSelectFlags_NoAutoSelect) == 0)
             {
 
                 range_selected = (is_ctrl && storage->RangeSelected != -1) ? (storage->RangeSelected != 0) : true;
@@ -7046,7 +7043,7 @@ void ImGui::MultiSelectItemFooter(ImGuiID id, bool* p_selected, bool* p_pressed)
         else
         {
 
-            if ((flags & ImGuiMultiSelectFlags_NoAutoSelect) == 0)
+            if ((flags & BezGuiMultiSelectFlags_NoAutoSelect) == 0)
                 selected = is_ctrl ? !selected : true;
             else
                 selected = !selected;
@@ -7073,35 +7070,35 @@ void ImGui::MultiSelectItemFooter(ImGuiID id, bool* p_selected, bool* p_pressed)
     *p_pressed = pressed;
 }
 
-void ImGui::MultiSelectAddSetAll(ImGuiMultiSelectTempData* ms, bool selected)
+void BezGui::MultiSelectAddSetAll(BezGuiMultiSelectTempData* ms, bool selected)
 {
-    ImGuiSelectionRequest req = { ImGuiSelectionRequestType_SetAll, selected, 0, ImGuiSelectionUserData_Invalid, ImGuiSelectionUserData_Invalid };
+    BezGuiSelectionRequest req = { BezGuiSelectionRequestType_SetAll, selected, 0, BezGuiSelectionUserData_Invalid, BezGuiSelectionUserData_Invalid };
     ms->IO.Requests.resize(0);
     ms->IO.Requests.push_back(req);
 }
 
-void ImGui::MultiSelectAddSetRange(ImGuiMultiSelectTempData* ms, bool selected, int range_dir, ImGuiSelectionUserData first_item, ImGuiSelectionUserData last_item)
+void BezGui::MultiSelectAddSetRange(BezGuiMultiSelectTempData* ms, bool selected, int range_dir, BezGuiSelectionUserData first_item, BezGuiSelectionUserData last_item)
 {
 
-    if (ms->IO.Requests.Size > 0 && first_item == last_item && (ms->Flags & ImGuiMultiSelectFlags_NoRangeSelect) == 0)
+    if (ms->IO.Requests.Size > 0 && first_item == last_item && (ms->Flags & BezGuiMultiSelectFlags_NoRangeSelect) == 0)
     {
-        ImGuiSelectionRequest* prev = &ms->IO.Requests.Data[ms->IO.Requests.Size - 1];
-        if (prev->Type == ImGuiSelectionRequestType_SetRange && prev->RangeLastItem == ms->LastSubmittedItem && prev->Selected == selected)
+        BezGuiSelectionRequest* prev = &ms->IO.Requests.Data[ms->IO.Requests.Size - 1];
+        if (prev->Type == BezGuiSelectionRequestType_SetRange && prev->RangeLastItem == ms->LastSubmittedItem && prev->Selected == selected)
         {
             prev->RangeLastItem = last_item;
             return;
         }
     }
 
-    ImGuiSelectionRequest req = { ImGuiSelectionRequestType_SetRange, selected, (ImS8)range_dir, (range_dir > 0) ? first_item : last_item, (range_dir > 0) ? last_item : first_item };
+    BezGuiSelectionRequest req = { BezGuiSelectionRequestType_SetRange, selected, (ImS8)range_dir, (range_dir > 0) ? first_item : last_item, (range_dir > 0) ? last_item : first_item };
     ms->IO.Requests.push_back(req);
 }
 
-void ImGui::DebugNodeMultiSelectState(ImGuiMultiSelectState* storage)
+void BezGui::DebugNodeMultiSelectState(BezGuiMultiSelectState* storage)
 {
-#ifndef IMGUI_DISABLE_DEBUG_TOOLS
+#ifndef BEZGUI_DISABLE_DEBUG_TOOLS
     const bool is_active = (storage->LastFrameActive >= GetFrameCount() - 2);
-    if (!is_active) { PushStyleColor(ImGuiCol_Text, GetStyleColorVec4(ImGuiCol_TextDisabled)); }
+    if (!is_active) { PushStyleColor(BezGuiCol_Text, GetStyleColorVec4(BezGuiCol_TextDisabled)); }
     bool open = TreeNode((void*)(intptr_t)storage->ID, "MultiSelect 0x%08X in '%s'%s", storage->ID, storage->Window ? storage->Window->Name : "N/A", is_active ? "" : " *Inactive*");
     if (!is_active) { PopStyleColor(); }
     if (!open)
@@ -7115,47 +7112,47 @@ void ImGui::DebugNodeMultiSelectState(ImGuiMultiSelectState* storage)
 #endif
 }
 
-ImGuiSelectionBasicStorage::ImGuiSelectionBasicStorage()
+BezGuiSelectionBasicStorage::BezGuiSelectionBasicStorage()
 {
     Size = 0;
     PreserveOrder = false;
     UserData = NULL;
-    AdapterIndexToStorageId = [](ImGuiSelectionBasicStorage*, int idx) { return (ImGuiID)idx; };
+    AdapterIndexToStorageId = [](BezGuiSelectionBasicStorage*, int idx) { return (BezGuiID)idx; };
     _SelectionOrder = 1;
 }
 
-void ImGuiSelectionBasicStorage::Clear()
+void BezGuiSelectionBasicStorage::Clear()
 {
     Size = 0;
     _SelectionOrder = 1;
     _Storage.Data.resize(0);
 }
 
-void ImGuiSelectionBasicStorage::Swap(ImGuiSelectionBasicStorage& r)
+void BezGuiSelectionBasicStorage::Swap(BezGuiSelectionBasicStorage& r)
 {
     ImSwap(Size, r.Size);
     ImSwap(_SelectionOrder, r._SelectionOrder);
     _Storage.Data.swap(r._Storage.Data);
 }
 
-bool ImGuiSelectionBasicStorage::Contains(ImGuiID id) const
+bool BezGuiSelectionBasicStorage::Contains(BezGuiID id) const
 {
     return _Storage.GetInt(id, 0) != 0;
 }
 
-static int IMGUI_CDECL PairComparerByValueInt(const void* lhs, const void* rhs)
+static int BEZGUI_CDECL PairComparerByValueInt(const void* lhs, const void* rhs)
 {
-    int lhs_v = ((const ImGuiStoragePair*)lhs)->val_i;
-    int rhs_v = ((const ImGuiStoragePair*)rhs)->val_i;
+    int lhs_v = ((const BezGuiStoragePair*)lhs)->val_i;
+    int rhs_v = ((const BezGuiStoragePair*)rhs)->val_i;
     return (lhs_v > rhs_v ? +1 : lhs_v < rhs_v ? -1 : 0);
 }
 
-bool ImGuiSelectionBasicStorage::GetNextSelectedItem(void** opaque_it, ImGuiID* out_id)
+bool BezGuiSelectionBasicStorage::GetNextSelectedItem(void** opaque_it, BezGuiID* out_id)
 {
-    ImGuiStoragePair* it = (ImGuiStoragePair*)*opaque_it;
-    ImGuiStoragePair* it_end = _Storage.Data.Data + _Storage.Data.Size;
+    BezGuiStoragePair* it = (BezGuiStoragePair*)*opaque_it;
+    BezGuiStoragePair* it_end = _Storage.Data.Data + _Storage.Data.Size;
     if (PreserveOrder && it == NULL && it_end != NULL)
-        ImQsort(_Storage.Data.Data, (size_t)_Storage.Data.Size, sizeof(ImGuiStoragePair), PairComparerByValueInt);
+        ImQsort(_Storage.Data.Data, (size_t)_Storage.Data.Size, sizeof(BezGuiStoragePair), PairComparerByValueInt);
     if (it == NULL)
         it = _Storage.Data.Data;
     IM_ASSERT(it >= _Storage.Data.Data && it <= it_end);
@@ -7170,43 +7167,43 @@ bool ImGuiSelectionBasicStorage::GetNextSelectedItem(void** opaque_it, ImGuiID* 
     return has_more;
 }
 
-void ImGuiSelectionBasicStorage::SetItemSelected(ImGuiID id, bool selected)
+void BezGuiSelectionBasicStorage::SetItemSelected(BezGuiID id, bool selected)
 {
     int* p_int = _Storage.GetIntRef(id, 0);
     if (selected && *p_int == 0) { *p_int = _SelectionOrder++; Size++; }
     else if (!selected && *p_int != 0) { *p_int = 0; Size--; }
 }
 
-static void ImGuiSelectionBasicStorage_BatchSetItemSelected(ImGuiSelectionBasicStorage* selection, ImGuiID id, bool selected, int size_before_amends, int selection_order)
+static void BezGuiSelectionBasicStorage_BatchSetItemSelected(BezGuiSelectionBasicStorage* selection, BezGuiID id, bool selected, int size_before_amends, int selection_order)
 {
-    ImGuiStorage* storage = &selection->_Storage;
-    ImGuiStoragePair* it = ImLowerBound(storage->Data.Data, storage->Data.Data + size_before_amends, id);
+    BezGuiStorage* storage = &selection->_Storage;
+    BezGuiStoragePair* it = ImLowerBound(storage->Data.Data, storage->Data.Data + size_before_amends, id);
     const bool is_contained = (it != storage->Data.Data + size_before_amends) && (it->key == id);
     if (selected == (is_contained && it->val_i != 0))
         return;
     if (selected && !is_contained)
-        storage->Data.push_back(ImGuiStoragePair(id, selection_order));
+        storage->Data.push_back(BezGuiStoragePair(id, selection_order));
     else if (is_contained)
         it->val_i = selected ? selection_order : 0;
     selection->Size += selected ? +1 : -1;
 }
 
-static void ImGuiSelectionBasicStorage_BatchFinish(ImGuiSelectionBasicStorage* selection, bool selected, int size_before_amends)
+static void BezGuiSelectionBasicStorage_BatchFinish(BezGuiSelectionBasicStorage* selection, bool selected, int size_before_amends)
 {
-    ImGuiStorage* storage = &selection->_Storage;
+    BezGuiStorage* storage = &selection->_Storage;
     if (selected && selection->Size != size_before_amends)
         storage->BuildSortByKey();
 }
 
-void ImGuiSelectionBasicStorage::ApplyRequests(ImGuiMultiSelectIO* ms_io)
+void BezGuiSelectionBasicStorage::ApplyRequests(BezGuiMultiSelectIO* ms_io)
 {
 
     IM_ASSERT(ms_io->ItemsCount != -1 && "Missing value for items_count in BeginMultiSelect() call!");
     IM_ASSERT(AdapterIndexToStorageId != NULL);
 
-    for (ImGuiSelectionRequest& req : ms_io->Requests)
+    for (BezGuiSelectionRequest& req : ms_io->Requests)
     {
-        if (req.Type == ImGuiSelectionRequestType_SetAll)
+        if (req.Type == BezGuiSelectionRequestType_SetAll)
         {
             Clear();
             if (req.Selected)
@@ -7214,11 +7211,11 @@ void ImGuiSelectionBasicStorage::ApplyRequests(ImGuiMultiSelectIO* ms_io)
                 _Storage.Data.reserve(ms_io->ItemsCount);
                 const int size_before_amends = _Storage.Data.Size;
                 for (int idx = 0; idx < ms_io->ItemsCount; idx++, _SelectionOrder++)
-                    ImGuiSelectionBasicStorage_BatchSetItemSelected(this, GetStorageIdFromIndex(idx), req.Selected, size_before_amends, _SelectionOrder);
-                ImGuiSelectionBasicStorage_BatchFinish(this, req.Selected, size_before_amends);
+                    BezGuiSelectionBasicStorage_BatchSetItemSelected(this, GetStorageIdFromIndex(idx), req.Selected, size_before_amends, _SelectionOrder);
+                BezGuiSelectionBasicStorage_BatchFinish(this, req.Selected, size_before_amends);
             }
         }
-        else if (req.Type == ImGuiSelectionRequestType_SetRange)
+        else if (req.Type == BezGuiSelectionRequestType_SetRange)
         {
             const int selection_changes = (int)req.RangeLastItem - (int)req.RangeFirstItem + 1;
 
@@ -7234,44 +7231,44 @@ void ImGuiSelectionBasicStorage::ApplyRequests(ImGuiMultiSelectIO* ms_io)
                 const int size_before_amends = _Storage.Data.Size;
                 int selection_order = _SelectionOrder + ((req.RangeDirection < 0) ? selection_changes - 1 : 0);
                 for (int idx = (int)req.RangeFirstItem; idx <= (int)req.RangeLastItem; idx++, selection_order += req.RangeDirection)
-                    ImGuiSelectionBasicStorage_BatchSetItemSelected(this, GetStorageIdFromIndex(idx), req.Selected, size_before_amends, selection_order);
+                    BezGuiSelectionBasicStorage_BatchSetItemSelected(this, GetStorageIdFromIndex(idx), req.Selected, size_before_amends, selection_order);
                 if (req.Selected)
                     _SelectionOrder += selection_changes;
-                ImGuiSelectionBasicStorage_BatchFinish(this, req.Selected, size_before_amends);
+                BezGuiSelectionBasicStorage_BatchFinish(this, req.Selected, size_before_amends);
             }
         }
     }
 }
 
-ImGuiSelectionExternalStorage::ImGuiSelectionExternalStorage()
+BezGuiSelectionExternalStorage::BezGuiSelectionExternalStorage()
 {
     UserData = NULL;
     AdapterSetItemSelected = NULL;
 }
 
-void ImGuiSelectionExternalStorage::ApplyRequests(ImGuiMultiSelectIO* ms_io)
+void BezGuiSelectionExternalStorage::ApplyRequests(BezGuiMultiSelectIO* ms_io)
 {
     IM_ASSERT(AdapterSetItemSelected);
-    for (ImGuiSelectionRequest& req : ms_io->Requests)
+    for (BezGuiSelectionRequest& req : ms_io->Requests)
     {
-        if (req.Type == ImGuiSelectionRequestType_SetAll)
+        if (req.Type == BezGuiSelectionRequestType_SetAll)
             for (int idx = 0; idx < ms_io->ItemsCount; idx++)
                 AdapterSetItemSelected(this, idx, req.Selected);
-        if (req.Type == ImGuiSelectionRequestType_SetRange)
+        if (req.Type == BezGuiSelectionRequestType_SetRange)
             for (int idx = (int)req.RangeFirstItem; idx <= (int)req.RangeLastItem; idx++)
                 AdapterSetItemSelected(this, idx, req.Selected);
     }
 }
 
-bool ImGui::BeginListBox(const char* label, const ImVec2& size_arg)
+bool BezGui::BeginListBox(const char* label, const ImVec2& size_arg)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    const ImGuiStyle& style = g.Style;
-    const ImGuiID id = GetID(label);
+    const BezGuiStyle& style = g.Style;
+    const BezGuiID id = GetID(label);
     const ImVec2 label_size = CalcTextSize(label, NULL, true);
 
     ImVec2 size = ImTrunc(CalcItemSize(size_arg, CalcItemWidth(), GetTextLineHeightWithSpacing() * 7.25f + style.FramePadding.y * 2.0f));
@@ -7297,30 +7294,30 @@ bool ImGui::BeginListBox(const char* label, const ImVec2& size_arg)
         AlignTextToFramePadding();
     }
 
-    BeginChild(id, frame_bb.GetSize(), ImGuiChildFlags_FrameStyle);
+    BeginChild(id, frame_bb.GetSize(), BezGuiChildFlags_FrameStyle);
     return true;
 }
 
-void ImGui::EndListBox()
+void BezGui::EndListBox()
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
-    IM_ASSERT((window->Flags & ImGuiWindowFlags_ChildWindow) && "Mismatched BeginListBox/EndListBox calls. Did you test the return value of BeginListBox?");
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
+    IM_ASSERT((window->Flags & BezGuiWindowFlags_ChildWindow) && "Mismatched BeginListBox/EndListBox calls. Did you test the return value of BeginListBox?");
     IM_UNUSED(window);
 
     EndChild();
     EndGroup();
 }
 
-bool ImGui::ListBox(const char* label, int* current_item, const char* const items[], int items_count, int height_items)
+bool BezGui::ListBox(const char* label, int* current_item, const char* const items[], int items_count, int height_items)
 {
     const bool value_changed = ListBox(label, current_item, Items_ArrayGetter, (void*)items, items_count, height_items);
     return value_changed;
 }
 
-bool ImGui::ListBox(const char* label, int* current_item, const char* (*getter)(void* user_data, int idx), void* user_data, int items_count, int height_in_items)
+bool BezGui::ListBox(const char* label, int* current_item, const char* (*getter)(void* user_data, int idx), void* user_data, int items_count, int height_in_items)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
 
     if (height_in_items < 0)
         height_in_items = ImMin(items_count, 7);
@@ -7331,7 +7328,7 @@ bool ImGui::ListBox(const char* label, int* current_item, const char* (*getter)(
         return false;
 
     bool value_changed = false;
-    ImGuiListClipper clipper;
+    BezGuiListClipper clipper;
     clipper.Begin(items_count, GetTextLineHeightWithSpacing());
     clipper.IncludeItemByIndex(*current_item);
     while (clipper.Step())
@@ -7360,15 +7357,15 @@ bool ImGui::ListBox(const char* label, int* current_item, const char* (*getter)(
     return value_changed;
 }
 
-int ImGui::PlotEx(ImGuiPlotType plot_type, const char* label, float (*values_getter)(void* data, int idx), void* data, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, const ImVec2& size_arg)
+int BezGui::PlotEx(BezGuiPlotType plot_type, const char* label, float (*values_getter)(void* data, int idx), void* data, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, const ImVec2& size_arg)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return -1;
 
-    const ImGuiStyle& style = g.Style;
-    const ImGuiID id = window->GetID(label);
+    const BezGuiStyle& style = g.Style;
+    const BezGuiID id = window->GetID(label);
 
     const ImVec2 label_size = CalcTextSize(label, NULL, true);
     const ImVec2 frame_size = CalcItemSize(size_arg, CalcItemWidth(), label_size.y + style.FramePadding.y * 2.0f);
@@ -7377,7 +7374,7 @@ int ImGui::PlotEx(ImGuiPlotType plot_type, const char* label, float (*values_get
     const ImRect inner_bb(frame_bb.Min + style.FramePadding, frame_bb.Max - style.FramePadding);
     const ImRect total_bb(frame_bb.Min, frame_bb.Max + ImVec2(label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f, 0));
     ItemSize(total_bb, style.FramePadding.y);
-    if (!ItemAdd(total_bb, id, &frame_bb, ImGuiItemFlags_NoNav))
+    if (!ItemAdd(total_bb, id, &frame_bb, BezGuiItemFlags_NoNav))
         return -1;
     bool hovered;
     ButtonBehavior(frame_bb, id, &hovered, NULL);
@@ -7400,14 +7397,14 @@ int ImGui::PlotEx(ImGuiPlotType plot_type, const char* label, float (*values_get
             scale_max = v_max;
     }
 
-    RenderFrame(frame_bb.Min, frame_bb.Max, GetColorU32(ImGuiCol_FrameBg), true, style.FrameRounding);
+    RenderFrame(frame_bb.Min, frame_bb.Max, GetColorU32(BezGuiCol_FrameBg), true, style.FrameRounding);
 
-    const int values_count_min = (plot_type == ImGuiPlotType_Lines) ? 2 : 1;
+    const int values_count_min = (plot_type == BezGuiPlotType_Lines) ? 2 : 1;
     int idx_hovered = -1;
     if (values_count >= values_count_min)
     {
-        int res_w = ImMin((int)frame_size.x, values_count) + ((plot_type == ImGuiPlotType_Lines) ? -1 : 0);
-        int item_count = values_count + ((plot_type == ImGuiPlotType_Lines) ? -1 : 0);
+        int res_w = ImMin((int)frame_size.x, values_count) + ((plot_type == BezGuiPlotType_Lines) ? -1 : 0);
+        int item_count = values_count + ((plot_type == BezGuiPlotType_Lines) ? -1 : 0);
 
         if (hovered && inner_bb.Contains(g.IO.MousePos))
         {
@@ -7417,9 +7414,9 @@ int ImGui::PlotEx(ImGuiPlotType plot_type, const char* label, float (*values_get
 
             const float v0 = values_getter(data, (v_idx + values_offset) % values_count);
             const float v1 = values_getter(data, (v_idx + 1 + values_offset) % values_count);
-            if (plot_type == ImGuiPlotType_Lines)
+            if (plot_type == BezGuiPlotType_Lines)
                 SetTooltip("%d: %8.4g\n%d: %8.4g", v_idx, v0, v_idx + 1, v1);
-            else if (plot_type == ImGuiPlotType_Histogram)
+            else if (plot_type == BezGuiPlotType_Histogram)
                 SetTooltip("%d: %8.4g", v_idx, v0);
             idx_hovered = v_idx;
         }
@@ -7432,8 +7429,8 @@ int ImGui::PlotEx(ImGuiPlotType plot_type, const char* label, float (*values_get
         ImVec2 tp0 = ImVec2( t0, 1.0f - ImSaturate((v0 - scale_min) * inv_scale) );
         float histogram_zero_line_t = (scale_min * scale_max < 0.0f) ? (1 + scale_min * inv_scale) : (scale_min < 0.0f ? 0.0f : 1.0f);
 
-        const ImU32 col_base = GetColorU32((plot_type == ImGuiPlotType_Lines) ? ImGuiCol_PlotLines : ImGuiCol_PlotHistogram);
-        const ImU32 col_hovered = GetColorU32((plot_type == ImGuiPlotType_Lines) ? ImGuiCol_PlotLinesHovered : ImGuiCol_PlotHistogramHovered);
+        const ImU32 col_base = GetColorU32((plot_type == BezGuiPlotType_Lines) ? BezGuiCol_PlotLines : BezGuiCol_PlotHistogram);
+        const ImU32 col_hovered = GetColorU32((plot_type == BezGuiPlotType_Lines) ? BezGuiCol_PlotLinesHovered : BezGuiCol_PlotHistogramHovered);
 
         for (int n = 0; n < res_w; n++)
         {
@@ -7444,12 +7441,12 @@ int ImGui::PlotEx(ImGuiPlotType plot_type, const char* label, float (*values_get
             const ImVec2 tp1 = ImVec2( t1, 1.0f - ImSaturate((v1 - scale_min) * inv_scale) );
 
             ImVec2 pos0 = ImLerp(inner_bb.Min, inner_bb.Max, tp0);
-            ImVec2 pos1 = ImLerp(inner_bb.Min, inner_bb.Max, (plot_type == ImGuiPlotType_Lines) ? tp1 : ImVec2(tp1.x, histogram_zero_line_t));
-            if (plot_type == ImGuiPlotType_Lines)
+            ImVec2 pos1 = ImLerp(inner_bb.Min, inner_bb.Max, (plot_type == BezGuiPlotType_Lines) ? tp1 : ImVec2(tp1.x, histogram_zero_line_t));
+            if (plot_type == BezGuiPlotType_Lines)
             {
                 window->DrawList->AddLine(pos0, pos1, idx_hovered == v1_idx ? col_hovered : col_base);
             }
-            else if (plot_type == ImGuiPlotType_Histogram)
+            else if (plot_type == BezGuiPlotType_Histogram)
             {
                 if (pos1.x >= pos0.x + 2.0f)
                     pos1.x -= 1.0f;
@@ -7470,59 +7467,59 @@ int ImGui::PlotEx(ImGuiPlotType plot_type, const char* label, float (*values_get
     return idx_hovered;
 }
 
-struct ImGuiPlotArrayGetterData
+struct BezGuiPlotArrayGetterData
 {
     const float* Values;
     int Stride;
 
-    ImGuiPlotArrayGetterData(const float* values, int stride) { Values = values; Stride = stride; }
+    BezGuiPlotArrayGetterData(const float* values, int stride) { Values = values; Stride = stride; }
 };
 
 static float Plot_ArrayGetter(void* data, int idx)
 {
-    ImGuiPlotArrayGetterData* plot_data = (ImGuiPlotArrayGetterData*)data;
+    BezGuiPlotArrayGetterData* plot_data = (BezGuiPlotArrayGetterData*)data;
     const float v = *(const float*)(const void*)((const unsigned char*)plot_data->Values + (size_t)idx * plot_data->Stride);
     return v;
 }
 
-void ImGui::PlotLines(const char* label, const float* values, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, ImVec2 graph_size, int stride)
+void BezGui::PlotLines(const char* label, const float* values, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, ImVec2 graph_size, int stride)
 {
-    ImGuiPlotArrayGetterData data(values, stride);
-    PlotEx(ImGuiPlotType_Lines, label, &Plot_ArrayGetter, (void*)&data, values_count, values_offset, overlay_text, scale_min, scale_max, graph_size);
+    BezGuiPlotArrayGetterData data(values, stride);
+    PlotEx(BezGuiPlotType_Lines, label, &Plot_ArrayGetter, (void*)&data, values_count, values_offset, overlay_text, scale_min, scale_max, graph_size);
 }
 
-void ImGui::PlotLines(const char* label, float (*values_getter)(void* data, int idx), void* data, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, ImVec2 graph_size)
+void BezGui::PlotLines(const char* label, float (*values_getter)(void* data, int idx), void* data, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, ImVec2 graph_size)
 {
-    PlotEx(ImGuiPlotType_Lines, label, values_getter, data, values_count, values_offset, overlay_text, scale_min, scale_max, graph_size);
+    PlotEx(BezGuiPlotType_Lines, label, values_getter, data, values_count, values_offset, overlay_text, scale_min, scale_max, graph_size);
 }
 
-void ImGui::PlotHistogram(const char* label, const float* values, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, ImVec2 graph_size, int stride)
+void BezGui::PlotHistogram(const char* label, const float* values, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, ImVec2 graph_size, int stride)
 {
-    ImGuiPlotArrayGetterData data(values, stride);
-    PlotEx(ImGuiPlotType_Histogram, label, &Plot_ArrayGetter, (void*)&data, values_count, values_offset, overlay_text, scale_min, scale_max, graph_size);
+    BezGuiPlotArrayGetterData data(values, stride);
+    PlotEx(BezGuiPlotType_Histogram, label, &Plot_ArrayGetter, (void*)&data, values_count, values_offset, overlay_text, scale_min, scale_max, graph_size);
 }
 
-void ImGui::PlotHistogram(const char* label, float (*values_getter)(void* data, int idx), void* data, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, ImVec2 graph_size)
+void BezGui::PlotHistogram(const char* label, float (*values_getter)(void* data, int idx), void* data, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, ImVec2 graph_size)
 {
-    PlotEx(ImGuiPlotType_Histogram, label, values_getter, data, values_count, values_offset, overlay_text, scale_min, scale_max, graph_size);
+    PlotEx(BezGuiPlotType_Histogram, label, values_getter, data, values_count, values_offset, overlay_text, scale_min, scale_max, graph_size);
 }
 
-void ImGui::Value(const char* prefix, bool b)
+void BezGui::Value(const char* prefix, bool b)
 {
     Text("%s: %s", prefix, (b ? "true" : "false"));
 }
 
-void ImGui::Value(const char* prefix, int v)
+void BezGui::Value(const char* prefix, int v)
 {
     Text("%s: %d", prefix, v);
 }
 
-void ImGui::Value(const char* prefix, unsigned int v)
+void BezGui::Value(const char* prefix, unsigned int v)
 {
     Text("%s: %d", prefix, v);
 }
 
-void ImGui::Value(const char* prefix, float v, const char* float_format)
+void BezGui::Value(const char* prefix, float v, const char* float_format)
 {
     if (float_format)
     {
@@ -7536,7 +7533,7 @@ void ImGui::Value(const char* prefix, float v, const char* float_format)
     }
 }
 
-void ImGuiMenuColumns::Update(float spacing, bool window_reappearing)
+void BezGuiMenuColumns::Update(float spacing, bool window_reappearing)
 {
     if (window_reappearing)
         memset(Widths, 0, sizeof(Widths));
@@ -7547,7 +7544,7 @@ void ImGuiMenuColumns::Update(float spacing, bool window_reappearing)
     NextTotalWidth = 0;
 }
 
-void ImGuiMenuColumns::CalcNextTotalWidth(bool update_offsets)
+void BezGuiMenuColumns::CalcNextTotalWidth(bool update_offsets)
 {
     ImU16 offset = 0;
     bool want_spacing = false;
@@ -7568,7 +7565,7 @@ void ImGuiMenuColumns::CalcNextTotalWidth(bool update_offsets)
     NextTotalWidth = offset;
 }
 
-float ImGuiMenuColumns::DeclColumns(float w_icon, float w_label, float w_shortcut, float w_mark)
+float BezGuiMenuColumns::DeclColumns(float w_icon, float w_label, float w_shortcut, float w_mark)
 {
     Widths[0] = ImMax(Widths[0], (ImU16)w_icon);
     Widths[1] = ImMax(Widths[1], (ImU16)w_label);
@@ -7578,12 +7575,12 @@ float ImGuiMenuColumns::DeclColumns(float w_icon, float w_label, float w_shortcu
     return (float)ImMax(TotalWidth, NextTotalWidth);
 }
 
-bool ImGui::BeginMenuBar()
+bool BezGui::BeginMenuBar()
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
-    if (!(window->Flags & ImGuiWindowFlags_MenuBar))
+    if (!(window->Flags & BezGuiWindowFlags_MenuBar))
         return false;
 
     IM_ASSERT(!window->DC.MenuBarAppending);
@@ -7597,35 +7594,35 @@ bool ImGui::BeginMenuBar()
     PushClipRect(clip_rect.Min, clip_rect.Max, false);
 
     window->DC.CursorPos = window->DC.CursorMaxPos = ImVec2(bar_rect.Min.x + window->DC.MenuBarOffset.x, bar_rect.Min.y + window->DC.MenuBarOffset.y);
-    window->DC.LayoutType = ImGuiLayoutType_Horizontal;
+    window->DC.LayoutType = BezGuiLayoutType_Horizontal;
     window->DC.IsSameLine = false;
-    window->DC.NavLayerCurrent = ImGuiNavLayer_Menu;
+    window->DC.NavLayerCurrent = BezGuiNavLayer_Menu;
     window->DC.MenuBarAppending = true;
     AlignTextToFramePadding();
     return true;
 }
 
-void ImGui::EndMenuBar()
+void BezGui::EndMenuBar()
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return;
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
 
     IM_MSVC_WARNING_SUPPRESS(6011);
-    IM_ASSERT(window->Flags & ImGuiWindowFlags_MenuBar);
+    IM_ASSERT(window->Flags & BezGuiWindowFlags_MenuBar);
     IM_ASSERT(window->DC.MenuBarAppending);
 
-    if (NavMoveRequestButNoResultYet() && (g.NavMoveDir == ImGuiDir_Left || g.NavMoveDir == ImGuiDir_Right) && (g.NavWindow->Flags & ImGuiWindowFlags_ChildMenu))
+    if (NavMoveRequestButNoResultYet() && (g.NavMoveDir == BezGuiDir_Left || g.NavMoveDir == BezGuiDir_Right) && (g.NavWindow->Flags & BezGuiWindowFlags_ChildMenu))
     {
 
-        ImGuiWindow* nav_earliest_child = g.NavWindow;
-        while (nav_earliest_child->ParentWindow && (nav_earliest_child->ParentWindow->Flags & ImGuiWindowFlags_ChildMenu))
+        BezGuiWindow* nav_earliest_child = g.NavWindow;
+        while (nav_earliest_child->ParentWindow && (nav_earliest_child->ParentWindow->Flags & BezGuiWindowFlags_ChildMenu))
             nav_earliest_child = nav_earliest_child->ParentWindow;
-        if (nav_earliest_child->ParentWindow == window && nav_earliest_child->DC.ParentLayoutType == ImGuiLayoutType_Horizontal && (g.NavMoveFlags & ImGuiNavMoveFlags_Forwarded) == 0)
+        if (nav_earliest_child->ParentWindow == window && nav_earliest_child->DC.ParentLayoutType == BezGuiLayoutType_Horizontal && (g.NavMoveFlags & BezGuiNavMoveFlags_Forwarded) == 0)
         {
 
-            const ImGuiNavLayer layer = ImGuiNavLayer_Menu;
+            const BezGuiNavLayer layer = BezGuiNavLayer_Menu;
             IM_ASSERT(window->DC.NavLayersActiveMaskNext & (1 << layer));
             FocusWindow(window);
             SetNavID(window->NavLastIds[layer], layer, 0, window->NavRectRel[layer]);
@@ -7644,61 +7641,61 @@ void ImGui::EndMenuBar()
     PopID();
     window->DC.MenuBarOffset.x = window->DC.CursorPos.x - window->Pos.x;
 
-    ImGuiGroupData& group_data = g.GroupStack.back();
+    BezGuiGroupData& group_data = g.GroupStack.back();
     group_data.EmitItem = false;
     ImVec2 restore_cursor_max_pos = group_data.BackupCursorMaxPos;
     window->DC.IdealMaxPos.x = ImMax(window->DC.IdealMaxPos.x, window->DC.CursorMaxPos.x - window->Scroll.x);
     EndGroup();
-    window->DC.LayoutType = ImGuiLayoutType_Vertical;
+    window->DC.LayoutType = BezGuiLayoutType_Vertical;
     window->DC.IsSameLine = false;
-    window->DC.NavLayerCurrent = ImGuiNavLayer_Main;
+    window->DC.NavLayerCurrent = BezGuiNavLayer_Main;
     window->DC.MenuBarAppending = false;
     window->DC.CursorMaxPos = restore_cursor_max_pos;
 }
 
-bool ImGui::BeginViewportSideBar(const char* name, ImGuiViewport* viewport_p, ImGuiDir dir, float axis_size, ImGuiWindowFlags window_flags)
+bool BezGui::BeginViewportSideBar(const char* name, BezGuiViewport* viewport_p, BezGuiDir dir, float axis_size, BezGuiWindowFlags window_flags)
 {
-    IM_ASSERT(dir != ImGuiDir_None);
+    IM_ASSERT(dir != BezGuiDir_None);
 
-    ImGuiWindow* bar_window = FindWindowByName(name);
+    BezGuiWindow* bar_window = FindWindowByName(name);
     if (bar_window == NULL || bar_window->BeginCount == 0)
     {
 
-        ImGuiViewportP* viewport = (ImGuiViewportP*)(void*)(viewport_p ? viewport_p : GetMainViewport());
+        BezGuiViewportP* viewport = (BezGuiViewportP*)(void*)(viewport_p ? viewport_p : GetMainViewport());
         ImRect avail_rect = viewport->GetBuildWorkRect();
-        ImGuiAxis axis = (dir == ImGuiDir_Up || dir == ImGuiDir_Down) ? ImGuiAxis_Y : ImGuiAxis_X;
+        BezGuiAxis axis = (dir == BezGuiDir_Up || dir == BezGuiDir_Down) ? BezGuiAxis_Y : BezGuiAxis_X;
         ImVec2 pos = avail_rect.Min;
-        if (dir == ImGuiDir_Right || dir == ImGuiDir_Down)
+        if (dir == BezGuiDir_Right || dir == BezGuiDir_Down)
             pos[axis] = avail_rect.Max[axis] - axis_size;
         ImVec2 size = avail_rect.GetSize();
         size[axis] = axis_size;
         SetNextWindowPos(pos);
         SetNextWindowSize(size);
 
-        if (dir == ImGuiDir_Up || dir == ImGuiDir_Left)
+        if (dir == BezGuiDir_Up || dir == BezGuiDir_Left)
             viewport->BuildWorkInsetMin[axis] += axis_size;
-        else if (dir == ImGuiDir_Down || dir == ImGuiDir_Right)
+        else if (dir == BezGuiDir_Down || dir == BezGuiDir_Right)
             viewport->BuildWorkInsetMax[axis] += axis_size;
     }
 
-    window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove;
-    PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-    PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(0, 0));
+    window_flags |= BezGuiWindowFlags_NoTitleBar | BezGuiWindowFlags_NoResize | BezGuiWindowFlags_NoMove;
+    PushStyleVar(BezGuiStyleVar_WindowRounding, 0.0f);
+    PushStyleVar(BezGuiStyleVar_WindowMinSize, ImVec2(0, 0));
     bool is_open = Begin(name, NULL, window_flags);
     PopStyleVar(2);
 
     return is_open;
 }
 
-bool ImGui::BeginMainMenuBar()
+bool BezGui::BeginMainMenuBar()
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiViewportP* viewport = (ImGuiViewportP*)(void*)GetMainViewport();
+    BezGuiContext& g = *GBezGui;
+    BezGuiViewportP* viewport = (BezGuiViewportP*)(void*)GetMainViewport();
 
     g.NextWindowData.MenuBarOffsetMinVal = ImVec2(g.Style.DisplaySafeAreaPadding.x, ImMax(g.Style.DisplaySafeAreaPadding.y - g.Style.FramePadding.y, 0.0f));
-    ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar;
+    BezGuiWindowFlags window_flags = BezGuiWindowFlags_NoScrollbar | BezGuiWindowFlags_NoSavedSettings | BezGuiWindowFlags_MenuBar;
     float height = GetFrameHeight();
-    bool is_open = BeginViewportSideBar("##MainMenuBar", viewport, ImGuiDir_Up, height, window_flags);
+    bool is_open = BeginViewportSideBar("##MainMenuBar", viewport, BezGuiDir_Up, height, window_flags);
     g.NextWindowData.MenuBarOffsetMinVal = ImVec2(0.0f, 0.0f);
     if (!is_open)
     {
@@ -7706,14 +7703,14 @@ bool ImGui::BeginMainMenuBar()
         return false;
     }
 
-    g.CurrentWindow->Flags &= ~ImGuiWindowFlags_NoSavedSettings;
+    g.CurrentWindow->Flags &= ~BezGuiWindowFlags_NoSavedSettings;
     BeginMenuBar();
     return is_open;
 }
 
-void ImGui::EndMainMenuBar()
+void BezGui::EndMainMenuBar()
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     if (!g.CurrentWindow->DC.MenuBarAppending)
     {
         IM_ASSERT_USER_ERROR(0, "Calling EndMainMenuBar() not from a menu-bar!");
@@ -7721,41 +7718,41 @@ void ImGui::EndMainMenuBar()
     }
 
     EndMenuBar();
-    g.CurrentWindow->Flags |= ImGuiWindowFlags_NoSavedSettings;
+    g.CurrentWindow->Flags |= BezGuiWindowFlags_NoSavedSettings;
 
-    if (g.CurrentWindow == g.NavWindow && g.NavLayer == ImGuiNavLayer_Main && !g.NavAnyRequest && g.ActiveId == 0)
-        FocusTopMostWindowUnderOne(g.NavWindow, NULL, NULL, ImGuiFocusRequestFlags_UnlessBelowModal | ImGuiFocusRequestFlags_RestoreFocusedChild);
+    if (g.CurrentWindow == g.NavWindow && g.NavLayer == BezGuiNavLayer_Main && !g.NavAnyRequest && g.ActiveId == 0)
+        FocusTopMostWindowUnderOne(g.NavWindow, NULL, NULL, BezGuiFocusRequestFlags_UnlessBelowModal | BezGuiFocusRequestFlags_RestoreFocusedChild);
 
     End();
 }
 
 static bool IsRootOfOpenMenuSet()
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
-    if ((g.OpenPopupStack.Size <= g.BeginPopupStack.Size) || (window->Flags & ImGuiWindowFlags_ChildMenu))
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
+    if ((g.OpenPopupStack.Size <= g.BeginPopupStack.Size) || (window->Flags & BezGuiWindowFlags_ChildMenu))
         return false;
 
-    const ImGuiPopupData* upper_popup = &g.OpenPopupStack[g.BeginPopupStack.Size];
+    const BezGuiPopupData* upper_popup = &g.OpenPopupStack[g.BeginPopupStack.Size];
     if (window->DC.NavLayerCurrent != upper_popup->ParentNavLayer)
         return false;
-    return upper_popup->Window && (upper_popup->Window->Flags & ImGuiWindowFlags_ChildMenu) && ImGui::IsWindowChildOf(upper_popup->Window, window, true);
+    return upper_popup->Window && (upper_popup->Window->Flags & BezGuiWindowFlags_ChildMenu) && BezGui::IsWindowChildOf(upper_popup->Window, window, true);
 }
 
-bool ImGui::BeginMenuEx(const char* label, const char* icon, bool enabled)
+bool BezGui::BeginMenuEx(const char* label, const char* icon, bool enabled)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    const ImGuiStyle& style = g.Style;
-    const ImGuiID id = window->GetID(label);
-    bool menu_is_open = IsPopupOpen(id, ImGuiPopupFlags_None);
+    BezGuiContext& g = *GBezGui;
+    const BezGuiStyle& style = g.Style;
+    const BezGuiID id = window->GetID(label);
+    bool menu_is_open = IsPopupOpen(id, BezGuiPopupFlags_None);
 
-    ImGuiWindowFlags window_flags = ImGuiWindowFlags_ChildMenu | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNavFocus;
-    if (window->Flags & ImGuiWindowFlags_ChildMenu)
-        window_flags |= ImGuiWindowFlags_ChildWindow;
+    BezGuiWindowFlags window_flags = BezGuiWindowFlags_ChildMenu | BezGuiWindowFlags_AlwaysAutoResize | BezGuiWindowFlags_NoMove | BezGuiWindowFlags_NoTitleBar | BezGuiWindowFlags_NoSavedSettings | BezGuiWindowFlags_NoNavFocus;
+    if (window->Flags & BezGuiWindowFlags_ChildMenu)
+        window_flags |= BezGuiWindowFlags_ChildWindow;
 
     if (g.MenusIdSubmittedThisFrame.contains(id))
     {
@@ -7772,22 +7769,22 @@ bool ImGui::BeginMenuEx(const char* label, const char* icon, bool enabled)
 
     const bool menuset_is_open = IsRootOfOpenMenuSet();
     if (menuset_is_open)
-        PushItemFlag(ImGuiItemFlags_NoWindowHoverableCheck, true);
+        PushItemFlag(BezGuiItemFlags_NoWindowHoverableCheck, true);
 
     ImVec2 popup_pos, pos = window->DC.CursorPos;
     PushID(label);
     if (!enabled)
         BeginDisabled();
-    const ImGuiMenuColumns* offsets = &window->DC.MenuColumns;
+    const BezGuiMenuColumns* offsets = &window->DC.MenuColumns;
     bool pressed;
 
-    const ImGuiSelectableFlags selectable_flags = ImGuiSelectableFlags_NoHoldingActiveID | ImGuiSelectableFlags_NoSetKeyOwner | ImGuiSelectableFlags_SelectOnClick | ImGuiSelectableFlags_NoAutoClosePopups;
-    if (window->DC.LayoutType == ImGuiLayoutType_Horizontal)
+    const BezGuiSelectableFlags selectable_flags = BezGuiSelectableFlags_NoHoldingActiveID | BezGuiSelectableFlags_NoSetKeyOwner | BezGuiSelectableFlags_SelectOnClick | BezGuiSelectableFlags_NoAutoClosePopups;
+    if (window->DC.LayoutType == BezGuiLayoutType_Horizontal)
     {
 
         popup_pos = ImVec2(pos.x - 1.0f - IM_TRUNC(style.ItemSpacing.x * 0.5f), pos.y - style.FramePadding.y + window->MenuBarHeight);
         window->DC.CursorPos.x += IM_TRUNC(style.ItemSpacing.x * 0.5f);
-        PushStyleVarX(ImGuiStyleVar_ItemSpacing, style.ItemSpacing.x * 2.0f);
+        PushStyleVarX(BezGuiStyleVar_ItemSpacing, style.ItemSpacing.x * 2.0f);
         float w = label_size.x;
         ImVec2 text_pos(window->DC.CursorPos.x + offsets->OffsetLabel, window->DC.CursorPos.y + window->DC.CurrLineTextBaseOffset);
         pressed = Selectable("", menu_is_open, selectable_flags, ImVec2(w, label_size.y));
@@ -7805,12 +7802,12 @@ bool ImGui::BeginMenuEx(const char* label, const char* icon, bool enabled)
         float min_w = window->DC.MenuColumns.DeclColumns(icon_w, label_size.x, 0.0f, checkmark_w);
         float extra_w = ImMax(0.0f, GetContentRegionAvail().x - min_w);
         ImVec2 text_pos(window->DC.CursorPos.x + offsets->OffsetLabel, window->DC.CursorPos.y + window->DC.CurrLineTextBaseOffset);
-        pressed = Selectable("", menu_is_open, selectable_flags | ImGuiSelectableFlags_SpanAvailWidth, ImVec2(min_w, label_size.y));
+        pressed = Selectable("", menu_is_open, selectable_flags | BezGuiSelectableFlags_SpanAvailWidth, ImVec2(min_w, label_size.y));
         LogSetNextTextDecoration("", ">");
         RenderText(text_pos, label);
         if (icon_w > 0.0f)
             RenderText(pos + ImVec2(offsets->OffsetIcon, 0.0f), icon);
-        RenderArrow(window->DrawList, pos + ImVec2(offsets->OffsetMark + extra_w + g.FontSize * 0.30f, 0.0f), GetColorU32(ImGuiCol_Text), ImGuiDir_Right);
+        RenderArrow(window->DrawList, pos + ImVec2(offsets->OffsetMark + extra_w + g.FontSize * 0.30f, 0.0f), GetColorU32(BezGuiCol_Text), BezGuiDir_Right);
     }
     if (!enabled)
         EndDisabled();
@@ -7822,12 +7819,12 @@ bool ImGui::BeginMenuEx(const char* label, const char* icon, bool enabled)
     bool want_open = false;
     bool want_open_nav_init = false;
     bool want_close = false;
-    if (window->DC.LayoutType == ImGuiLayoutType_Vertical)
+    if (window->DC.LayoutType == BezGuiLayoutType_Vertical)
     {
 
         bool moving_toward_child_menu = false;
-        ImGuiPopupData* child_popup = (g.BeginPopupStack.Size < g.OpenPopupStack.Size) ? &g.OpenPopupStack[g.BeginPopupStack.Size] : NULL;
-        ImGuiWindow* child_menu_window = (child_popup && child_popup->Window && child_popup->Window->ParentWindow == window) ? child_popup->Window : NULL;
+        BezGuiPopupData* child_popup = (g.BeginPopupStack.Size < g.OpenPopupStack.Size) ? &g.OpenPopupStack[g.BeginPopupStack.Size] : NULL;
+        BezGuiWindow* child_menu_window = (child_popup && child_popup->Window && child_popup->Window->ParentWindow == window) ? child_popup->Window : NULL;
         if (g.HoveredWindow == window && child_menu_window != NULL)
         {
             const float ref_unit = g.FontSize;
@@ -7855,7 +7852,7 @@ bool ImGui::BeginMenuEx(const char* label, const char* icon, bool enabled)
             want_open = true;
         else if (!menu_is_open && hovered && g.HoveredIdTimer >= 0.30f && g.MouseStationaryTimer >= 0.30f)
             want_open = true;
-        if (g.NavId == id && g.NavMoveDir == ImGuiDir_Right)
+        if (g.NavId == id && g.NavMoveDir == BezGuiDir_Right)
         {
             want_open = want_open_nav_init = true;
             NavMoveRequestCancel();
@@ -7874,7 +7871,7 @@ bool ImGui::BeginMenuEx(const char* label, const char* icon, bool enabled)
         {
             want_open = true;
         }
-        else if (g.NavId == id && g.NavMoveDir == ImGuiDir_Down)
+        else if (g.NavId == id && g.NavMoveDir == BezGuiDir_Down)
         {
             want_open = true;
             NavMoveRequestCancel();
@@ -7883,10 +7880,10 @@ bool ImGui::BeginMenuEx(const char* label, const char* icon, bool enabled)
 
     if (!enabled)
         want_close = true;
-    if (want_close && IsPopupOpen(id, ImGuiPopupFlags_None))
+    if (want_close && IsPopupOpen(id, BezGuiPopupFlags_None))
         ClosePopupToLevel(g.BeginPopupStack.Size, true);
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | ImGuiItemStatusFlags_Openable | (menu_is_open ? ImGuiItemStatusFlags_Opened : 0));
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | BezGuiItemStatusFlags_Openable | (menu_is_open ? BezGuiItemStatusFlags_Opened : 0));
     PopID();
 
     if (want_open && !menu_is_open && g.OpenPopupStack.Size > g.BeginPopupStack.Size)
@@ -7897,14 +7894,14 @@ bool ImGui::BeginMenuEx(const char* label, const char* icon, bool enabled)
     else if (want_open)
     {
         menu_is_open = true;
-        OpenPopup(label, ImGuiPopupFlags_NoReopen);
+        OpenPopup(label, BezGuiPopupFlags_NoReopen);
     }
 
     if (menu_is_open)
     {
-        ImGuiLastItemData last_item_in_parent = g.LastItemData;
-        SetNextWindowPos(popup_pos, ImGuiCond_Always);
-        PushStyleVar(ImGuiStyleVar_ChildRounding, style.PopupRounding);
+        BezGuiLastItemData last_item_in_parent = g.LastItemData;
+        SetNextWindowPos(popup_pos, BezGuiCond_Always);
+        PushStyleVar(BezGuiStyleVar_ChildRounding, style.PopupRounding);
         menu_is_open = BeginPopupMenuEx(id, label, window_flags);
         PopStyleVar();
         if (menu_is_open)
@@ -7912,13 +7909,13 @@ bool ImGui::BeginMenuEx(const char* label, const char* icon, bool enabled)
 
             if (want_open && want_open_nav_init && !g.NavInitRequest)
             {
-                FocusWindow(g.CurrentWindow, ImGuiFocusRequestFlags_UnlessBelowModal);
+                FocusWindow(g.CurrentWindow, BezGuiFocusRequestFlags_UnlessBelowModal);
                 NavInitWindow(g.CurrentWindow, false);
             }
 
             g.LastItemData = last_item_in_parent;
             if (g.HoveredWindow == window)
-                g.LastItemData.StatusFlags |= ImGuiItemStatusFlags_HoveredWindow;
+                g.LastItemData.StatusFlags |= BezGuiItemStatusFlags_HoveredWindow;
         }
     }
     else
@@ -7929,21 +7926,21 @@ bool ImGui::BeginMenuEx(const char* label, const char* icon, bool enabled)
     return menu_is_open;
 }
 
-bool ImGui::BeginMenu(const char* label, bool enabled)
+bool BezGui::BeginMenu(const char* label, bool enabled)
 {
     return BeginMenuEx(label, NULL, enabled);
 }
 
-void ImGui::EndMenu()
+void BezGui::EndMenu()
 {
 
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
-    IM_ASSERT(window->Flags & ImGuiWindowFlags_Popup);
-    ImGuiWindow* parent_window = window->ParentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
+    IM_ASSERT(window->Flags & BezGuiWindowFlags_Popup);
+    BezGuiWindow* parent_window = window->ParentWindow;
     if (window->BeginCount == window->BeginCountPreviousFrame)
-        if (g.NavMoveDir == ImGuiDir_Left && NavMoveRequestButNoResultYet())
-            if (g.NavWindow && (g.NavWindow->RootWindowForNav == window) && parent_window->DC.LayoutType == ImGuiLayoutType_Vertical)
+        if (g.NavMoveDir == BezGuiDir_Left && NavMoveRequestButNoResultYet())
+            if (g.NavWindow && (g.NavWindow->RootWindowForNav == window) && parent_window->DC.LayoutType == BezGuiLayoutType_Vertical)
             {
                 ClosePopupToLevel(g.BeginPopupStack.Size - 1, true);
                 NavMoveRequestCancel();
@@ -7952,38 +7949,38 @@ void ImGui::EndMenu()
     EndPopup();
 }
 
-bool ImGui::MenuItemEx(const char* label, const char* icon, const char* shortcut, bool selected, bool enabled)
+bool BezGui::MenuItemEx(const char* label, const char* icon, const char* shortcut, bool selected, bool enabled)
 {
-    ImGuiWindow* window = GetCurrentWindow();
+    BezGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
-    ImGuiContext& g = *GImGui;
-    ImGuiStyle& style = g.Style;
+    BezGuiContext& g = *GBezGui;
+    BezGuiStyle& style = g.Style;
     ImVec2 pos = window->DC.CursorPos;
     ImVec2 label_size = CalcTextSize(label, NULL, true);
 
     const bool menuset_is_open = IsRootOfOpenMenuSet();
     if (menuset_is_open)
-        PushItemFlag(ImGuiItemFlags_NoWindowHoverableCheck, true);
+        PushItemFlag(BezGuiItemFlags_NoWindowHoverableCheck, true);
 
     bool pressed;
     PushID(label);
     if (!enabled)
         BeginDisabled();
 
-    const ImGuiSelectableFlags selectable_flags = ImGuiSelectableFlags_SelectOnRelease | ImGuiSelectableFlags_NoSetKeyOwner | ImGuiSelectableFlags_SetNavIdOnHover;
-    const ImGuiMenuColumns* offsets = &window->DC.MenuColumns;
-    if (window->DC.LayoutType == ImGuiLayoutType_Horizontal)
+    const BezGuiSelectableFlags selectable_flags = BezGuiSelectableFlags_SelectOnRelease | BezGuiSelectableFlags_NoSetKeyOwner | BezGuiSelectableFlags_SetNavIdOnHover;
+    const BezGuiMenuColumns* offsets = &window->DC.MenuColumns;
+    if (window->DC.LayoutType == BezGuiLayoutType_Horizontal)
     {
 
         float w = label_size.x;
         window->DC.CursorPos.x += IM_TRUNC(style.ItemSpacing.x * 0.5f);
         ImVec2 text_pos(window->DC.CursorPos.x + offsets->OffsetLabel, window->DC.CursorPos.y + window->DC.CurrLineTextBaseOffset);
-        PushStyleVarX(ImGuiStyleVar_ItemSpacing, style.ItemSpacing.x * 2.0f);
+        PushStyleVarX(BezGuiStyleVar_ItemSpacing, style.ItemSpacing.x * 2.0f);
         pressed = Selectable("", selected, selectable_flags, ImVec2(w, 0.0f));
         PopStyleVar();
-        if (g.LastItemData.StatusFlags & ImGuiItemStatusFlags_Visible)
+        if (g.LastItemData.StatusFlags & BezGuiItemStatusFlags_Visible)
             RenderText(text_pos, label);
         window->DC.CursorPos.x += IM_TRUNC(style.ItemSpacing.x * (-1.0f + 0.5f));
     }
@@ -7995,24 +7992,24 @@ bool ImGui::MenuItemEx(const char* label, const char* icon, const char* shortcut
         float checkmark_w = IM_TRUNC(g.FontSize * 1.20f);
         float min_w = window->DC.MenuColumns.DeclColumns(icon_w, label_size.x, shortcut_w, checkmark_w);
         float stretch_w = ImMax(0.0f, GetContentRegionAvail().x - min_w);
-        pressed = Selectable("", false, selectable_flags | ImGuiSelectableFlags_SpanAvailWidth, ImVec2(min_w, label_size.y));
-        if (g.LastItemData.StatusFlags & ImGuiItemStatusFlags_Visible)
+        pressed = Selectable("", false, selectable_flags | BezGuiSelectableFlags_SpanAvailWidth, ImVec2(min_w, label_size.y));
+        if (g.LastItemData.StatusFlags & BezGuiItemStatusFlags_Visible)
         {
             RenderText(pos + ImVec2(offsets->OffsetLabel, 0.0f), label);
             if (icon_w > 0.0f)
                 RenderText(pos + ImVec2(offsets->OffsetIcon, 0.0f), icon);
             if (shortcut_w > 0.0f)
             {
-                PushStyleColor(ImGuiCol_Text, style.Colors[ImGuiCol_TextDisabled]);
+                PushStyleColor(BezGuiCol_Text, style.Colors[BezGuiCol_TextDisabled]);
                 LogSetNextTextDecoration("(", ")");
                 RenderText(pos + ImVec2(offsets->OffsetShortcut + stretch_w, 0.0f), shortcut, NULL, false);
                 PopStyleColor();
             }
             if (selected)
-                RenderCheckMark(window->DrawList, pos + ImVec2(offsets->OffsetMark + stretch_w + g.FontSize * 0.40f, g.FontSize * 0.134f * 0.5f), GetColorU32(ImGuiCol_Text), g.FontSize * 0.866f);
+                RenderCheckMark(window->DrawList, pos + ImVec2(offsets->OffsetMark + stretch_w + g.FontSize * 0.40f, g.FontSize * 0.134f * 0.5f), GetColorU32(BezGuiCol_Text), g.FontSize * 0.866f);
         }
     }
-    IMGUI_TEST_ENGINE_ITEM_INFO(g.LastItemData.ID, label, g.LastItemData.StatusFlags | ImGuiItemStatusFlags_Checkable | (selected ? ImGuiItemStatusFlags_Checked : 0));
+    BEZGUI_TEST_ENGINE_ITEM_INFO(g.LastItemData.ID, label, g.LastItemData.StatusFlags | BezGuiItemStatusFlags_Checkable | (selected ? BezGuiItemStatusFlags_Checked : 0));
     if (!enabled)
         EndDisabled();
     PopID();
@@ -8022,12 +8019,12 @@ bool ImGui::MenuItemEx(const char* label, const char* icon, const char* shortcut
     return pressed;
 }
 
-bool ImGui::MenuItem(const char* label, const char* shortcut, bool selected, bool enabled)
+bool BezGui::MenuItem(const char* label, const char* shortcut, bool selected, bool enabled)
 {
     return MenuItemEx(label, NULL, shortcut, selected, enabled);
 }
 
-bool ImGui::MenuItem(const char* label, const char* shortcut, bool* p_selected, bool enabled)
+bool BezGui::MenuItem(const char* label, const char* shortcut, bool* p_selected, bool enabled)
 {
     if (MenuItemEx(label, NULL, shortcut, p_selected ? *p_selected : false, enabled))
     {
@@ -8038,42 +8035,42 @@ bool ImGui::MenuItem(const char* label, const char* shortcut, bool* p_selected, 
     return false;
 }
 
-struct ImGuiTabBarSection
+struct BezGuiTabBarSection
 {
     int                 TabCount;
     float               Width;
     float               Spacing;
 
-    ImGuiTabBarSection() { memset(this, 0, sizeof(*this)); }
+    BezGuiTabBarSection() { memset(this, 0, sizeof(*this)); }
 };
 
-namespace ImGui
+namespace BezGui
 {
-    static void             TabBarLayout(ImGuiTabBar* tab_bar);
-    static ImU32            TabBarCalcTabID(ImGuiTabBar* tab_bar, const char* label, ImGuiWindow* docked_window);
+    static void             TabBarLayout(BezGuiTabBar* tab_bar);
+    static ImU32            TabBarCalcTabID(BezGuiTabBar* tab_bar, const char* label, BezGuiWindow* docked_window);
     static float            TabBarCalcMaxTabWidth();
-    static float            TabBarScrollClamp(ImGuiTabBar* tab_bar, float scrolling);
-    static void             TabBarScrollToTab(ImGuiTabBar* tab_bar, ImGuiID tab_id, ImGuiTabBarSection* sections);
-    static ImGuiTabItem*    TabBarScrollingButtons(ImGuiTabBar* tab_bar);
-    static ImGuiTabItem*    TabBarTabListPopupButton(ImGuiTabBar* tab_bar);
+    static float            TabBarScrollClamp(BezGuiTabBar* tab_bar, float scrolling);
+    static void             TabBarScrollToTab(BezGuiTabBar* tab_bar, BezGuiID tab_id, BezGuiTabBarSection* sections);
+    static BezGuiTabItem*    TabBarScrollingButtons(BezGuiTabBar* tab_bar);
+    static BezGuiTabItem*    TabBarTabListPopupButton(BezGuiTabBar* tab_bar);
 }
 
-ImGuiTabBar::ImGuiTabBar()
+BezGuiTabBar::BezGuiTabBar()
 {
     memset(this, 0, sizeof(*this));
     CurrFrameVisible = PrevFrameVisible = -1;
     LastTabItemIdx = -1;
 }
 
-static inline int TabItemGetSectionIdx(const ImGuiTabItem* tab)
+static inline int TabItemGetSectionIdx(const BezGuiTabItem* tab)
 {
-    return (tab->Flags & ImGuiTabItemFlags_Leading) ? 0 : (tab->Flags & ImGuiTabItemFlags_Trailing) ? 2 : 1;
+    return (tab->Flags & BezGuiTabItemFlags_Leading) ? 0 : (tab->Flags & BezGuiTabItemFlags_Trailing) ? 2 : 1;
 }
 
-static int IMGUI_CDECL TabItemComparerBySection(const void* lhs, const void* rhs)
+static int BEZGUI_CDECL TabItemComparerBySection(const void* lhs, const void* rhs)
 {
-    const ImGuiTabItem* a = (const ImGuiTabItem*)lhs;
-    const ImGuiTabItem* b = (const ImGuiTabItem*)rhs;
+    const BezGuiTabItem* a = (const BezGuiTabItem*)lhs;
+    const BezGuiTabItem* b = (const BezGuiTabItem*)rhs;
     const int a_section = TabItemGetSectionIdx(a);
     const int b_section = TabItemGetSectionIdx(b);
     if (a_section != b_section)
@@ -8081,54 +8078,54 @@ static int IMGUI_CDECL TabItemComparerBySection(const void* lhs, const void* rhs
     return (int)(a->IndexDuringLayout - b->IndexDuringLayout);
 }
 
-static int IMGUI_CDECL TabItemComparerByBeginOrder(const void* lhs, const void* rhs)
+static int BEZGUI_CDECL TabItemComparerByBeginOrder(const void* lhs, const void* rhs)
 {
-    const ImGuiTabItem* a = (const ImGuiTabItem*)lhs;
-    const ImGuiTabItem* b = (const ImGuiTabItem*)rhs;
+    const BezGuiTabItem* a = (const BezGuiTabItem*)lhs;
+    const BezGuiTabItem* b = (const BezGuiTabItem*)rhs;
     return (int)(a->BeginOrder - b->BeginOrder);
 }
 
-static ImGuiTabBar* GetTabBarFromTabBarRef(const ImGuiPtrOrIndex& ref)
+static BezGuiTabBar* GetTabBarFromTabBarRef(const BezGuiPtrOrIndex& ref)
 {
-    ImGuiContext& g = *GImGui;
-    return ref.Ptr ? (ImGuiTabBar*)ref.Ptr : g.TabBars.GetByIndex(ref.Index);
+    BezGuiContext& g = *GBezGui;
+    return ref.Ptr ? (BezGuiTabBar*)ref.Ptr : g.TabBars.GetByIndex(ref.Index);
 }
 
-static ImGuiPtrOrIndex GetTabBarRefFromTabBar(ImGuiTabBar* tab_bar)
+static BezGuiPtrOrIndex GetTabBarRefFromTabBar(BezGuiTabBar* tab_bar)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     if (g.TabBars.Contains(tab_bar))
-        return ImGuiPtrOrIndex(g.TabBars.GetIndex(tab_bar));
-    return ImGuiPtrOrIndex(tab_bar);
+        return BezGuiPtrOrIndex(g.TabBars.GetIndex(tab_bar));
+    return BezGuiPtrOrIndex(tab_bar);
 }
 
-bool    ImGui::BeginTabBar(const char* str_id, ImGuiTabBarFlags flags)
+bool    BezGui::BeginTabBar(const char* str_id, BezGuiTabBarFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
         return false;
 
-    ImGuiID id = window->GetID(str_id);
-    ImGuiTabBar* tab_bar = g.TabBars.GetOrAddByKey(id);
+    BezGuiID id = window->GetID(str_id);
+    BezGuiTabBar* tab_bar = g.TabBars.GetOrAddByKey(id);
     ImRect tab_bar_bb = ImRect(window->DC.CursorPos.x, window->DC.CursorPos.y, window->WorkRect.Max.x, window->DC.CursorPos.y + g.FontSize + g.Style.FramePadding.y * 2);
     tab_bar->ID = id;
     tab_bar->SeparatorMinX = tab_bar->BarRect.Min.x - IM_TRUNC(window->WindowPadding.x * 0.5f);
     tab_bar->SeparatorMaxX = tab_bar->BarRect.Max.x + IM_TRUNC(window->WindowPadding.x * 0.5f);
 
-    flags |= ImGuiTabBarFlags_IsFocused;
+    flags |= BezGuiTabBarFlags_IsFocused;
     return BeginTabBarEx(tab_bar, tab_bar_bb, flags);
 }
 
-bool    ImGui::BeginTabBarEx(ImGuiTabBar* tab_bar, const ImRect& tab_bar_bb, ImGuiTabBarFlags flags)
+bool    BezGui::BeginTabBarEx(BezGuiTabBar* tab_bar, const ImRect& tab_bar_bb, BezGuiTabBarFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
         return false;
 
     IM_ASSERT(tab_bar->ID != 0);
-    if ((flags & ImGuiTabBarFlags_DockNode) == 0)
+    if ((flags & BezGuiTabBarFlags_DockNode) == 0)
         PushOverrideID(tab_bar->ID);
 
     g.CurrentTabBarStack.push_back(GetTabBarRefFromTabBar(tab_bar));
@@ -8143,12 +8140,12 @@ bool    ImGui::BeginTabBarEx(ImGuiTabBar* tab_bar, const ImRect& tab_bar_bb, ImG
         return true;
     }
 
-    if ((flags & ImGuiTabBarFlags_Reorderable) != (tab_bar->Flags & ImGuiTabBarFlags_Reorderable) || (tab_bar->TabsAddedNew && !(flags & ImGuiTabBarFlags_Reorderable)))
-        ImQsort(tab_bar->Tabs.Data, tab_bar->Tabs.Size, sizeof(ImGuiTabItem), TabItemComparerByBeginOrder);
+    if ((flags & BezGuiTabBarFlags_Reorderable) != (tab_bar->Flags & BezGuiTabBarFlags_Reorderable) || (tab_bar->TabsAddedNew && !(flags & BezGuiTabBarFlags_Reorderable)))
+        ImQsort(tab_bar->Tabs.Data, tab_bar->Tabs.Size, sizeof(BezGuiTabItem), TabItemComparerByBeginOrder);
     tab_bar->TabsAddedNew = false;
 
-    if ((flags & ImGuiTabBarFlags_FittingPolicyMask_) == 0)
-        flags |= ImGuiTabBarFlags_FittingPolicyDefault_;
+    if ((flags & BezGuiTabBarFlags_FittingPolicyMask_) == 0)
+        flags |= BezGuiTabBarFlags_FittingPolicyDefault_;
 
     tab_bar->Flags = flags;
     tab_bar->BarRect = tab_bar_bb;
@@ -8165,7 +8162,7 @@ bool    ImGui::BeginTabBarEx(ImGuiTabBar* tab_bar, const ImRect& tab_bar_bb, ImG
 
     window->DC.CursorPos = ImVec2(tab_bar->BarRect.Min.x, tab_bar->BarRect.Max.y + tab_bar->ItemSpacingY);
 
-    const ImU32 col = GetColorU32((flags & ImGuiTabBarFlags_IsFocused) ? ImGuiCol_TabSelected : ImGuiCol_TabDimmedSelected);
+    const ImU32 col = GetColorU32((flags & BezGuiTabBarFlags_IsFocused) ? BezGuiCol_TabSelected : BezGuiCol_TabDimmedSelected);
     if (g.Style.TabBarBorderSize > 0.0f)
     {
         const float y = tab_bar->BarRect.Max.y;
@@ -8174,14 +8171,14 @@ bool    ImGui::BeginTabBarEx(ImGuiTabBar* tab_bar, const ImRect& tab_bar_bb, ImG
     return true;
 }
 
-void    ImGui::EndTabBar()
+void    BezGui::EndTabBar()
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
         return;
 
-    ImGuiTabBar* tab_bar = g.CurrentTabBar;
+    BezGuiTabBar* tab_bar = g.CurrentTabBar;
     if (tab_bar == NULL)
     {
         IM_ASSERT_USER_ERROR(tab_bar != NULL, "Mismatched BeginTabBar()/EndTabBar()!");
@@ -8205,29 +8202,29 @@ void    ImGui::EndTabBar()
         window->DC.CursorPos = tab_bar->BackupCursorPos;
 
     tab_bar->LastTabItemIdx = -1;
-    if ((tab_bar->Flags & ImGuiTabBarFlags_DockNode) == 0)
+    if ((tab_bar->Flags & BezGuiTabBarFlags_DockNode) == 0)
         PopID();
 
     g.CurrentTabBarStack.pop_back();
     g.CurrentTabBar = g.CurrentTabBarStack.empty() ? NULL : GetTabBarFromTabBarRef(g.CurrentTabBarStack.back());
 }
 
-static float TabBarCalcScrollableWidth(ImGuiTabBar* tab_bar, ImGuiTabBarSection* sections)
+static float TabBarCalcScrollableWidth(BezGuiTabBar* tab_bar, BezGuiTabBarSection* sections)
 {
     return tab_bar->BarRect.GetWidth() - sections[0].Width - sections[2].Width - sections[1].Spacing;
 }
 
-static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
+static void BezGui::TabBarLayout(BezGuiTabBar* tab_bar)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     tab_bar->WantLayout = false;
 
     int tab_dst_n = 0;
     bool need_sort_by_section = false;
-    ImGuiTabBarSection sections[3];
+    BezGuiTabBarSection sections[3];
     for (int tab_src_n = 0; tab_src_n < tab_bar->Tabs.Size; tab_src_n++)
     {
-        ImGuiTabItem* tab = &tab_bar->Tabs[tab_src_n];
+        BezGuiTabItem* tab = &tab_bar->Tabs[tab_src_n];
         if (tab->LastFrameVisible < tab_bar->PrevFrameVisible || tab->WantClose)
         {
 
@@ -8245,7 +8242,7 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
         int curr_tab_section_n = TabItemGetSectionIdx(tab);
         if (tab_dst_n > 0)
         {
-            ImGuiTabItem* prev_tab = &tab_bar->Tabs[tab_dst_n - 1];
+            BezGuiTabItem* prev_tab = &tab_bar->Tabs[tab_dst_n - 1];
             int prev_tab_section_n = TabItemGetSectionIdx(prev_tab);
             if (curr_tab_section_n == 0 && prev_tab_section_n != 0)
                 need_sort_by_section = true;
@@ -8260,12 +8257,12 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
         tab_bar->Tabs.resize(tab_dst_n);
 
     if (need_sort_by_section)
-        ImQsort(tab_bar->Tabs.Data, tab_bar->Tabs.Size, sizeof(ImGuiTabItem), TabItemComparerBySection);
+        ImQsort(tab_bar->Tabs.Data, tab_bar->Tabs.Size, sizeof(BezGuiTabItem), TabItemComparerBySection);
 
     sections[0].Spacing = sections[0].TabCount > 0 && (sections[1].TabCount + sections[2].TabCount) > 0 ? g.Style.ItemInnerSpacing.x : 0.0f;
     sections[1].Spacing = sections[1].TabCount > 0 && sections[2].TabCount > 0 ? g.Style.ItemInnerSpacing.x : 0.0f;
 
-    ImGuiID scroll_to_tab_id = 0;
+    BezGuiID scroll_to_tab_id = 0;
     if (tab_bar->NextSelectedTabId)
     {
         tab_bar->SelectedTabId = tab_bar->NextSelectedTabId;
@@ -8281,23 +8278,23 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
         tab_bar->ReorderRequestTabId = 0;
     }
 
-    const bool tab_list_popup_button = (tab_bar->Flags & ImGuiTabBarFlags_TabListPopupButton) != 0;
+    const bool tab_list_popup_button = (tab_bar->Flags & BezGuiTabBarFlags_TabListPopupButton) != 0;
     if (tab_list_popup_button)
-        if (ImGuiTabItem* tab_to_select = TabBarTabListPopupButton(tab_bar))
+        if (BezGuiTabItem* tab_to_select = TabBarTabListPopupButton(tab_bar))
             scroll_to_tab_id = tab_bar->SelectedTabId = tab_to_select->ID;
 
     int shrink_buffer_indexes[3] = { 0, sections[0].TabCount + sections[2].TabCount, sections[0].TabCount };
     g.ShrinkWidthBuffer.resize(tab_bar->Tabs.Size);
 
-    ImGuiTabItem* most_recently_selected_tab = NULL;
+    BezGuiTabItem* most_recently_selected_tab = NULL;
     int curr_section_n = -1;
     bool found_selected_tab_id = false;
     for (int tab_n = 0; tab_n < tab_bar->Tabs.Size; tab_n++)
     {
-        ImGuiTabItem* tab = &tab_bar->Tabs[tab_n];
+        BezGuiTabItem* tab = &tab_bar->Tabs[tab_n];
         IM_ASSERT(tab->LastFrameVisible >= tab_bar->PrevFrameVisible);
 
-        if ((most_recently_selected_tab == NULL || most_recently_selected_tab->LastFrameSelected < tab->LastFrameSelected) && !(tab->Flags & ImGuiTabItemFlags_Button))
+        if ((most_recently_selected_tab == NULL || most_recently_selected_tab->LastFrameSelected < tab->LastFrameSelected) && !(tab->Flags & BezGuiTabItemFlags_Button))
             most_recently_selected_tab = tab;
         if (tab->ID == tab_bar->SelectedTabId)
             found_selected_tab_id = true;
@@ -8305,16 +8302,16 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
             scroll_to_tab_id = tab->ID;
 
         const char* tab_name = TabBarGetTabName(tab_bar, tab);
-        const bool has_close_button_or_unsaved_marker = (tab->Flags & ImGuiTabItemFlags_NoCloseButton) == 0 || (tab->Flags & ImGuiTabItemFlags_UnsavedDocument);
+        const bool has_close_button_or_unsaved_marker = (tab->Flags & BezGuiTabItemFlags_NoCloseButton) == 0 || (tab->Flags & BezGuiTabItemFlags_UnsavedDocument);
         tab->ContentWidth = (tab->RequestedWidth >= 0.0f) ? tab->RequestedWidth : TabItemCalcSize(tab_name, has_close_button_or_unsaved_marker).x;
 
         int section_n = TabItemGetSectionIdx(tab);
-        ImGuiTabBarSection* section = &sections[section_n];
+        BezGuiTabBarSection* section = &sections[section_n];
         section->Width += tab->ContentWidth + (section_n == curr_section_n ? g.Style.ItemInnerSpacing.x : 0.0f);
         curr_section_n = section_n;
 
         IM_MSVC_WARNING_SUPPRESS(6385);
-        ImGuiShrinkWidthItem* shrink_width_item = &g.ShrinkWidthBuffer[shrink_buffer_indexes[section_n]++];
+        BezGuiShrinkWidthItem* shrink_width_item = &g.ShrinkWidthBuffer[shrink_buffer_indexes[section_n]++];
         shrink_width_item->Index = tab_n;
         shrink_width_item->Width = shrink_width_item->InitialWidth = tab->ContentWidth;
         tab->Width = ImMax(tab->ContentWidth, 1.0f);
@@ -8324,11 +8321,11 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
     for (int section_n = 0; section_n < 3; section_n++)
         tab_bar->WidthAllTabsIdeal += sections[section_n].Width + sections[section_n].Spacing;
 
-    if ((tab_bar->WidthAllTabsIdeal > tab_bar->BarRect.GetWidth() && tab_bar->Tabs.Size > 1) && !(tab_bar->Flags & ImGuiTabBarFlags_NoTabListScrollingButtons) && (tab_bar->Flags & ImGuiTabBarFlags_FittingPolicyScroll))
-        if (ImGuiTabItem* scroll_and_select_tab = TabBarScrollingButtons(tab_bar))
+    if ((tab_bar->WidthAllTabsIdeal > tab_bar->BarRect.GetWidth() && tab_bar->Tabs.Size > 1) && !(tab_bar->Flags & BezGuiTabBarFlags_NoTabListScrollingButtons) && (tab_bar->Flags & BezGuiTabBarFlags_FittingPolicyScroll))
+        if (BezGuiTabItem* scroll_and_select_tab = TabBarScrollingButtons(tab_bar))
         {
             scroll_to_tab_id = scroll_and_select_tab->ID;
-            if ((scroll_and_select_tab->Flags & ImGuiTabItemFlags_Button) == 0)
+            if ((scroll_and_select_tab->Flags & BezGuiTabItemFlags_Button) == 0)
                 tab_bar->SelectedTabId = scroll_to_tab_id;
         }
 
@@ -8342,7 +8339,7 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
     else
         width_excess = (section_0_w + section_2_w) - tab_bar->BarRect.GetWidth();
 
-    if (width_excess >= 1.0f && ((tab_bar->Flags & ImGuiTabBarFlags_FittingPolicyResizeDown) || !central_section_is_visible))
+    if (width_excess >= 1.0f && ((tab_bar->Flags & BezGuiTabBarFlags_FittingPolicyResizeDown) || !central_section_is_visible))
     {
         int shrink_data_count = (central_section_is_visible ? sections[1].TabCount : sections[0].TabCount + sections[2].TabCount);
         int shrink_data_offset = (central_section_is_visible ? sections[0].TabCount + sections[2].TabCount : 0);
@@ -8350,7 +8347,7 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
 
         for (int tab_n = shrink_data_offset; tab_n < shrink_data_offset + shrink_data_count; tab_n++)
         {
-            ImGuiTabItem* tab = &tab_bar->Tabs[g.ShrinkWidthBuffer[tab_n].Index];
+            BezGuiTabItem* tab = &tab_bar->Tabs[g.ShrinkWidthBuffer[tab_n].Index];
             float shrinked_width = IM_TRUNC(g.ShrinkWidthBuffer[tab_n].Width);
             if (shrinked_width < 0.0f)
                 continue;
@@ -8367,13 +8364,13 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
     tab_bar->WidthAllTabs = 0.0f;
     for (int section_n = 0; section_n < 3; section_n++)
     {
-        ImGuiTabBarSection* section = &sections[section_n];
+        BezGuiTabBarSection* section = &sections[section_n];
         if (section_n == 2)
             tab_offset = ImMin(ImMax(0.0f, tab_bar->BarRect.GetWidth() - section->Width), tab_offset);
 
         for (int tab_n = 0; tab_n < section->TabCount; tab_n++)
         {
-            ImGuiTabItem* tab = &tab_bar->Tabs[section_tab_index + tab_n];
+            BezGuiTabItem* tab = &tab_bar->Tabs[section_tab_index + tab_n];
             tab->Offset = tab_offset;
             tab->NameOffset = -1;
             tab_offset += tab->Width + (tab_n < section->TabCount - 1 ? g.Style.ItemInnerSpacing.x : 0.0f);
@@ -8395,10 +8392,10 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
 
     if (scroll_to_tab_id != 0)
         TabBarScrollToTab(tab_bar, scroll_to_tab_id, sections);
-    else if ((tab_bar->Flags & ImGuiTabBarFlags_FittingPolicyScroll) && IsMouseHoveringRect(tab_bar->BarRect.Min, tab_bar->BarRect.Max, true) && IsWindowContentHoverable(g.CurrentWindow))
+    else if ((tab_bar->Flags & BezGuiTabBarFlags_FittingPolicyScroll) && IsMouseHoveringRect(tab_bar->BarRect.Min, tab_bar->BarRect.Max, true) && IsWindowContentHoverable(g.CurrentWindow))
     {
         const float wheel = g.IO.MouseWheelRequestAxisSwap ? g.IO.MouseWheel : g.IO.MouseWheelH;
-        const ImGuiKey wheel_key = g.IO.MouseWheelRequestAxisSwap ? ImGuiKey_MouseWheelY : ImGuiKey_MouseWheelX;
+        const BezGuiKey wheel_key = g.IO.MouseWheelRequestAxisSwap ? BezGuiKey_MouseWheelY : BezGuiKey_MouseWheelX;
         if (TestKeyOwner(wheel_key, tab_bar->ID) && wheel != 0.0f)
         {
             const float scroll_step = wheel * TabBarCalcScrollableWidth(tab_bar, sections) / 3.0f;
@@ -8425,36 +8422,36 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
     tab_bar->ScrollingRectMinX = tab_bar->BarRect.Min.x + sections[0].Width + sections[0].Spacing;
     tab_bar->ScrollingRectMaxX = tab_bar->BarRect.Max.x - sections[2].Width - sections[1].Spacing;
 
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiWindow* window = g.CurrentWindow;
     window->DC.CursorPos = tab_bar->BarRect.Min;
     ItemSize(ImVec2(tab_bar->WidthAllTabs, tab_bar->BarRect.GetHeight()), tab_bar->FramePadding.y);
     window->DC.IdealMaxPos.x = ImMax(window->DC.IdealMaxPos.x, tab_bar->BarRect.Min.x + tab_bar->WidthAllTabsIdeal);
 }
 
-static ImU32   ImGui::TabBarCalcTabID(ImGuiTabBar* tab_bar, const char* label, ImGuiWindow* docked_window)
+static ImU32   BezGui::TabBarCalcTabID(BezGuiTabBar* tab_bar, const char* label, BezGuiWindow* docked_window)
 {
     IM_ASSERT(docked_window == NULL);
     IM_UNUSED(docked_window);
-    if (tab_bar->Flags & ImGuiTabBarFlags_DockNode)
+    if (tab_bar->Flags & BezGuiTabBarFlags_DockNode)
     {
-        ImGuiID id = ImHashStr(label);
+        BezGuiID id = ImHashStr(label);
         KeepAliveID(id);
         return id;
     }
     else
     {
-        ImGuiWindow* window = GImGui->CurrentWindow;
+        BezGuiWindow* window = GBezGui->CurrentWindow;
         return window->GetID(label);
     }
 }
 
-static float ImGui::TabBarCalcMaxTabWidth()
+static float BezGui::TabBarCalcMaxTabWidth()
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     return g.FontSize * 20.0f;
 }
 
-ImGuiTabItem* ImGui::TabBarFindTabByID(ImGuiTabBar* tab_bar, ImGuiID tab_id)
+BezGuiTabItem* BezGui::TabBarFindTabByID(BezGuiTabBar* tab_bar, BezGuiID tab_id)
 {
     if (tab_id != 0)
         for (int n = 0; n < tab_bar->Tabs.Size; n++)
@@ -8463,21 +8460,21 @@ ImGuiTabItem* ImGui::TabBarFindTabByID(ImGuiTabBar* tab_bar, ImGuiID tab_id)
     return NULL;
 }
 
-ImGuiTabItem* ImGui::TabBarFindTabByOrder(ImGuiTabBar* tab_bar, int order)
+BezGuiTabItem* BezGui::TabBarFindTabByOrder(BezGuiTabBar* tab_bar, int order)
 {
     if (order < 0 || order >= tab_bar->Tabs.Size)
         return NULL;
     return &tab_bar->Tabs[order];
 }
 
-ImGuiTabItem* ImGui::TabBarGetCurrentTab(ImGuiTabBar* tab_bar)
+BezGuiTabItem* BezGui::TabBarGetCurrentTab(BezGuiTabBar* tab_bar)
 {
     if (tab_bar->LastTabItemIdx < 0 || tab_bar->LastTabItemIdx >= tab_bar->Tabs.Size)
         return NULL;
     return &tab_bar->Tabs[tab_bar->LastTabItemIdx];
 }
 
-const char* ImGui::TabBarGetTabName(ImGuiTabBar* tab_bar, ImGuiTabItem* tab)
+const char* BezGui::TabBarGetTabName(BezGuiTabBar* tab_bar, BezGuiTabItem* tab)
 {
     if (tab->NameOffset == -1)
         return "N/A";
@@ -8485,21 +8482,21 @@ const char* ImGui::TabBarGetTabName(ImGuiTabBar* tab_bar, ImGuiTabItem* tab)
     return tab_bar->TabsNames.Buf.Data + tab->NameOffset;
 }
 
-void ImGui::TabBarRemoveTab(ImGuiTabBar* tab_bar, ImGuiID tab_id)
+void BezGui::TabBarRemoveTab(BezGuiTabBar* tab_bar, BezGuiID tab_id)
 {
-    if (ImGuiTabItem* tab = TabBarFindTabByID(tab_bar, tab_id))
+    if (BezGuiTabItem* tab = TabBarFindTabByID(tab_bar, tab_id))
         tab_bar->Tabs.erase(tab);
     if (tab_bar->VisibleTabId == tab_id)      { tab_bar->VisibleTabId = 0; }
     if (tab_bar->SelectedTabId == tab_id)     { tab_bar->SelectedTabId = 0; }
     if (tab_bar->NextSelectedTabId == tab_id) { tab_bar->NextSelectedTabId = 0; }
 }
 
-void ImGui::TabBarCloseTab(ImGuiTabBar* tab_bar, ImGuiTabItem* tab)
+void BezGui::TabBarCloseTab(BezGuiTabBar* tab_bar, BezGuiTabItem* tab)
 {
-    if (tab->Flags & ImGuiTabItemFlags_Button)
+    if (tab->Flags & BezGuiTabItemFlags_Button)
         return;
 
-    if ((tab->Flags & (ImGuiTabItemFlags_UnsavedDocument | ImGuiTabItemFlags_NoAssumedClosure)) == 0)
+    if ((tab->Flags & (BezGuiTabItemFlags_UnsavedDocument | BezGuiTabItemFlags_NoAssumedClosure)) == 0)
     {
 
         tab->WantClose = true;
@@ -8517,21 +8514,21 @@ void ImGui::TabBarCloseTab(ImGuiTabBar* tab_bar, ImGuiTabItem* tab)
     }
 }
 
-static float ImGui::TabBarScrollClamp(ImGuiTabBar* tab_bar, float scrolling)
+static float BezGui::TabBarScrollClamp(BezGuiTabBar* tab_bar, float scrolling)
 {
     scrolling = ImMin(scrolling, tab_bar->WidthAllTabs - tab_bar->BarRect.GetWidth());
     return ImMax(scrolling, 0.0f);
 }
 
-static void ImGui::TabBarScrollToTab(ImGuiTabBar* tab_bar, ImGuiID tab_id, ImGuiTabBarSection* sections)
+static void BezGui::TabBarScrollToTab(BezGuiTabBar* tab_bar, BezGuiID tab_id, BezGuiTabBarSection* sections)
 {
-    ImGuiTabItem* tab = TabBarFindTabByID(tab_bar, tab_id);
+    BezGuiTabItem* tab = TabBarFindTabByID(tab_bar, tab_id);
     if (tab == NULL)
         return;
-    if (tab->Flags & ImGuiTabItemFlags_SectionMask_)
+    if (tab->Flags & BezGuiTabItemFlags_SectionMask_)
         return;
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     float margin = g.FontSize * 1.0f;
     int order = TabBarGetTabOrder(tab_bar, tab);
 
@@ -8554,19 +8551,19 @@ static void ImGui::TabBarScrollToTab(ImGuiTabBar* tab_bar, ImGuiID tab_id, ImGui
     }
 }
 
-void ImGui::TabBarQueueFocus(ImGuiTabBar* tab_bar, ImGuiTabItem* tab)
+void BezGui::TabBarQueueFocus(BezGuiTabBar* tab_bar, BezGuiTabItem* tab)
 {
     tab_bar->NextSelectedTabId = tab->ID;
 }
 
-void ImGui::TabBarQueueFocus(ImGuiTabBar* tab_bar, const char* tab_name)
+void BezGui::TabBarQueueFocus(BezGuiTabBar* tab_bar, const char* tab_name)
 {
-    IM_ASSERT((tab_bar->Flags & ImGuiTabBarFlags_DockNode) == 0);
-    ImGuiID tab_id = TabBarCalcTabID(tab_bar, tab_name, NULL);
+    IM_ASSERT((tab_bar->Flags & BezGuiTabBarFlags_DockNode) == 0);
+    BezGuiID tab_id = TabBarCalcTabID(tab_bar, tab_name, NULL);
     tab_bar->NextSelectedTabId = tab_id;
 }
 
-void ImGui::TabBarQueueReorder(ImGuiTabBar* tab_bar, ImGuiTabItem* tab, int offset)
+void BezGui::TabBarQueueReorder(BezGuiTabBar* tab_bar, BezGuiTabItem* tab, int offset)
 {
     IM_ASSERT(offset != 0);
     IM_ASSERT(tab_bar->ReorderRequestTabId == 0);
@@ -8574,14 +8571,14 @@ void ImGui::TabBarQueueReorder(ImGuiTabBar* tab_bar, ImGuiTabItem* tab, int offs
     tab_bar->ReorderRequestOffset = (ImS16)offset;
 }
 
-void ImGui::TabBarQueueReorderFromMousePos(ImGuiTabBar* tab_bar, ImGuiTabItem* src_tab, ImVec2 mouse_pos)
+void BezGui::TabBarQueueReorderFromMousePos(BezGuiTabBar* tab_bar, BezGuiTabItem* src_tab, ImVec2 mouse_pos)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     IM_ASSERT(tab_bar->ReorderRequestTabId == 0);
-    if ((tab_bar->Flags & ImGuiTabBarFlags_Reorderable) == 0)
+    if ((tab_bar->Flags & BezGuiTabBarFlags_Reorderable) == 0)
         return;
 
-    const bool is_central_section = (src_tab->Flags & ImGuiTabItemFlags_SectionMask_) == 0;
+    const bool is_central_section = (src_tab->Flags & BezGuiTabItemFlags_SectionMask_) == 0;
     const float bar_offset = tab_bar->BarRect.Min.x - (is_central_section ? tab_bar->ScrollingTarget : 0);
 
     const int dir = (bar_offset + src_tab->Offset) > mouse_pos.x ? -1 : +1;
@@ -8590,10 +8587,10 @@ void ImGui::TabBarQueueReorderFromMousePos(ImGuiTabBar* tab_bar, ImGuiTabItem* s
     for (int i = src_idx; i >= 0 && i < tab_bar->Tabs.Size; i += dir)
     {
 
-        const ImGuiTabItem* dst_tab = &tab_bar->Tabs[i];
-        if (dst_tab->Flags & ImGuiTabItemFlags_NoReorder)
+        const BezGuiTabItem* dst_tab = &tab_bar->Tabs[i];
+        if (dst_tab->Flags & BezGuiTabItemFlags_NoReorder)
             break;
-        if ((dst_tab->Flags & ImGuiTabItemFlags_SectionMask_) != (src_tab->Flags & ImGuiTabItemFlags_SectionMask_))
+        if ((dst_tab->Flags & BezGuiTabItemFlags_SectionMask_) != (src_tab->Flags & BezGuiTabItemFlags_SectionMask_))
             break;
         dst_idx = i;
 
@@ -8608,38 +8605,38 @@ void ImGui::TabBarQueueReorderFromMousePos(ImGuiTabBar* tab_bar, ImGuiTabItem* s
         TabBarQueueReorder(tab_bar, src_tab, dst_idx - src_idx);
 }
 
-bool ImGui::TabBarProcessReorder(ImGuiTabBar* tab_bar)
+bool BezGui::TabBarProcessReorder(BezGuiTabBar* tab_bar)
 {
-    ImGuiTabItem* tab1 = TabBarFindTabByID(tab_bar, tab_bar->ReorderRequestTabId);
-    if (tab1 == NULL || (tab1->Flags & ImGuiTabItemFlags_NoReorder))
+    BezGuiTabItem* tab1 = TabBarFindTabByID(tab_bar, tab_bar->ReorderRequestTabId);
+    if (tab1 == NULL || (tab1->Flags & BezGuiTabItemFlags_NoReorder))
         return false;
 
     int tab2_order = TabBarGetTabOrder(tab_bar, tab1) + tab_bar->ReorderRequestOffset;
     if (tab2_order < 0 || tab2_order >= tab_bar->Tabs.Size)
         return false;
 
-    ImGuiTabItem* tab2 = &tab_bar->Tabs[tab2_order];
-    if (tab2->Flags & ImGuiTabItemFlags_NoReorder)
+    BezGuiTabItem* tab2 = &tab_bar->Tabs[tab2_order];
+    if (tab2->Flags & BezGuiTabItemFlags_NoReorder)
         return false;
-    if ((tab1->Flags & ImGuiTabItemFlags_SectionMask_) != (tab2->Flags & ImGuiTabItemFlags_SectionMask_))
+    if ((tab1->Flags & BezGuiTabItemFlags_SectionMask_) != (tab2->Flags & BezGuiTabItemFlags_SectionMask_))
         return false;
 
-    ImGuiTabItem item_tmp = *tab1;
-    ImGuiTabItem* src_tab = (tab_bar->ReorderRequestOffset > 0) ? tab1 + 1 : tab2;
-    ImGuiTabItem* dst_tab = (tab_bar->ReorderRequestOffset > 0) ? tab1 : tab2 + 1;
+    BezGuiTabItem item_tmp = *tab1;
+    BezGuiTabItem* src_tab = (tab_bar->ReorderRequestOffset > 0) ? tab1 + 1 : tab2;
+    BezGuiTabItem* dst_tab = (tab_bar->ReorderRequestOffset > 0) ? tab1 : tab2 + 1;
     const int move_count = (tab_bar->ReorderRequestOffset > 0) ? tab_bar->ReorderRequestOffset : -tab_bar->ReorderRequestOffset;
-    memmove(dst_tab, src_tab, move_count * sizeof(ImGuiTabItem));
+    memmove(dst_tab, src_tab, move_count * sizeof(BezGuiTabItem));
     *tab2 = item_tmp;
 
-    if (tab_bar->Flags & ImGuiTabBarFlags_SaveSettings)
+    if (tab_bar->Flags & BezGuiTabBarFlags_SaveSettings)
         MarkIniSettingsDirty();
     return true;
 }
 
-static ImGuiTabItem* ImGui::TabBarScrollingButtons(ImGuiTabBar* tab_bar)
+static BezGuiTabItem* BezGui::TabBarScrollingButtons(BezGuiTabBar* tab_bar)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
 
     const ImVec2 arrow_button_size(g.FontSize - 2.0f, g.FontSize + g.Style.FramePadding.y * 2.0f);
     const float scrolling_buttons_width = arrow_button_size.x * 2.0f;
@@ -8647,31 +8644,31 @@ static ImGuiTabItem* ImGui::TabBarScrollingButtons(ImGuiTabBar* tab_bar)
     const ImVec2 backup_cursor_pos = window->DC.CursorPos;
 
     int select_dir = 0;
-    ImVec4 arrow_col = g.Style.Colors[ImGuiCol_Text];
+    ImVec4 arrow_col = g.Style.Colors[BezGuiCol_Text];
     arrow_col.w *= 0.5f;
 
-    PushStyleColor(ImGuiCol_Text, arrow_col);
-    PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
-    PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
+    PushStyleColor(BezGuiCol_Text, arrow_col);
+    PushStyleColor(BezGuiCol_Button, ImVec4(0, 0, 0, 0));
+    PushItemFlag(BezGuiItemFlags_ButtonRepeat, true);
     const float backup_repeat_delay = g.IO.KeyRepeatDelay;
     const float backup_repeat_rate = g.IO.KeyRepeatRate;
     g.IO.KeyRepeatDelay = 0.250f;
     g.IO.KeyRepeatRate = 0.200f;
     float x = ImMax(tab_bar->BarRect.Min.x, tab_bar->BarRect.Max.x - scrolling_buttons_width);
     window->DC.CursorPos = ImVec2(x, tab_bar->BarRect.Min.y);
-    if (ArrowButtonEx("##<", ImGuiDir_Left, arrow_button_size, ImGuiButtonFlags_PressedOnClick))
+    if (ArrowButtonEx("##<", BezGuiDir_Left, arrow_button_size, BezGuiButtonFlags_PressedOnClick))
         select_dir = -1;
     window->DC.CursorPos = ImVec2(x + arrow_button_size.x, tab_bar->BarRect.Min.y);
-    if (ArrowButtonEx("##>", ImGuiDir_Right, arrow_button_size, ImGuiButtonFlags_PressedOnClick))
+    if (ArrowButtonEx("##>", BezGuiDir_Right, arrow_button_size, BezGuiButtonFlags_PressedOnClick))
         select_dir = +1;
     PopItemFlag();
     PopStyleColor(2);
     g.IO.KeyRepeatRate = backup_repeat_rate;
     g.IO.KeyRepeatDelay = backup_repeat_delay;
 
-    ImGuiTabItem* tab_to_scroll_to = NULL;
+    BezGuiTabItem* tab_to_scroll_to = NULL;
     if (select_dir != 0)
-        if (ImGuiTabItem* tab_item = TabBarFindTabByID(tab_bar, tab_bar->SelectedTabId))
+        if (BezGuiTabItem* tab_item = TabBarFindTabByID(tab_bar, tab_bar->SelectedTabId))
         {
             int selected_order = TabBarGetTabOrder(tab_bar, tab_item);
             int target_order = selected_order + select_dir;
@@ -8681,7 +8678,7 @@ static ImGuiTabItem* ImGui::TabBarScrollingButtons(ImGuiTabBar* tab_bar)
 
                 tab_to_scroll_to = &tab_bar->Tabs[(target_order >= 0 && target_order < tab_bar->Tabs.Size) ? target_order : selected_order];
 
-                if (tab_to_scroll_to->Flags & ImGuiTabItemFlags_Button)
+                if (tab_to_scroll_to->Flags & BezGuiTabItemFlags_Button)
                 {
                     target_order += select_dir;
                     selected_order += select_dir;
@@ -8695,30 +8692,30 @@ static ImGuiTabItem* ImGui::TabBarScrollingButtons(ImGuiTabBar* tab_bar)
     return tab_to_scroll_to;
 }
 
-static ImGuiTabItem* ImGui::TabBarTabListPopupButton(ImGuiTabBar* tab_bar)
+static BezGuiTabItem* BezGui::TabBarTabListPopupButton(BezGuiTabBar* tab_bar)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
 
     const float tab_list_popup_button_width = g.FontSize + g.Style.FramePadding.y;
     const ImVec2 backup_cursor_pos = window->DC.CursorPos;
     window->DC.CursorPos = ImVec2(tab_bar->BarRect.Min.x - g.Style.FramePadding.y, tab_bar->BarRect.Min.y);
     tab_bar->BarRect.Min.x += tab_list_popup_button_width;
 
-    ImVec4 arrow_col = g.Style.Colors[ImGuiCol_Text];
+    ImVec4 arrow_col = g.Style.Colors[BezGuiCol_Text];
     arrow_col.w *= 0.5f;
-    PushStyleColor(ImGuiCol_Text, arrow_col);
-    PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
-    bool open = BeginCombo("##v", NULL, ImGuiComboFlags_NoPreview | ImGuiComboFlags_HeightLargest);
+    PushStyleColor(BezGuiCol_Text, arrow_col);
+    PushStyleColor(BezGuiCol_Button, ImVec4(0, 0, 0, 0));
+    bool open = BeginCombo("##v", NULL, BezGuiComboFlags_NoPreview | BezGuiComboFlags_HeightLargest);
     PopStyleColor(2);
 
-    ImGuiTabItem* tab_to_select = NULL;
+    BezGuiTabItem* tab_to_select = NULL;
     if (open)
     {
         for (int tab_n = 0; tab_n < tab_bar->Tabs.Size; tab_n++)
         {
-            ImGuiTabItem* tab = &tab_bar->Tabs[tab_n];
-            if (tab->Flags & ImGuiTabItemFlags_Button)
+            BezGuiTabItem* tab = &tab_bar->Tabs[tab_n];
+            if (tab->Flags & BezGuiTabItemFlags_Button)
                 continue;
 
             const char* tab_name = TabBarGetTabName(tab_bar, tab);
@@ -8732,128 +8729,128 @@ static ImGuiTabItem* ImGui::TabBarTabListPopupButton(ImGuiTabBar* tab_bar)
     return tab_to_select;
 }
 
-bool    ImGui::BeginTabItem(const char* label, bool* p_open, ImGuiTabItemFlags flags)
+bool    BezGui::BeginTabItem(const char* label, bool* p_open, BezGuiTabItemFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
         return false;
 
-    ImGuiTabBar* tab_bar = g.CurrentTabBar;
+    BezGuiTabBar* tab_bar = g.CurrentTabBar;
     if (tab_bar == NULL)
     {
         IM_ASSERT_USER_ERROR(tab_bar, "Needs to be called between BeginTabBar() and EndTabBar()!");
         return false;
     }
-    IM_ASSERT((flags & ImGuiTabItemFlags_Button) == 0);
+    IM_ASSERT((flags & BezGuiTabItemFlags_Button) == 0);
 
     bool ret = TabItemEx(tab_bar, label, p_open, flags, NULL);
-    if (ret && !(flags & ImGuiTabItemFlags_NoPushId))
+    if (ret && !(flags & BezGuiTabItemFlags_NoPushId))
     {
-        ImGuiTabItem* tab = &tab_bar->Tabs[tab_bar->LastTabItemIdx];
+        BezGuiTabItem* tab = &tab_bar->Tabs[tab_bar->LastTabItemIdx];
         PushOverrideID(tab->ID);
     }
     return ret;
 }
 
-void    ImGui::EndTabItem()
+void    BezGui::EndTabItem()
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
         return;
 
-    ImGuiTabBar* tab_bar = g.CurrentTabBar;
+    BezGuiTabBar* tab_bar = g.CurrentTabBar;
     if (tab_bar == NULL)
     {
         IM_ASSERT_USER_ERROR(tab_bar != NULL, "Needs to be called between BeginTabBar() and EndTabBar()!");
         return;
     }
     IM_ASSERT(tab_bar->LastTabItemIdx >= 0);
-    ImGuiTabItem* tab = &tab_bar->Tabs[tab_bar->LastTabItemIdx];
-    if (!(tab->Flags & ImGuiTabItemFlags_NoPushId))
+    BezGuiTabItem* tab = &tab_bar->Tabs[tab_bar->LastTabItemIdx];
+    if (!(tab->Flags & BezGuiTabItemFlags_NoPushId))
         PopID();
 }
 
-bool    ImGui::TabItemButton(const char* label, ImGuiTabItemFlags flags)
+bool    BezGui::TabItemButton(const char* label, BezGuiTabItemFlags flags)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
         return false;
 
-    ImGuiTabBar* tab_bar = g.CurrentTabBar;
+    BezGuiTabBar* tab_bar = g.CurrentTabBar;
     if (tab_bar == NULL)
     {
         IM_ASSERT_USER_ERROR(tab_bar != NULL, "Needs to be called between BeginTabBar() and EndTabBar()!");
         return false;
     }
-    return TabItemEx(tab_bar, label, NULL, flags | ImGuiTabItemFlags_Button | ImGuiTabItemFlags_NoReorder, NULL);
+    return TabItemEx(tab_bar, label, NULL, flags | BezGuiTabItemFlags_Button | BezGuiTabItemFlags_NoReorder, NULL);
 }
 
-void    ImGui::TabItemSpacing(const char* str_id, ImGuiTabItemFlags flags, float width)
+void    BezGui::TabItemSpacing(const char* str_id, BezGuiTabItemFlags flags, float width)
 {
-    ImGuiContext& g = *GImGui;
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiContext& g = *GBezGui;
+    BezGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
         return;
 
-    ImGuiTabBar* tab_bar = g.CurrentTabBar;
+    BezGuiTabBar* tab_bar = g.CurrentTabBar;
     if (tab_bar == NULL)
     {
         IM_ASSERT_USER_ERROR(tab_bar != NULL, "Needs to be called between BeginTabBar() and EndTabBar()!");
         return;
     }
     SetNextItemWidth(width);
-    TabItemEx(tab_bar, str_id, NULL, flags | ImGuiTabItemFlags_Button | ImGuiTabItemFlags_NoReorder | ImGuiTabItemFlags_Invisible, NULL);
+    TabItemEx(tab_bar, str_id, NULL, flags | BezGuiTabItemFlags_Button | BezGuiTabItemFlags_NoReorder | BezGuiTabItemFlags_Invisible, NULL);
 }
 
-bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, ImGuiTabItemFlags flags, ImGuiWindow* docked_window)
+bool    BezGui::TabItemEx(BezGuiTabBar* tab_bar, const char* label, bool* p_open, BezGuiTabItemFlags flags, BezGuiWindow* docked_window)
 {
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     if (tab_bar->WantLayout)
     {
-        ImGuiNextItemData backup_next_item_data = g.NextItemData;
+        BezGuiNextItemData backup_next_item_data = g.NextItemData;
         TabBarLayout(tab_bar);
         g.NextItemData = backup_next_item_data;
     }
-    ImGuiWindow* window = g.CurrentWindow;
+    BezGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
         return false;
 
-    const ImGuiStyle& style = g.Style;
-    const ImGuiID id = TabBarCalcTabID(tab_bar, label, docked_window);
+    const BezGuiStyle& style = g.Style;
+    const BezGuiID id = TabBarCalcTabID(tab_bar, label, docked_window);
 
-    IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
+    BEZGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
     if (p_open && !*p_open)
     {
-        ItemAdd(ImRect(), id, NULL, ImGuiItemFlags_NoNav);
+        ItemAdd(ImRect(), id, NULL, BezGuiItemFlags_NoNav);
         return false;
     }
 
-    IM_ASSERT(!p_open || !(flags & ImGuiTabItemFlags_Button));
-    IM_ASSERT((flags & (ImGuiTabItemFlags_Leading | ImGuiTabItemFlags_Trailing)) != (ImGuiTabItemFlags_Leading | ImGuiTabItemFlags_Trailing));
+    IM_ASSERT(!p_open || !(flags & BezGuiTabItemFlags_Button));
+    IM_ASSERT((flags & (BezGuiTabItemFlags_Leading | BezGuiTabItemFlags_Trailing)) != (BezGuiTabItemFlags_Leading | BezGuiTabItemFlags_Trailing));
 
-    if (flags & ImGuiTabItemFlags_NoCloseButton)
+    if (flags & BezGuiTabItemFlags_NoCloseButton)
         p_open = NULL;
     else if (p_open == NULL)
-        flags |= ImGuiTabItemFlags_NoCloseButton;
+        flags |= BezGuiTabItemFlags_NoCloseButton;
 
-    ImGuiTabItem* tab = TabBarFindTabByID(tab_bar, id);
+    BezGuiTabItem* tab = TabBarFindTabByID(tab_bar, id);
     bool tab_is_new = false;
     if (tab == NULL)
     {
-        tab_bar->Tabs.push_back(ImGuiTabItem());
+        tab_bar->Tabs.push_back(BezGuiTabItem());
         tab = &tab_bar->Tabs.back();
         tab->ID = id;
         tab_bar->TabsAddedNew = tab_is_new = true;
     }
     tab_bar->LastTabItemIdx = (ImS16)tab_bar->Tabs.index_from_ptr(tab);
 
-    ImVec2 size = TabItemCalcSize(label, (p_open != NULL) || (flags & ImGuiTabItemFlags_UnsavedDocument));
+    ImVec2 size = TabItemCalcSize(label, (p_open != NULL) || (flags & BezGuiTabItemFlags_UnsavedDocument));
     tab->RequestedWidth = -1.0f;
-    if (g.NextItemData.HasFlags & ImGuiNextItemDataFlags_HasWidth)
+    if (g.NextItemData.HasFlags & BezGuiNextItemDataFlags_HasWidth)
         size.x = tab->RequestedWidth = g.NextItemData.Width;
     if (tab_is_new)
         tab->Width = ImMax(1.0f, size.x);
@@ -8861,10 +8858,10 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
     tab->BeginOrder = tab_bar->TabsActiveCount++;
 
     const bool tab_bar_appearing = (tab_bar->PrevFrameVisible + 1 < g.FrameCount);
-    const bool tab_bar_focused = (tab_bar->Flags & ImGuiTabBarFlags_IsFocused) != 0;
+    const bool tab_bar_focused = (tab_bar->Flags & BezGuiTabBarFlags_IsFocused) != 0;
     const bool tab_appearing = (tab->LastFrameVisible + 1 < g.FrameCount);
-    const bool tab_just_unsaved = (flags & ImGuiTabItemFlags_UnsavedDocument) && !(tab->Flags & ImGuiTabItemFlags_UnsavedDocument);
-    const bool is_tab_button = (flags & ImGuiTabItemFlags_Button) != 0;
+    const bool tab_just_unsaved = (flags & BezGuiTabItemFlags_UnsavedDocument) && !(tab->Flags & BezGuiTabItemFlags_UnsavedDocument);
+    const bool is_tab_button = (flags & BezGuiTabItemFlags_Button) != 0;
     tab->LastFrameVisible = g.FrameCount;
     tab->Flags = flags;
 
@@ -8880,10 +8877,10 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
 
     if (!is_tab_button)
     {
-        if (tab_appearing && (tab_bar->Flags & ImGuiTabBarFlags_AutoSelectNewTabs) && tab_bar->NextSelectedTabId == 0)
+        if (tab_appearing && (tab_bar->Flags & BezGuiTabBarFlags_AutoSelectNewTabs) && tab_bar->NextSelectedTabId == 0)
             if (!tab_bar_appearing || tab_bar->SelectedTabId == 0)
                 TabBarQueueFocus(tab_bar, tab);
-        if ((flags & ImGuiTabItemFlags_SetSelected) && (tab_bar->SelectedTabId != id))
+        if ((flags & BezGuiTabItemFlags_SetSelected) && (tab_bar->SelectedTabId != id))
             TabBarQueueFocus(tab_bar, tab);
     }
 
@@ -8892,12 +8889,12 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
         tab_bar->VisibleTabWasSubmitted = true;
 
     if (!tab_contents_visible && tab_bar->SelectedTabId == 0 && tab_bar_appearing)
-        if (tab_bar->Tabs.Size == 1 && !(tab_bar->Flags & ImGuiTabBarFlags_AutoSelectNewTabs))
+        if (tab_bar->Tabs.Size == 1 && !(tab_bar->Flags & BezGuiTabBarFlags_AutoSelectNewTabs))
             tab_contents_visible = true;
 
     if (tab_appearing && (!tab_bar_appearing || tab_is_new))
     {
-        ItemAdd(ImRect(), id, NULL, ImGuiItemFlags_NoNav);
+        ItemAdd(ImRect(), id, NULL, BezGuiItemFlags_NoNav);
         if (is_tab_button)
             return false;
         return tab_contents_visible;
@@ -8908,7 +8905,7 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
 
     const ImVec2 backup_main_cursor_pos = window->DC.CursorPos;
 
-    const bool is_central_section = (tab->Flags & ImGuiTabItemFlags_SectionMask_) == 0;
+    const bool is_central_section = (tab->Flags & BezGuiTabItemFlags_SectionMask_) == 0;
     size.x = tab->Width;
     if (is_central_section)
         window->DC.CursorPos = tab_bar->BarRect.Min + ImVec2(IM_TRUNC(tab->Offset - tab_bar->ScrollingAnim), 0.0f);
@@ -8933,11 +8930,11 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
         return tab_contents_visible;
     }
 
-    ImGuiButtonFlags button_flags = ((is_tab_button ? ImGuiButtonFlags_PressedOnClickRelease : ImGuiButtonFlags_PressedOnClick) | ImGuiButtonFlags_AllowOverlap);
+    BezGuiButtonFlags button_flags = ((is_tab_button ? BezGuiButtonFlags_PressedOnClickRelease : BezGuiButtonFlags_PressedOnClick) | BezGuiButtonFlags_AllowOverlap);
     if (g.DragDropActive)
-        button_flags |= ImGuiButtonFlags_PressedOnDragDropHold;
+        button_flags |= BezGuiButtonFlags_PressedOnDragDropHold;
     bool hovered, held, pressed;
-    if (flags & ImGuiTabItemFlags_Invisible)
+    if (flags & BezGuiTabItemFlags_Invisible)
         hovered = held = pressed = false;
     else
         pressed = ButtonBehavior(bb, id, &hovered, &held, button_flags);
@@ -8946,7 +8943,7 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
 
     if (held && !tab_appearing && IsMouseDragging(0))
     {
-        if (!g.DragDropActive && (tab_bar->Flags & ImGuiTabBarFlags_Reorderable))
+        if (!g.DragDropActive && (tab_bar->Flags & BezGuiTabBarFlags_Reorderable))
         {
 
             if (g.IO.MouseDelta.x < 0.0f && g.IO.MousePos.x < bb.Min.x)
@@ -8966,22 +8963,22 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
 
         bb.Max.x = bb.Min.x + IM_TRUNC(ImLerp(bb.GetWidth(), tab->ContentWidth, ImSaturate((g.HoveredIdNotActiveTimer - 0.40f) * 6.0f)));
         display_draw_list = GetForegroundDrawList(window);
-        TabItemBackground(display_draw_list, bb, flags, GetColorU32(ImGuiCol_TitleBgActive));
+        TabItemBackground(display_draw_list, bb, flags, GetColorU32(BezGuiCol_TitleBgActive));
     }
 #endif
 
-    const bool is_visible = (g.LastItemData.StatusFlags & ImGuiItemStatusFlags_Visible) && !(flags & ImGuiTabItemFlags_Invisible);
+    const bool is_visible = (g.LastItemData.StatusFlags & BezGuiItemStatusFlags_Visible) && !(flags & BezGuiTabItemFlags_Invisible);
     if (is_visible)
     {
         ImDrawList* display_draw_list = window->DrawList;
-        const ImU32 tab_col = GetColorU32((held || hovered) ? ImGuiCol_TabHovered : tab_contents_visible ? (tab_bar_focused ? ImGuiCol_TabSelected : ImGuiCol_TabDimmedSelected) : (tab_bar_focused ? ImGuiCol_Tab : ImGuiCol_TabDimmed));
+        const ImU32 tab_col = GetColorU32((held || hovered) ? BezGuiCol_TabHovered : tab_contents_visible ? (tab_bar_focused ? BezGuiCol_TabSelected : BezGuiCol_TabDimmedSelected) : (tab_bar_focused ? BezGuiCol_Tab : BezGuiCol_TabDimmed));
         TabItemBackground(display_draw_list, bb, flags, tab_col);
-        if (tab_contents_visible && (tab_bar->Flags & ImGuiTabBarFlags_DrawSelectedOverline) && style.TabBarOverlineSize > 0.0f)
+        if (tab_contents_visible && (tab_bar->Flags & BezGuiTabBarFlags_DrawSelectedOverline) && style.TabBarOverlineSize > 0.0f)
         {
 
             ImVec2 tl = bb.GetTL() + ImVec2(0, 1.0f * g.CurrentDpiScale);
             ImVec2 tr = bb.GetTR() + ImVec2(0, 1.0f * g.CurrentDpiScale);
-            ImU32 overline_col = GetColorU32(tab_bar_focused ? ImGuiCol_TabSelectedOverline : ImGuiCol_TabDimmedSelectedOverline);
+            ImU32 overline_col = GetColorU32(tab_bar_focused ? BezGuiCol_TabSelectedOverline : BezGuiCol_TabDimmedSelectedOverline);
             if (style.TabRounding > 0.0f)
             {
                 float rounding = style.TabRounding;
@@ -8996,17 +8993,17 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
         }
         RenderNavCursor(bb, id);
 
-        const bool hovered_unblocked = IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByPopup);
+        const bool hovered_unblocked = IsItemHovered(BezGuiHoveredFlags_AllowWhenBlockedByPopup);
         if (tab_bar->SelectedTabId != tab->ID && hovered_unblocked && (IsMouseClicked(1) || IsMouseReleased(1)) && !is_tab_button)
             TabBarQueueFocus(tab_bar, tab);
 
-        if (tab_bar->Flags & ImGuiTabBarFlags_NoCloseWithMiddleMouseButton)
-            flags |= ImGuiTabItemFlags_NoCloseWithMiddleMouseButton;
+        if (tab_bar->Flags & BezGuiTabBarFlags_NoCloseWithMiddleMouseButton)
+            flags |= BezGuiTabItemFlags_NoCloseWithMiddleMouseButton;
 
-        const ImGuiID close_button_id = p_open ? GetIDWithSeed("#CLOSE", NULL, id) : 0;
+        const BezGuiID close_button_id = p_open ? GetIDWithSeed("#CLOSE", NULL, id) : 0;
         bool just_closed;
         bool text_clipped;
-        TabItemLabelAndCloseButton(display_draw_list, bb, tab_just_unsaved ? (flags & ~ImGuiTabItemFlags_UnsavedDocument) : flags, tab_bar->FramePadding, label, id, close_button_id, tab_contents_visible, &just_closed, &text_clipped);
+        TabItemLabelAndCloseButton(display_draw_list, bb, tab_just_unsaved ? (flags & ~BezGuiTabItemFlags_UnsavedDocument) : flags, tab_bar->FramePadding, label, id, close_button_id, tab_contents_visible, &just_closed, &text_clipped);
         if (just_closed && p_open != NULL)
         {
             *p_open = false;
@@ -9014,7 +9011,7 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
         }
 
         if (text_clipped && g.HoveredId == id && !held)
-            if (!(tab_bar->Flags & ImGuiTabBarFlags_NoTooltip) && !(tab->Flags & ImGuiTabItemFlags_NoTooltip))
+            if (!(tab_bar->Flags & BezGuiTabBarFlags_NoTooltip) && !(tab->Flags & BezGuiTabItemFlags_NoTooltip))
                 SetItemTooltip("%.*s", (int)(FindRenderedTextEnd(label) - label), label);
     }
 
@@ -9028,22 +9025,22 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
     return tab_contents_visible;
 }
 
-void    ImGui::SetTabItemClosed(const char* label)
+void    BezGui::SetTabItemClosed(const char* label)
 {
-    ImGuiContext& g = *GImGui;
-    bool is_within_manual_tab_bar = g.CurrentTabBar && !(g.CurrentTabBar->Flags & ImGuiTabBarFlags_DockNode);
+    BezGuiContext& g = *GBezGui;
+    bool is_within_manual_tab_bar = g.CurrentTabBar && !(g.CurrentTabBar->Flags & BezGuiTabBarFlags_DockNode);
     if (is_within_manual_tab_bar)
     {
-        ImGuiTabBar* tab_bar = g.CurrentTabBar;
-        ImGuiID tab_id = TabBarCalcTabID(tab_bar, label, NULL);
-        if (ImGuiTabItem* tab = TabBarFindTabByID(tab_bar, tab_id))
+        BezGuiTabBar* tab_bar = g.CurrentTabBar;
+        BezGuiID tab_id = TabBarCalcTabID(tab_bar, label, NULL);
+        if (BezGuiTabItem* tab = TabBarFindTabByID(tab_bar, tab_id))
             tab->WantClose = true;
     }
 }
 
-ImVec2 ImGui::TabItemCalcSize(const char* label, bool has_close_button_or_unsaved_marker)
+ImVec2 BezGui::TabItemCalcSize(const char* label, bool has_close_button_or_unsaved_marker)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     ImVec2 label_size = CalcTextSize(label, NULL, true);
     ImVec2 size = ImVec2(label_size.x + g.Style.FramePadding.x, label_size.y + g.Style.FramePadding.y * 2.0f);
     if (has_close_button_or_unsaved_marker)
@@ -9053,20 +9050,20 @@ ImVec2 ImGui::TabItemCalcSize(const char* label, bool has_close_button_or_unsave
     return ImVec2(ImMin(size.x, TabBarCalcMaxTabWidth()), size.y);
 }
 
-ImVec2 ImGui::TabItemCalcSize(ImGuiWindow*)
+ImVec2 BezGui::TabItemCalcSize(BezGuiWindow*)
 {
     IM_ASSERT(0);
     return ImVec2(0.0f, 0.0f);
 }
 
-void ImGui::TabItemBackground(ImDrawList* draw_list, const ImRect& bb, ImGuiTabItemFlags flags, ImU32 col)
+void BezGui::TabItemBackground(ImDrawList* draw_list, const ImRect& bb, BezGuiTabItemFlags flags, ImU32 col)
 {
 
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     const float width = bb.GetWidth();
     IM_UNUSED(flags);
     IM_ASSERT(width > 0.0f);
-    const float rounding = ImMax(0.0f, ImMin((flags & ImGuiTabItemFlags_Button) ? g.Style.FrameRounding : g.Style.TabRounding, width * 0.5f - 1.0f));
+    const float rounding = ImMax(0.0f, ImMin((flags & BezGuiTabItemFlags_Button) ? g.Style.FrameRounding : g.Style.TabRounding, width * 0.5f - 1.0f));
     const float y1 = bb.Min.y + 1.0f;
     const float y2 = bb.Max.y - g.Style.TabBarBorderSize;
     draw_list->PathLineTo(ImVec2(bb.Min.x, y2));
@@ -9080,13 +9077,13 @@ void ImGui::TabItemBackground(ImDrawList* draw_list, const ImRect& bb, ImGuiTabI
         draw_list->PathArcToFast(ImVec2(bb.Min.x + rounding + 0.5f, y1 + rounding + 0.5f), rounding, 6, 9);
         draw_list->PathArcToFast(ImVec2(bb.Max.x - rounding - 0.5f, y1 + rounding + 0.5f), rounding, 9, 12);
         draw_list->PathLineTo(ImVec2(bb.Max.x - 0.5f, y2));
-        draw_list->PathStroke(GetColorU32(ImGuiCol_Border), 0, g.Style.TabBorderSize);
+        draw_list->PathStroke(GetColorU32(BezGuiCol_Border), 0, g.Style.TabBorderSize);
     }
 }
 
-void ImGui::TabItemLabelAndCloseButton(ImDrawList* draw_list, const ImRect& bb, ImGuiTabItemFlags flags, ImVec2 frame_padding, const char* label, ImGuiID tab_id, ImGuiID close_button_id, bool is_contents_visible, bool* out_just_closed, bool* out_text_clipped)
+void BezGui::TabItemLabelAndCloseButton(ImDrawList* draw_list, const ImRect& bb, BezGuiTabItemFlags flags, ImVec2 frame_padding, const char* label, BezGuiID tab_id, BezGuiID close_button_id, bool is_contents_visible, bool* out_just_closed, bool* out_text_clipped)
 {
-    ImGuiContext& g = *GImGui;
+    BezGuiContext& g = *GBezGui;
     ImVec2 label_size = CalcTextSize(label, NULL, true);
 
     if (out_just_closed)
@@ -9127,20 +9124,20 @@ void ImGui::TabItemLabelAndCloseButton(ImDrawList* draw_list, const ImRect& bb, 
             close_button_visible = (g.Style.TabCloseButtonMinWidthUnselected < 0.0f) ? true : (is_hovered && bb.GetWidth() >= ImMax(button_sz, g.Style.TabCloseButtonMinWidthUnselected));
     }
 
-    const bool unsaved_marker_visible = (flags & ImGuiTabItemFlags_UnsavedDocument) != 0 && (button_pos.x + button_sz <= bb.Max.x) && (!close_button_visible || !is_hovered);
+    const bool unsaved_marker_visible = (flags & BezGuiTabItemFlags_UnsavedDocument) != 0 && (button_pos.x + button_sz <= bb.Max.x) && (!close_button_visible || !is_hovered);
     if (unsaved_marker_visible)
     {
         const ImRect bullet_bb(button_pos, button_pos + ImVec2(button_sz, button_sz));
-        RenderBullet(draw_list, bullet_bb.GetCenter(), GetColorU32(ImGuiCol_Text));
+        RenderBullet(draw_list, bullet_bb.GetCenter(), GetColorU32(BezGuiCol_Text));
     }
     else if (close_button_visible)
     {
-        ImGuiLastItemData last_item_backup = g.LastItemData;
+        BezGuiLastItemData last_item_backup = g.LastItemData;
         if (CloseButton(close_button_id, button_pos))
             close_button_pressed = true;
         g.LastItemData = last_item_backup;
 
-        if (is_hovered && !(flags & ImGuiTabItemFlags_NoCloseWithMiddleMouseButton) && IsMouseClicked(2))
+        if (is_hovered && !(flags & BezGuiTabItemFlags_NoCloseWithMiddleMouseButton) && IsMouseClicked(2))
             close_button_pressed = true;
     }
 

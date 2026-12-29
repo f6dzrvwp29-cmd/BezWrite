@@ -2,7 +2,7 @@
 #include "Overlay.hpp"
 #include "menu.hpp"
 #include "BezGUI.hpp"
-#include "imgui_internal.h"
+#include "bezgui_internal.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
