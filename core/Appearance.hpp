@@ -15,17 +15,19 @@ struct Appearance {
     int palette=1;
     int mode=0; // 0 = OLED, 1 = light.
     int motion=2; // Retained for v3 compatibility; the loader always uses expressive motion.
+    int language=0; // 0 = Russian, 1 = English.
     bool ambient=true;
 };
 inline Appearance sanitizeAppearance(Appearance value) {
     if(value.palette<0||value.palette>4)value.palette=1;
     if(value.mode<0||value.mode>1)value.mode=0;
     value.motion=2;
+    if(value.language<0||value.language>1)value.language=0;
     return value;
 }
 inline std::string serializeAppearance(Appearance value) {
     value=sanitizeAppearance(value);
-    return "bezwrite-appearance-3 "+std::to_string(value.palette)+" "+std::to_string(value.mode)+" "+std::to_string(value.motion)+" "+(value.ambient?"1":"0")+"\n";
+    return "bezwrite-appearance-4 "+std::to_string(value.palette)+" "+std::to_string(value.mode)+" "+std::to_string(value.motion)+" "+(value.ambient?"1":"0")+" "+std::to_string(value.language)+"\n";
 }
 inline std::optional<Appearance> parseAppearance(std::string_view text) {
     if(text.size()>1024)return std::nullopt;
@@ -41,6 +43,10 @@ inline std::optional<Appearance> parseAppearance(std::string_view text) {
     }else if(version=="bezwrite-appearance-3") {
         int ambient=0;
         if(!(input>>value.motion>>ambient)||value.mode<0||value.mode>2||value.motion<0||value.motion>2||ambient<0||ambient>1)return std::nullopt;
+        value.ambient=ambient==1;
+    }else if(version=="bezwrite-appearance-4") {
+        int ambient=0;
+        if(!(input>>value.motion>>ambient>>value.language)||value.mode<0||value.mode>2||value.motion<0||value.motion>2||ambient<0||ambient>1||value.language<0||value.language>1)return std::nullopt;
         value.ambient=ambient==1;
     }else return std::nullopt;
     if(input>>extra)return std::nullopt;
