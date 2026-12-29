@@ -301,8 +301,7 @@ void MDApplyTheme(UIView* view){
     UIImageView* mark=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"LoaderIcon"]];mark.translatesAutoresizingMaskIntoConstraints=NO;mark.contentMode=UIViewContentModeScaleAspectFit;mark.layer.cornerRadius=14;mark.layer.cornerCurve=kCACornerCurveContinuous;mark.clipsToBounds=YES;[mark.widthAnchor constraintEqualToConstant:56].active=YES;[mark.heightAnchor constraintEqualToConstant:56].active=YES;
     UILabel* brand=MDText(@"BezWrite",26,UIFontWeightBold,0xE6E0E9);
     NSString* version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"";
-    NSString* revision=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]?:@"";
-    UILabel* build=MDText([NSString stringWithFormat:@"%@ (%@)",version,revision],12,UIFontWeightMedium,0x938F99);
+    UILabel* build=MDText(version,12,UIFontWeightMedium,0x938F99);
     UIStackView* header=[[UIStackView alloc]initWithArrangedSubviews:@[mark,MDColumn(@[brand,build],3)]];header.spacing=14;header.alignment=UIStackViewAlignmentCenter;header.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:header];
     _tabs=[[MDPillSelector alloc]initWithTitles:@[@"Запуск",@"Оформление"] symbols:@[@"play.fill",@"gearshape"] compact:YES];_tabs.accessibilityIdentifier=@"loader.navigation";_tabs.selectedSegmentIndex=0;_tabs.translatesAutoresizingMaskIntoConstraints=NO;[_tabs addTarget:self action:@selector(switchTab) forControlEvents:UIControlEventValueChanged];[self.view addSubview:_tabs];
     _launchScroll=[UIScrollView new];_themeScroll=[UIScrollView new];

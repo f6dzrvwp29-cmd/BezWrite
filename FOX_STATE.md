@@ -1,6 +1,9 @@
-# Current task: source export 0.4.3 (13), no build
+# Current task: source export 0.4.3, no build
 
 Owner requested the latest source and version 0.4.3, explicitly no compilation.
+Follow-up: display only 0.4.3 with no parenthesized build suffix. Both bundle
+version fields now read 0.4.3; loader renders only the short version.
+Deliver the updated source archive as 0.4.3.zip; do not build.
 Base: 2d9501a232a729d5738e05cf2b5aa5b540c09eed on the existing feature branch.
 All 117 base files verified against Git blob identities before editing; source
 export excludes local .build, dist, compiled artifacts, uploads and credentials.

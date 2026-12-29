@@ -32,7 +32,7 @@ class AppArchiveChecks(unittest.TestCase):
         temporary=ROOT/'.build';temporary.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=temporary) as temp:
             base=Path(temp);app=base/'BezWrite.app';app.mkdir()
-            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.3','CFBundleVersion':'13'}))
+            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.3','CFBundleVersion':'0.4.3'}))
             for name,binary,valid in [('thin',macho(),False),('fat32',universal(),True),('fat64',universal(True),True)]:
                 with self.subTest(format=name):
                     executable=app/'BezWrite';executable.write_bytes(binary);executable.chmod(0o755)
@@ -75,7 +75,7 @@ class AppArchiveChecks(unittest.TestCase):
         temporary=ROOT/'.build';temporary.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=temporary) as temp:
             base=Path(temp);app=base/'BezWrite.app';app.mkdir()
-            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.3','CFBundleVersion':'13'}))
+            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.3','CFBundleVersion':'0.4.3'}))
             # Archive fixture only; this Mach-O header is not executable game code.
             binary=struct.pack('<8I',0xfeedfacf,0x0100000c,0,2,1,24,0,0)+struct.pack('<6I',0x32,24,2,15<<16,17<<16,0)
             (app/'BezWrite').write_bytes(binary);(app/'BezWrite').chmod(0o755)
@@ -98,7 +98,7 @@ class AppArchiveChecks(unittest.TestCase):
         temporary=ROOT/'.build';temporary.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=temporary) as temp:
             base=Path(temp);app=base/'BezWrite.app';app.mkdir()
-            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.3','CFBundleVersion':'13'}))
+            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.3','CFBundleVersion':'0.4.3'}))
             out=base/'out'
             done=subprocess.run([sys.executable,str(BUILDER),str(app),str(out)],capture_output=True,text=True)
             self.assertNotEqual(done.returncode,0)
