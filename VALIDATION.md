@@ -20,6 +20,8 @@
 - Appearance v4 adds persisted `language` (`0 = Russian`, `1 = English`) while
   v1/v2/v3 settings load with Russian as the safe default. The loader settings
   tab and read-only HUD use the same language and accent state.
+- Project UI code now enters through the `BezGUI` facade in `ui/BezGUI.hpp`;
+  vendored Dear ImGui sources remain unchanged behind that facade.
 - `git diff --check`: exit 0. Контрольные суммы исходников обновляются перед push.
 
 ## CI

@@ -67,8 +67,15 @@ UIKit loader
                               ├─ ProfileLoader / UUID gate
                               ├─ CaptureWorker / snapshot consistency
                               ├─ RecoveredRemaster or generic decoder
-                              └─ ImGui → Metal → read-only HUD
+                               └─ BezGUI → Metal → read-only HUD
 ```
+
+### BezGUI
+
+Project UI code uses the `BezGUI` facade in `ui/BezGUI.hpp`. Dear ImGui remains
+vendored behind that facade so the upstream implementation, ABI, and required
+MIT attribution stay intact. The menu has no independent accent picker: its
+accent follows the loader's persisted Settings state.
 
 ## Build
 
