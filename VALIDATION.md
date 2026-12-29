@@ -9,8 +9,8 @@
 - `TMPDIR="$PWD/.build/tmp" make -j4 verify`: exit 0. C++-наборы startup/readiness,
   worker, decoder, UI/overlay, настройки и границы памяти; статический аудит PASS;
   Python unittest: 7 tests, OK.
-- Новые проверки Appearance: формат v3, round-trip всех параметров, сохранение
-  старого AMOLED при миграции v2, отклонение неверных motion/ambient, отдельная
+- Новые проверки Appearance: формат v3, round-trip тем и параметров, сохранение
+  старого OLED при миграции v2, отклонение неверных motion/ambient, отдельная
   тёмная палитра и приоритет системного Reduce Motion.
 - Workflow прочитан YAML-парсером, shell-этапы проверены через `bash -n`.
   Проверено, что upload-artifact остался один и его path — `dist/*.tipa`.
