@@ -64,6 +64,13 @@ void startupChecks(){
     require(expressive&&expressive->palette==3&&expressive->mode==0&&expressive->motion==2&&!expressive->ambient,"expressive appearance restores OLED theme and ambient option");
     auto expressiveRoundTrip=parseAppearance(serializeAppearance(*expressive));
     require(expressiveRoundTrip&&expressiveRoundTrip->mode==0&&expressiveRoundTrip->motion==2&&!expressiveRoundTrip->ambient,"expressive settings survive serialization");
+    Appearance english=appearance;english.language=1;
+    auto englishRoundTrip=parseAppearance(serializeAppearance(english));
+    require(englishRoundTrip&&englishRoundTrip->language==1&&englishRoundTrip->palette==2&&englishRoundTrip->mode==1,"language and accent survive appearance serialization");
+    auto explicitEnglish=parseAppearance("bezwrite-appearance-4 2 1 2 1 1");
+    require(explicitEnglish&&explicitEnglish->language==1,"appearance v4 accepts English");
+    require(parseAppearance("bezwrite-appearance-3 2 1 2 1")&&parseAppearance("bezwrite-appearance-3 2 1 2 1")->language==0,"legacy appearance defaults to Russian");
+    require(!parseAppearance("bezwrite-appearance-4 1 0 2 1 3"),"invalid language is rejected");
     require(!parseAppearance("bezwrite-appearance-3 1 2 9 1"),"invalid animation intensity is rejected");
     require(!parseAppearance("bezwrite-appearance-3 1 2 2 8"),"ambient toggle must be boolean");
     auto previousAppearance=parseAppearance("bezwrite-appearance-2 2 0");
