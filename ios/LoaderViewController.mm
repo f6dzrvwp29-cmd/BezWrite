@@ -333,6 +333,7 @@ void MDApplyTheme(UIView* view){
 
 @interface MDStartControl:UIControl
 - (void)setBusy:(BOOL)busy;
+- (void)setLanguageEnglish:(BOOL)english;
 - (void)refreshTheme;
 - (void)setAnimating:(BOOL)active;
 @end
@@ -342,6 +343,7 @@ void MDApplyTheme(UIView* view){
     MDLoadingGlyph* _activity;
     CAGradientLayer* _sheen;
     BOOL _busy,_motionActive;
+    BOOL _languageEnglish;
 }
 - (instancetype)initWithFrame:(CGRect)frame {
     if((self=[super initWithFrame:frame])){
@@ -392,9 +394,12 @@ void MDApplyTheme(UIView* view){
 - (void)cancelTrackingWithEvent:(UIEvent*)event {self.highlighted=NO;}
 - (BOOL)accessibilityActivate {if(!self.enabled)return NO;[self sendActionsForControlEvents:UIControlEventTouchUpInside];return YES;}
 - (void)setBusy:(BOOL)busy {
-    _busy=busy;self.enabled=!busy;_play.hidden=busy;_caption.text=busy?@"Загрузка":@"Load";
-    self.accessibilityLabel=busy?@"Операция выполняется":@"Load. Запустить Standoff 2";
+    _busy=busy;self.enabled=!busy;_play.hidden=busy;_caption.text=busy?(_languageEnglish?@"Loading":@"Загрузка"): @"Load";
+    self.accessibilityLabel=busy?(_languageEnglish?@"Operation in progress":@"Операция выполняется"):(_languageEnglish?@"Load. Launch Standoff 2":@"Load. Запустить Standoff 2");
     self.accessibilityTraits=UIAccessibilityTraitButton|(busy?UIAccessibilityTraitNotEnabled:0);[self setAnimating:_motionActive];
+}
+- (void)setLanguageEnglish:(BOOL)english {
+    _languageEnglish=english;[self setBusy:_busy];
 }
 @end
 
@@ -414,6 +419,15 @@ void MDApplyTheme(UIView* view){
     MDPillSelector* _language;
     UISwitch* _ambient;
     UILabel* _appearanceStatus;
+    UILabel* _eyebrow;
+    UILabel* _subtitle;
+    UILabel* _themeTitleLabel;
+    UILabel* _themeHintLabel;
+    UILabel* _accentLabel;
+    UILabel* _modeLabel;
+    UILabel* _languageLabel;
+    UILabel* _motionHintLabel;
+    UILabel* _ambientLabel;
     UILabel* _stageTitle;
     UILabel* _stageDetail;
     MDStartControl* _start;
@@ -449,10 +463,10 @@ void MDApplyTheme(UIView* view){
 
     _emblem=[MDEmblem new];UIView* markRow=[UIView new];markRow.translatesAutoresizingMaskIntoConstraints=NO;[markRow.heightAnchor constraintEqualToConstant:108].active=YES;[markRow addSubview:_emblem];
     [NSLayoutConstraint activateConstraints:@[[_emblem.leadingAnchor constraintEqualToAnchor:markRow.leadingAnchor],[_emblem.centerYAnchor constraintEqualToAnchor:markRow.centerYAnchor]]];
-    UILabel* eyebrow=MDText(@"ПАНЕЛЬ ЗАПУСКА",11,UIFontWeightSemibold,0xCAC4D0);
+    _eyebrow=MDText(@"ПАНЕЛЬ ЗАПУСКА",11,UIFontWeightSemibold,0xCAC4D0);
     UILabel* title=MDText(@"BezWrite",46,UIFontWeightBold,0xE6E0E9);title.adjustsFontSizeToFitWidth=YES;title.minimumScaleFactor=.6;title.numberOfLines=1;
-    UILabel* subtitle=MDText(@"Запуск Standoff 2",19,UIFontWeightRegular,0xCAC4D0);
-    UIStackView* heading=MDColumn(@[eyebrow,title,subtitle],8);[heading setCustomSpacing:10 afterView:eyebrow];
+    _subtitle=MDText(@"Запуск Standoff 2",19,UIFontWeightRegular,0xCAC4D0);
+    UIStackView* heading=MDColumn(@[_eyebrow,title,_subtitle],8);[heading setCustomSpacing:10 afterView:_eyebrow];
     _start=[MDStartControl new];[_start.heightAnchor constraintGreaterThanOrEqualToConstant:82].active=YES;[_start addTarget:self action:@selector(start) forControlEvents:UIControlEventTouchUpInside];
     _stageTitle=MDText(@"",16,UIFontWeightSemibold,0xE6E0E9);_stageDetail=MDText(@"",13,UIFontWeightRegular,0xCAC4D0);
     _status=MDColumn(@[_stageTitle,_stageDetail],5);_status.hidden=YES;_status.accessibilityIdentifier=@"loader.status";
@@ -461,18 +475,23 @@ void MDApplyTheme(UIView* view){
     [NSLayoutConstraint activateConstraints:@[[launchContent.leadingAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.leadingAnchor],[launchContent.trailingAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.trailingAnchor],[launchContent.topAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.topAnchor],[launchContent.bottomAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.bottomAnchor],[launchContent.widthAnchor constraintEqualToAnchor:_launchScroll.frameLayoutGuide.widthAnchor],[launchContent.heightAnchor constraintGreaterThanOrEqualToAnchor:_launchScroll.frameLayoutGuide.heightAnchor],[_hero.leadingAnchor constraintEqualToAnchor:launchContent.leadingAnchor constant:28],[_hero.trailingAnchor constraintEqualToAnchor:launchContent.trailingAnchor constant:-28],[_hero.topAnchor constraintEqualToAnchor:launchContent.topAnchor constant:42],[_hero.bottomAnchor constraintLessThanOrEqualToAnchor:launchContent.bottomAnchor constant:-24]]];
     NSLayoutConstraint* fill=[launchContent.heightAnchor constraintEqualToAnchor:_launchScroll.frameLayoutGuide.heightAnchor];fill.priority=UILayoutPriorityDefaultLow;fill.active=YES;
 
-    UILabel* themeTitle=MDText(MDLocalized(@"Настройки",@"Settings"),36,UIFontWeightBold,0xE6E0E9);
-    UILabel* themeHint=MDText(MDLocalized(@"Цвет, язык и выразительное движение.",@"Color, language and expressive motion."),15,UIFontWeightRegular,0xCAC4D0);
+    _themeTitleLabel=MDText(MDLocalized(@"Настройки",@"Settings"),36,UIFontWeightBold,0xE6E0E9);
+    _themeHintLabel=MDText(MDLocalized(@"Цвет, язык и выразительное движение.",@"Color, language and expressive motion."),15,UIFontWeightRegular,0xCAC4D0);
     _themePalette=[MDAccentPicker new];_themePalette.selectedSegmentIndex=_appearance.palette;_themePalette.accessibilityIdentifier=@"loader.accent";
     _themeMode=[[MDPillSelector alloc]initWithTitles:@[@"OLED",MDLocalized(@"Светлая",@"Light")] symbols:@[@"circle.lefthalf.filled",@"sun.max.fill"] compact:NO];_themeMode.selectedSegmentIndex=_appearance.mode;
     _language=[[MDPillSelector alloc]initWithTitles:@[@"Русский",@"English"] symbols:@[@"character.book.closed",@"character.book.closed.fill"] compact:NO];_language.selectedSegmentIndex=_appearance.language;_language.accessibilityIdentifier=@"loader.language";
     for(UIControl* control in @[_themePalette,_themeMode,_language]){[control.heightAnchor constraintGreaterThanOrEqualToConstant:48].active=YES;[control addTarget:self action:@selector(themeChanged:) forControlEvents:UIControlEventValueChanged];}
     _themeMode.accessibilityIdentifier=@"loader.mode";
     _ambient=[UISwitch new];_ambient.on=_appearance.ambient;_ambient.accessibilityLabel=MDLocalized(@"Фоновые эффекты",@"Background effects");_ambient.accessibilityIdentifier=@"loader.ambient";[_ambient addTarget:self action:@selector(themeChanged:) forControlEvents:UIControlEventValueChanged];
-    UIStackView* ambientRow=[[UIStackView alloc]initWithArrangedSubviews:@[MDText(@"Фоновые эффекты",16,UIFontWeightMedium,0xE6E0E9),_ambient]];ambientRow.spacing=12;ambientRow.alignment=UIStackViewAlignmentCenter;
+    _ambientLabel=MDText(MDLocalized(@"Фоновые эффекты",@"Background effects"),16,UIFontWeightMedium,0xE6E0E9);
+    UIStackView* ambientRow=[[UIStackView alloc]initWithArrangedSubviews:@[_ambientLabel,_ambient]];ambientRow.spacing=12;ambientRow.alignment=UIStackViewAlignmentCenter;
     _appearanceStatus=MDText(@"",12,UIFontWeightRegular,0xF2B8B5);_appearanceStatus.hidden=YES;
     NSString* version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"";
-    [self mountStack:MDColumn(@[MDColumn(@[themeTitle,themeHint],8),MDCard(@[MDText(MDLocalized(@"Акцент",@"Accent"),16,UIFontWeightSemibold,0xE6E0E9),_themePalette]),MDCard(@[MDText(MDLocalized(@"Тема",@"Theme"),16,UIFontWeightSemibold,0xE6E0E9),_themeMode]),MDCard(@[MDText(MDLocalized(@"Язык",@"Language"),16,UIFontWeightSemibold,0xE6E0E9),_language]),MDCard(@[ambientRow,MDText(MDLocalized(@"Анимации учитывают настройку уменьшения движения iOS.",@"Animations respect iOS Reduce Motion."),12,UIFontWeightRegular,0xCAC4D0)]),_appearanceStatus,MDText([@"BezWrite · " stringByAppendingString:version],12,UIFontWeightRegular,0x938F99)],20) inScroll:_themeScroll];
+    _accentLabel=MDText(MDLocalized(@"Акцент",@"Accent"),16,UIFontWeightSemibold,0xE6E0E9);
+    _modeLabel=MDText(MDLocalized(@"Тема",@"Theme"),16,UIFontWeightSemibold,0xE6E0E9);
+    _languageLabel=MDText(MDLocalized(@"Язык",@"Language"),16,UIFontWeightSemibold,0xE6E0E9);
+    _motionHintLabel=MDText(MDLocalized(@"Анимации учитывают настройку уменьшения движения iOS.",@"Animations respect iOS Reduce Motion."),12,UIFontWeightRegular,0xCAC4D0);
+    [self mountStack:MDColumn(@[MDColumn(@[_themeTitleLabel,_themeHintLabel],8),MDCard(@[_accentLabel,_themePalette]),MDCard(@[_modeLabel,_themeMode]),MDCard(@[_languageLabel,_language]),MDCard(@[ambientRow,_motionHintLabel]),_appearanceStatus,MDText([@"BezWrite · " stringByAppendingString:version],12,UIFontWeightRegular,0x938F99)],20) inScroll:_themeScroll];
     [self applyAppearance];
     NSNotificationCenter* center=NSNotificationCenter.defaultCenter;
     [center addObserver:self selector:@selector(resignActive) name:UIApplicationWillResignActiveNotification object:nil];
@@ -497,6 +516,14 @@ void MDApplyTheme(UIView* view){
 }
 - (void)applyAppearance {
     loaderAppearance=_appearance;loaderSystemLight=_appearance.mode==1;
+    const BOOL english=_appearance.language==1;
+    _eyebrow.text=english?@"LAUNCH PANEL":@"ПАНЕЛЬ ЗАПУСКА";
+    _subtitle.text=english?@"Launch Standoff 2":@"Запуск Standoff 2";
+    _themeTitleLabel.text=english?@"Settings":@"Настройки";
+    _themeHintLabel.text=english?@"Color, language and expressive motion.":@"Цвет, язык и выразительное движение.";
+    _accentLabel.text=english?@"Accent":@"Акцент";_modeLabel.text=english?@"Theme":@"Тема";_languageLabel.text=english?@"Language":@"Язык";
+    _ambientLabel.text=english?@"Background effects":@"Фоновые эффекты";_motionHintLabel.text=english?@"Animations respect iOS Reduce Motion.":@"Анимации учитывают настройку уменьшения движения iOS.";
+    [_start setLanguageEnglish:english];
     UIUserInterfaceStyle style=_appearance.mode==1?UIUserInterfaceStyleLight:UIUserInterfaceStyleDark;
     if(self.overrideUserInterfaceStyle!=style)self.overrideUserInterfaceStyle=style;
     MDApplyTheme(self.view);[_backdrop setAnimating:NO];[_backdrop refreshTheme];[_emblem refreshTheme];[_start refreshTheme];
