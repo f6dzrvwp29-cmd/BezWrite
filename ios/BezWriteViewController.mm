@@ -19,15 +19,15 @@
 #include <exception>
 
 namespace {
-struct BWImGuiScope {
-    ImGuiContext* previous;
-    explicit BWImGuiScope(ImGuiContext* context):previous(ImGui::GetCurrentContext()){ImGui::SetCurrentContext(context);}
-    ~BWImGuiScope(){ImGui::SetCurrentContext(previous);}
+struct BWBezGUIScope {
+    BezGUI::Context* previous;
+    explicit BWBezGUIScope(BezGUI::Context* context):previous(BezGUI::GetCurrentContext()){BezGUI::SetCurrentContext(context);}
+    ~BWBezGUIScope(){BezGUI::SetCurrentContext(previous);}
 };
 }
 @interface BWTouchView:MTKView<UIKeyInput>
 @property(nonatomic)float logicalScale;
-@property(nonatomic,assign)ImGuiContext* ownedContext;
+@property(nonatomic,assign)BezGUI::Context* ownedContext;
 @property(nonatomic)BOOL manualInput;
 @end
 @implementation BWTouchView
@@ -36,23 +36,23 @@ struct BWImGuiScope {
 - (UIKeyboardType)keyboardType{return UIKeyboardTypeDefault;}
 - (UITextAutocorrectionType)autocorrectionType{return UITextAutocorrectionTypeNo;}
 - (void)insertText:(NSString*)text {
-    if(!self.ownedContext)return;BWImGuiScope context(self.ownedContext);
-    if(!ImGui::GetCurrentContext())return;
-    if([text isEqualToString:@"\n"]){ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter,true);ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter,false);}
-    else ImGui::GetIO().AddInputCharactersUTF8(text.UTF8String);
+    if(!self.ownedContext)return;BWBezGUIScope context(self.ownedContext);
+    if(!BezGUI::GetCurrentContext())return;
+    if([text isEqualToString:@"\n"]){BezGUI::GetIO().AddKeyEvent(ImGuiKey_Enter,true);BezGUI::GetIO().AddKeyEvent(ImGuiKey_Enter,false);}
+    else BezGUI::GetIO().AddInputCharactersUTF8(text.UTF8String);
 }
 - (void)deleteBackward {
-    if(!self.ownedContext)return;BWImGuiScope context(self.ownedContext);
-    if(!ImGui::GetCurrentContext())return;
-    ImGui::GetIO().AddKeyEvent(ImGuiKey_Backspace,true);ImGui::GetIO().AddKeyEvent(ImGuiKey_Backspace,false);
+    if(!self.ownedContext)return;BWBezGUIScope context(self.ownedContext);
+    if(!BezGUI::GetCurrentContext())return;
+    BezGUI::GetIO().AddKeyEvent(ImGuiKey_Backspace,true);BezGUI::GetIO().AddKeyEvent(ImGuiKey_Backspace,false);
 }
 - (void)feed:(NSSet<UITouch*>*)touches down:(BOOL)down {
-    if(self.manualInput||!self.ownedContext)return;BWImGuiScope context(self.ownedContext);
-    if(!ImGui::GetCurrentContext())return;
+    if(self.manualInput||!self.ownedContext)return;BWBezGUIScope context(self.ownedContext);
+    if(!BezGUI::GetCurrentContext())return;
     UITouch* touch=touches.anyObject;if(!touch)return;
     CGPoint p=[touch locationInView:self];float scale=MAX(.01f,self.logicalScale);
-    ImGui::GetIO().AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
-    ImGui::GetIO().AddMousePosEvent(p.x/scale,p.y/scale);ImGui::GetIO().AddMouseButtonEvent(0,down);
+    BezGUI::GetIO().AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+    BezGUI::GetIO().AddMousePosEvent(p.x/scale,p.y/scale);BezGUI::GetIO().AddMouseButtonEvent(0,down);
 }
 - (void)touchesBegan:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event{[self feed:touches down:YES];}
 - (void)touchesMoved:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event{[self feed:touches down:YES];}
@@ -65,7 +65,7 @@ struct BWImGuiScope {
 @property(nonatomic,copy,readwrite)NSString* startupError;
 @end
 @implementation BezWriteViewController {
-    ImGuiContext* _imguiContext;
+    BezGUI::Context* _imguiContext;
     BWTouchView* _surface;
     BWMetalRenderer* _renderer;
     id<MTLCommandQueue> _commands;
@@ -114,7 +114,7 @@ struct BWImGuiScope {
     if(!_menuVisible)return;
     CGPoint window=[self.view.window convertPoint:point fromCoordinateSpace:UIScreen.mainScreen.coordinateSpace];
     CGPoint local=[_surface convertPoint:window fromView:self.view.window];
-    BWImGuiScope context(_imguiContext);auto& io=ImGui::GetIO();
+    BWBezGUIScope context(_imguiContext);auto& io=BezGUI::GetIO();
     io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
     io.AddMousePosEvent(local.x/MAX(.01f,_surface.logicalScale),local.y/MAX(.01f,_surface.logicalScale));
     io.AddMouseButtonEvent(0,phase==UITouchPhaseBegan||phase==UITouchPhaseMoved);
@@ -129,7 +129,7 @@ struct BWImGuiScope {
         for(UIWindow* window in windows)if(window.isKeyWindow&&window!=self.view.window){_priorKeyWindow=window;break;}
         [self.view.window makeKeyWindow];
     }else {
-        if(_imguiContext){BWImGuiScope context(_imguiContext);ImGui::GetIO().ClearInputKeys();ImGui::GetIO().ClearInputCharacters();}
+        if(_imguiContext){BWBezGUIScope context(_imguiContext);BezGUI::GetIO().ClearInputKeys();BezGUI::GetIO().ClearInputCharacters();}
         [_surface resignFirstResponder];[_priorKeyWindow makeKeyWindow];_priorKeyWindow=nil;
     }
 }
@@ -156,15 +156,15 @@ struct BWImGuiScope {
         NSString* message=[NSString stringWithFormat:@"Metal недоступен процессу %@ (iOS %@, UID %u). MTLCreateSystemDefaultDevice вернул nil; причина не определена.",_externalHUD?@"HUD":@"приложения",UIDevice.currentDevice.systemVersion,unsigned(geteuid())];
         NSLog(@"BezWrite: %@",message);[self showError:message];return;
     }
-    IMGUI_CHECKVERSION();auto* previousContext=ImGui::GetCurrentContext();_imguiContext=ImGui::CreateContext();
-    ImGui::SetCurrentContext(previousContext);BWImGuiScope context(_imguiContext);
-    auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;
-    auto& platform=ImGui::GetPlatformIO();
-    platform.Platform_GetClipboardTextFn=[](ImGuiContext*)->const char* {
+    IMGUI_CHECKVERSION();auto* previousContext=BezGUI::GetCurrentContext();_imguiContext=BezGUI::CreateContext();
+    BezGUI::SetCurrentContext(previousContext);BWBezGUIScope context(_imguiContext);
+    auto& io=BezGUI::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;
+    auto& platform=BezGUI::GetPlatformIO();
+    platform.Platform_GetClipboardTextFn=[](BezGUI::Context*)->const char* {
         static std::string clipboard;NSString* value=UIPasteboard.generalPasteboard.string;
         const char* utf8=value.UTF8String;clipboard=utf8?utf8:"";return clipboard.c_str();
     };
-    platform.Platform_SetClipboardTextFn=[](ImGuiContext*,const char* value){
+    platform.Platform_SetClipboardTextFn=[](BezGUI::Context*,const char* value){
         UIPasteboard.generalPasteboard.string=[NSString stringWithUTF8String:value?:""]?:@"";
     };
     io.BackendPlatformName="BezWrite_iOS_UIKit";io.BackendRendererName="BezWrite_Metal";
@@ -244,7 +244,7 @@ struct BWImGuiScope {
     if(_menu){_menu->connected=false;_menu->connectionStatus="Отключено";_menu->dataStatus="Нет свежих данных игры";}
     if(_readerQueue)dispatch_async(_readerQueue,^{self->_memory.detach();});
     else _memory.detach();
-    if(_imguiContext){BWImGuiScope context(_imguiContext);ImGui::GetIO().AddMouseButtonEvent(0,false);}
+    if(_imguiContext){BWBezGUIScope context(_imguiContext);BezGUI::GetIO().AddMouseButtonEvent(0,false);}
     [_surface resignFirstResponder];
 }
 - (void)shutdownRendering {
@@ -252,9 +252,9 @@ struct BWImGuiScope {
     if(_worker)_worker->stop();
     if(_displayTimer){dispatch_source_cancel(_displayTimer);_displayTimer=nil;}
     _surface.paused=YES;_surface.userInteractionEnabled=NO;_surface.delegate=nil;_surface.ownedContext=nullptr;
-    auto* previous=ImGui::GetCurrentContext();auto* owned=_imguiContext;
-    ImGui::SetCurrentContext(owned);_menu.reset();ImGui::DestroyContext(owned);_imguiContext=nullptr;
-    if(previous&&previous!=owned)ImGui::SetCurrentContext(previous);
+    auto* previous=BezGUI::GetCurrentContext();auto* owned=_imguiContext;
+    BezGUI::SetCurrentContext(owned);_menu.reset();BezGUI::DestroyContext(owned);_imguiContext=nullptr;
+    if(previous&&previous!=owned)BezGUI::SetCurrentContext(previous);
     _renderer=nil;_commands=nil;self.ready=NO;
 }
 - (void)returnToLoader {
@@ -341,9 +341,9 @@ struct BWImGuiScope {
 }
 - (void)drawInMTKView:(MTKView*)view {
     if(!_menu||!_renderer||!_commands||!_imguiContext)return;
-    BWImGuiScope context(_imguiContext);
+    BWBezGUIScope context(_imguiContext);
     auto pass=view.currentRenderPassDescriptor;auto drawable=view.currentDrawable;if(!pass||!drawable)return;
-    CFTimeInterval now=CACurrentMediaTime();auto& io=ImGui::GetIO();
+    CFTimeInterval now=CACurrentMediaTime();auto& io=BezGUI::GetIO();
     float scale=MIN(view.bounds.size.width/748.f,view.bounds.size.height/500.f);scale=MAX(.1f,scale);_surface.logicalScale=scale;
     io.DisplaySize={float(view.bounds.size.width/scale),float(view.bounds.size.height/scale)};
     io.DisplayFramebufferScale={float(view.drawableSize.width/io.DisplaySize.x),float(view.drawableSize.height/io.DisplaySize.y)};
@@ -359,13 +359,13 @@ struct BWImGuiScope {
         _menu->dataStatus="Игроков: "+std::to_string(capture->frame.entities.size())+
             " | чтений: "+std::to_string(capture->readCalls)+" | ошибок: "+std::to_string(capture->readFailures);
     }
-    ImGui::NewFrame();if(_menuVisible)_menu->draw();
+    BezGUI::NewFrame();if(_menuVisible)_menu->draw();
     if(_externalHUD&&!_menuVisible&&(!capture||!capture->frame.valid))
-        ImGui::GetForegroundDrawList()->AddText({16,io.DisplaySize.y-30},IM_COL32(240,210,150,255),_menu->connectionStatus.c_str());
+        BezGUI::GetForegroundDrawList()->AddText({16,io.DisplaySize.y-30},IM_COL32(240,210,150,255),_menu->connectionStatus.c_str());
     if(_profile&&capture)_overlay.draw(capture->frame,settings,_profile->skeletonEdges);else _overlay.reset();
-    ImGui::Render();
+    BezGUI::Render();
     auto command=[_commands commandBuffer];auto encoder=[command renderCommandEncoderWithDescriptor:pass];
-    if(command&&encoder){[_renderer draw:ImGui::GetDrawData() encoder:encoder];[encoder endEncoding];[command presentDrawable:drawable];[command commit];}
+    if(command&&encoder){[_renderer draw:BezGUI::GetDrawData() encoder:encoder];[encoder endEncoding];[command presentDrawable:drawable];[command commit];}
     if(_menu->inspectRequested){_menu->inspectRequested=false;_autoReconnect=NO;[self connectWithInspection:YES];}
     if(_menu->pinRequested){_menu->pinRequested=false;[self pinObservedIdentity];}
     if(_menu->importRequested){_menu->importRequested=false;[self importProfile];}
@@ -374,7 +374,7 @@ struct BWImGuiScope {
 }
 
 - (void)mtkView:(MTKView*)view drawableSizeWillChange:(CGSize)size {
-    _overlay.reset();if(_imguiContext){BWImGuiScope context(_imguiContext);ImGui::GetIO().AddMouseButtonEvent(0,false);}
+    _overlay.reset();if(_imguiContext){BWBezGUIScope context(_imguiContext);BezGUI::GetIO().AddMouseButtonEvent(0,false);}
 }
 - (BOOL)prefersStatusBarHidden{return YES;}
 
