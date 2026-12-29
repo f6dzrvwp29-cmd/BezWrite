@@ -54,6 +54,7 @@ constexpr int WindowFlagsNoDecoration = ::ImGuiWindowFlags_NoDecoration;
 constexpr int WindowFlagsNoSavedSettings = ::ImGuiWindowFlags_NoSavedSettings;
 constexpr int WindowFlagsNoScrollWithMouse = ::ImGuiWindowFlags_NoScrollWithMouse;
 constexpr int ConditionAlways = ::ImGuiCond_Always;
+constexpr int CondAlways = ::ImGuiCond_Always;
 constexpr int StyleVarFramePadding = ::ImGuiStyleVar_FramePadding;
 constexpr int StyleVarWindowRounding = ::ImGuiStyleVar_WindowRounding;
 constexpr int StyleVarChildRounding = ::ImGuiStyleVar_ChildRounding;
