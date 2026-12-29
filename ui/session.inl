@@ -1,6 +1,6 @@
 void Menu::Impl::session(Menu& host) {
     BeginChild("connection",{bodyW,bodyH},ImGuiChildFlags_AlwaysUseWindowPadding);
-    TextUnformatted("BezWrite");TextUnformatted("Разработчик: @gotovoid");Separator();
+    TextUnformatted("BezWrite");TextUnformatted("Только чтение");Separator();
     TextWrapped("%s",host.profileName.c_str());TextWrapped("%s",host.connectionStatus.c_str());
     TextWrapped("%s",host.dataStatus.c_str());
     char pid[24]{},base[24]{};

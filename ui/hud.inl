@@ -26,7 +26,7 @@ void Menu::Impl::hud(const Menu& host) {
     dl->AddRect({10,8},{panelWidth+10,89},alpha(colors.accent,65),10);
     dl->AddRectFilled({10,23},{13,73},colors.accent,1.5f);
     dl->PushClipRect({18,9},{panelWidth+3,88},true);
-    dl->AddText({24,17},colors.accent,"BezWrite | @gotovoid | Только чтение");
+    dl->AddText({24,17},colors.accent,"BezWrite | Только чтение");
     dl->AddCircleFilled({27,45},3,host.connected?IM_COL32(122,224,181,255):IM_COL32(255,191,112,255));
     dl->AddText({38,37},colors.text,connection);
     dl->AddText({24,62},alpha(colors.text,170),profile.c_str());
