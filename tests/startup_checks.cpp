@@ -77,8 +77,8 @@ void startupChecks(){
     require(!parseAppearance("bezwrite-appearance-2 1 0 trailing"),"trailing appearance fields are rejected");
     auto migrated=parseAppearance("bezwrite-appearance-1 2 2 .8 1 1");
     require(migrated&&migrated->palette==2&&migrated->mode==0,"legacy system mode migrates to OLED and removed options are ignored");
-    Appearance amoled;amoled.mode=0;
-    require(appearancePalette(amoled,false).background==0&&appearancePalette(amoled,false).surface==0,"OLED uses true black for the canvas and panels");
+    Appearance oled;oled.mode=0;
+    require(appearancePalette(oled,false).background==0&&appearancePalette(oled,false).surface==0,"OLED uses true black for the canvas and panels");
     Appearance materialDark;materialDark.mode=2;
     require(appearancePalette(materialDark,false).background==0&&!appearancePalette(materialDark,true).light,"removed material dark migrates to OLED");
     require(appearancePalette(appearance,false).background!=0,"light mode retains a light canvas");
