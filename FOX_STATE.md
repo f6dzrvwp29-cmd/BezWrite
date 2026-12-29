@@ -1,3 +1,14 @@
+# Current task: source export 0.4.3 (13), no build
+
+Owner requested the latest source and version 0.4.3, explicitly no compilation.
+Base: 2d9501a232a729d5738e05cf2b5aa5b540c09eed on the existing feature branch.
+All 117 base files verified against Git blob identities before editing; source
+export excludes local .build, dist, compiled artifacts, uploads and credentials.
+Version metadata, active artifact names and archive fixtures updated. Historical
+0.4.2 reports are preserved. No application/host build, tests or Actions requested
+or launched. Only source metadata/archive integrity checks are performed.
+Behavior and permissions unchanged; HUD EPERM remains unresolved.
+
 # Active task: universal arm64 + arm64e, build 12
 
 User explicitly requested arm64e in addition to arm64. Keep original cheat GUI,
