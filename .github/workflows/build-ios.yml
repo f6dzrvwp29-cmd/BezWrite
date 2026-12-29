@@ -80,56 +80,6 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: BezWrite-${{ steps.version.outputs.version }}-tipa
-          path: |
-            dist/*.tipa
-            dist/COMMIT.txt
-            dist/SHA256SUMS
+          path: dist/*.tipa
           if-no-files-found: error
           retention-days: 14
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: BezWrite-ios-build-log
-          path: build-ios.log
-          if-no-files-found: ignore
-          retention-days: 7
-
-  cleanup-merged-branches:
-    needs: build-ios
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[cleanup-merged-branches]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - name: Delete only the two verified merged branches
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          for branch in codex/background-hud-ios-build codex/hud-inherit-app-identity; do
-            case "$branch" in
-              codex/background-hud-ios-build) expected=574b10f9a44487a82bd938bbcc11b78938d34c0b ;;
-              codex/hud-inherit-app-identity) expected=66cfdb9d81b3f5128632931c56727d3eca934de6 ;;
-            esac
-            current=$(gh api --paginate "repos/$GH_REPO/branches?per_page=100" --jq ".[] | select(.name == \"$branch\") | .commit.sha")
-            if [ -z "$current" ]; then
-              echo "$branch is already absent"
-              continue
-            fi
-            if [ "$current" != "$expected" ]; then
-              echo "Refusing to delete changed branch $branch" >&2
-              exit 1
-            fi
-            ancestor=$(gh api "repos/$GH_REPO/compare/$current...$GITHUB_SHA" --jq .merge_base_commit.sha)
-            if [ "$ancestor" != "$current" ]; then
-              echo "Refusing to delete branch not fully included in this build: $branch" >&2
-              exit 1
-            fi
-            gh api --method DELETE "repos/$GH_REPO/git/refs/heads/$branch"
-            echo "Deleted merged branch $branch at $current"
-          done
-          gh api --paginate "repos/$GH_REPO/branches?per_page=100" --jq '.[].name'
-

@@ -39,11 +39,11 @@ int main(int argc,char** argv) {
             require(retained.count<=8,"diagnostics retain at most eight session files");
             [NSFileManager.defaultManager removeItemAtURL:diagnosticRoot error:nil];
             NSURL* appearanceRoot=[[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES] URLByAppendingPathComponent:NSUUID.UUID.UUIDString isDirectory:YES];
-            Appearance savedTheme;savedTheme.palette=3;savedTheme.mode=1;
+            Appearance savedTheme;savedTheme.palette=3;savedTheme.mode=1;savedTheme.motion=1;savedTheme.ambient=false;
             NSError* appearanceError=nil;
             require(saveAppearance(savedTheme,appearanceRoot,&appearanceError),"appearance preferences persist to an app-owned file");
             auto loadedTheme=loadAppearance(appearanceRoot);
-            require(loadedTheme.palette==3&&loadedTheme.mode==1,"appearance survives a fresh read");
+            require(loadedTheme.palette==3&&loadedTheme.mode==1&&loadedTheme.motion==1&&!loadedTheme.ambient,"expressive appearance survives a fresh read");
             [@"corrupt settings" writeToURL:[appearanceRoot URLByAppendingPathComponent:@"BezWrite.appearance"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
             require(loadAppearance(appearanceRoot).palette==1,"corrupt appearance file restores safe defaults");
             require(writableDataDirectory(appearanceRoot,&appearanceError)!=nil,"selected storage directory passes an actual write probe");

@@ -1,12 +1,9 @@
 #import "LoaderViewController.h"
 #import "Diagnostics.h"
 #import "AppearanceStore.hpp"
-#import "BezWriteViewController.h"
 #import "HUDHost.h"
 #include "HUDLaunchFlow.hpp"
-#import "ProfileLoader.hpp"
 #import <QuartzCore/QuartzCore.h>
-#include "StartupFlow.hpp"
 #include <cmath>
 
 namespace {
@@ -27,7 +24,7 @@ UIColor* MDColor(unsigned rgb,CGFloat alpha=1){
     }
     return MDRawColor(rgb,alpha);
 }
-bool MDReduceMotion(){return UIAccessibilityIsReduceMotionEnabled();}
+bool MDReduceMotion(){return !bezwrite::appearanceMotionEnabled(loaderAppearance,UIAccessibilityIsReduceMotionEnabled());}
 UIFont* MDFont(CGFloat size,UIFontWeight weight){
     UIFont* base=[UIFont systemFontOfSize:size weight:weight];
     if(size>=26){UIFontDescriptor* rounded=[base.fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignRounded];if(rounded)base=[UIFont fontWithDescriptor:rounded size:size];}
@@ -129,7 +126,7 @@ void MDApplyTheme(UIView* view){
         UIButtonConfiguration* config=[UIButtonConfiguration plainButtonConfiguration];
         config.title=(!_compact||selected)?_titles[i]:nil;config.image=[UIImage systemImageNamed:_symbols[i]];
         config.preferredSymbolConfigurationForImage=[UIImageSymbolConfiguration configurationWithPointSize:_compact?20:18 weight:UIImageSymbolWeightSemibold];
-        config.imagePadding=_compact?8:6;config.cornerStyle=UIButtonConfigurationCornerStyleCapsule;
+        config.imagePadding=_compact?8:6;if(!_compact&&_titles.count>2)config.imagePlacement=NSDirectionalRectEdgeTop;config.cornerStyle=UIButtonConfigurationCornerStyleCapsule;
         CGFloat horizontalInset=_compact?(selected?18:12):10;
         config.contentInsets=NSDirectionalEdgeInsetsMake(10,horizontalInset,10,horizontalInset);
         config.baseForegroundColor=MDRawColor(selected?palette.accent:palette.secondary);
@@ -182,18 +179,102 @@ void MDApplyTheme(UIView* view){
 @end
 
 @interface MDLaunchBackdrop:UIView
+- (void)refreshTheme;
+- (void)setAnimating:(BOOL)active;
 @end
-@implementation MDLaunchBackdrop
-- (void)drawRect:(CGRect)rect {
-    [MDColor(0x141218) setFill];UIRectFill(self.bounds);
-    if(!bezwrite::appearancePalette(loaderAppearance,loaderSystemLight).light)return;
-    const CGFloat w=self.bounds.size.width,h=self.bounds.size.height;
-    [MDColor(0xD0BCFF,.065) setFill];[[UIBezierPath bezierPathWithOvalInRect:CGRectMake(w-210,-80,370,370)] fill];
-    [MDColor(0xD0BCFF,.025) setFill];[[UIBezierPath bezierPathWithOvalInRect:CGRectMake(-180,h-300,420,420)] fill];
-    UIBezierPath* grid=[UIBezierPath bezierPath];grid.lineWidth=.5;
-    for(CGFloat x=0;x<w;x+=44){[grid moveToPoint:CGPointMake(x,0)];[grid addLineToPoint:CGPointMake(x,h)];}
-    for(CGFloat y=0;y<h;y+=44){[grid moveToPoint:CGPointMake(0,y)];[grid addLineToPoint:CGPointMake(w,y)];}
-    [MDRawColor(bezwrite::appearancePalette(loaderAppearance,loaderSystemLight).border,.12) setStroke];[grid stroke];
+@implementation MDLaunchBackdrop {
+    CAGradientLayer* _glow;
+    CAShapeLayer* _flower;
+    CAShapeLayer* _orbit;
+    CAShapeLayer* _dots;
+    BOOL _animating;
+}
+- (instancetype)initWithFrame:(CGRect)frame {
+    if((self=[super initWithFrame:frame])){
+        self.userInteractionEnabled=NO;self.clipsToBounds=YES;
+        _glow=[CAGradientLayer layer];_glow.type=kCAGradientLayerRadial;
+        _glow.startPoint=CGPointMake(.5,.5);_glow.endPoint=CGPointMake(1,1);
+        _flower=[CAShapeLayer layer];_orbit=[CAShapeLayer layer];_dots=[CAShapeLayer layer];
+        for(CALayer* layer in @[_glow,_flower,_orbit,_dots])[self.layer addSublayer:layer];
+        [self refreshTheme];
+    }return self;
+}
+- (void)refreshTheme {
+    self.backgroundColor=MDColor(0x141218);
+    _glow.colors=@[(__bridge id)MDColor(0xD0BCFF,.10).CGColor,(__bridge id)UIColor.clearColor.CGColor];
+    _flower.fillColor=MDColor(0xD0BCFF,.055).CGColor;
+    _orbit.fillColor=UIColor.clearColor.CGColor;_orbit.strokeColor=MDColor(0xD0BCFF,.09).CGColor;_orbit.lineWidth=1;
+    _dots.fillColor=MDColor(0xD0BCFF,.18).CGColor;
+    _glow.hidden=!loaderAppearance.ambient;_dots.hidden=!loaderAppearance.ambient;
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];[CATransaction begin];[CATransaction setDisableActions:YES];
+    CGFloat w=self.bounds.size.width,h=self.bounds.size.height;
+    _glow.frame=CGRectMake(w-350,-110,480,480);
+    _flower.bounds=CGRectMake(0,0,290,290);_flower.position=CGPointMake(w+26,105);
+    _flower.path=MDFlower(CGPointMake(145,145),140,7).CGPath;
+    _orbit.bounds=CGRectMake(0,0,330,330);_orbit.position=CGPointMake(-62,h-160);
+    _orbit.path=MDFlower(CGPointMake(165,165),160,5).CGPath;
+    _dots.frame=self.bounds;UIBezierPath* dots=[UIBezierPath bezierPath];
+    for(int i=0;i<5;++i){CGFloat x=w-50-(i%2)*18,y=h*.38+i*15;[dots appendPath:[UIBezierPath bezierPathWithOvalInRect:CGRectMake(x,y,2,2)]];}
+    _dots.path=dots.CGPath;[CATransaction commit];
+}
+- (void)setAnimating:(BOOL)active {
+    BOOL enabled=active&&bezwrite::appearanceAmbientEnabled(loaderAppearance,UIAccessibilityIsReduceMotionEnabled());
+    if(_animating==enabled)return;_animating=enabled;
+    for(CALayer* layer in @[_flower,_orbit,_glow,_dots])[layer removeAllAnimations];
+    if(!enabled)return;
+    CABasicAnimation* rotate=[CABasicAnimation animationWithKeyPath:@"transform.rotation.z"];
+    rotate.fromValue=@0;rotate.toValue=@(2*M_PI);rotate.duration=loaderAppearance.motion==1?100:64;rotate.repeatCount=HUGE_VALF;
+    [_flower addAnimation:rotate forKey:@"drift.rotation"];
+    CABasicAnimation* drift=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
+    drift.fromValue=@0;drift.toValue=@(loaderAppearance.motion==1?7:16);drift.duration=8;drift.autoreverses=YES;drift.repeatCount=HUGE_VALF;drift.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+    [_orbit addAnimation:drift forKey:@"drift.position"];
+    CABasicAnimation* breathe=[CABasicAnimation animationWithKeyPath:@"opacity"];
+    breathe.fromValue=@.45;breathe.toValue=@1;breathe.duration=5;breathe.autoreverses=YES;breathe.repeatCount=HUGE_VALF;
+    [_glow addAnimation:breathe forKey:@"breathe"];[_dots addAnimation:breathe forKey:@"breathe"];
+    if(loaderAppearance.motion==2){
+        CAKeyframeAnimation* morph=[CAKeyframeAnimation animationWithKeyPath:@"path"];
+        morph.values=@[(__bridge id)MDFlower(CGPointMake(165,165),160,5).CGPath,(__bridge id)MDFlower(CGPointMake(165,165),160,8).CGPath,(__bridge id)MDFlower(CGPointMake(165,165),160,5).CGPath];
+        morph.duration=20;morph.repeatCount=HUGE_VALF;morph.calculationMode=kCAAnimationLinear;
+        [_orbit addAnimation:morph forKey:@"shape.morph"];
+    }
+}
+@end
+
+@interface MDEmblem:UIView
+- (void)refreshTheme;
+- (void)setAnimating:(BOOL)active;
+@end
+@implementation MDEmblem {
+    UIImageView* _image;
+    CAShapeLayer* _halo;
+}
+- (instancetype)initWithFrame:(CGRect)frame {
+    if((self=[super initWithFrame:frame])){
+        self.translatesAutoresizingMaskIntoConstraints=NO;self.userInteractionEnabled=NO;
+        _halo=[CAShapeLayer layer];[self.layer addSublayer:_halo];
+        _image=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"LoaderIcon"]];
+        _image.contentMode=UIViewContentModeScaleAspectFill;_image.layer.cornerRadius=30;_image.layer.cornerCurve=kCACornerCurveContinuous;_image.clipsToBounds=YES;[self addSubview:_image];
+        [self.widthAnchor constraintEqualToConstant:108].active=YES;[self.heightAnchor constraintEqualToConstant:108].active=YES;
+        [self refreshTheme];
+    }return self;
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];_image.frame=self.bounds;_halo.frame=self.bounds;
+    _halo.path=[UIBezierPath bezierPathWithRoundedRect:CGRectInset(self.bounds,-7,-7) cornerRadius:36].CGPath;
+    self.layer.shadowPath=[UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:30].CGPath;
+}
+- (void)refreshTheme {
+    _halo.fillColor=MDColor(0xD0BCFF,.07).CGColor;_halo.strokeColor=MDColor(0xD0BCFF,.14).CGColor;_halo.lineWidth=1;
+    self.layer.shadowColor=MDColor(0xD0BCFF).CGColor;self.layer.shadowRadius=24;self.layer.shadowOffset=CGSizeMake(0,8);self.layer.shadowOpacity=.12;
+}
+- (void)setAnimating:(BOOL)active {
+    [_halo removeAllAnimations];
+    if(!active||MDReduceMotion()||!loaderAppearance.ambient)return;
+    CABasicAnimation* orbit=[CABasicAnimation animationWithKeyPath:@"transform.rotation.z"];
+    orbit.fromValue=@(-.055);orbit.toValue=@.055;orbit.duration=4;orbit.autoreverses=YES;orbit.repeatCount=HUGE_VALF;
+    orbit.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];[_halo addAnimation:orbit forKey:@"halo.tilt"];
 }
 @end
 
@@ -203,64 +284,89 @@ void MDApplyTheme(UIView* view){
 @end
 @implementation MDLoadingGlyph
 - (instancetype)initWithFrame:(CGRect)frame {
-    self=[super initWithFrame:frame];if(!self)return nil;
-    self.translatesAutoresizingMaskIntoConstraints=NO;self.userInteractionEnabled=NO;
-    _glyph=[CAShapeLayer layer];_glyph.fillColor=MDColor(0x381E72).CGColor;[self.layer addSublayer:_glyph];return self;
+    if((self=[super initWithFrame:frame])){
+        self.translatesAutoresizingMaskIntoConstraints=NO;self.userInteractionEnabled=NO;
+        _glyph=[CAShapeLayer layer];[self.layer addSublayer:_glyph];
+    }return self;
 }
-- (CGSize)intrinsicContentSize{return CGSizeMake(26,26);}
+- (CGSize)intrinsicContentSize{return CGSizeMake(27,27);}
 - (void)layoutSubviews {
     [super layoutSubviews];_glyph.frame=self.bounds;
-    _glyph.path=MDFlower(CGPointMake(self.bounds.size.width*.5,self.bounds.size.height*.5),MIN(self.bounds.size.width,self.bounds.size.height)*.48,6).CGPath;
+    _glyph.path=MDFlower(CGPointMake(CGRectGetMidX(self.bounds),CGRectGetMidY(self.bounds)),MIN(self.bounds.size.width,self.bounds.size.height)*.48,6).CGPath;
 }
 - (void)setRunning:(BOOL)running {
     [_glyph removeAllAnimations];self.hidden=!running;
     if(running&&!MDReduceMotion()){
         CABasicAnimation* rotate=[CABasicAnimation animationWithKeyPath:@"transform.rotation.z"];
-        rotate.fromValue=@0;rotate.toValue=@(2*M_PI);rotate.duration=1.7;rotate.repeatCount=HUGE_VALF;
-        [_glyph addAnimation:rotate forKey:@"activity"];
+        rotate.fromValue=@0;rotate.toValue=@(2*M_PI);rotate.duration=1.6;rotate.repeatCount=HUGE_VALF;[_glyph addAnimation:rotate forKey:@"activity"];
     }
 }
 @end
 
 @interface MDStartControl:UIControl
-@property(nonatomic,strong)UILabel* caption;
-@property(nonatomic,strong)UIImageView* play;
-@property(nonatomic,strong)MDLoadingGlyph* activity;
-@property(nonatomic,strong)UIStackView* content;
 - (void)setBusy:(BOOL)busy;
 - (void)refreshTheme;
+- (void)setAnimating:(BOOL)active;
 @end
-@implementation MDStartControl
+@implementation MDStartControl {
+    UILabel* _caption;
+    UIImageView* _play;
+    MDLoadingGlyph* _activity;
+    CAGradientLayer* _sheen;
+    BOOL _busy,_motionActive;
+}
 - (instancetype)initWithFrame:(CGRect)frame {
-    self=[super initWithFrame:frame];if(!self)return nil;
-    self.translatesAutoresizingMaskIntoConstraints=NO;self.backgroundColor=MDColor(0xD0BCFF);self.layer.cornerRadius=36;self.layer.cornerCurve=kCACornerCurveContinuous;
-    self.isAccessibilityElement=YES;self.accessibilityTraits=UIAccessibilityTraitButton;self.accessibilityLabel=@"Start. Запустить Standoff 2";
-    _caption=MDLabel(@"Start",24,UIFontWeightSemibold,MDColor(0x381E72));
-    UIImageSymbolConfiguration* symbol=[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold];
-    _play=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"play.fill" withConfiguration:symbol]];_play.tintColor=MDColor(0x381E72);
-    _activity=[MDLoadingGlyph new];_activity.hidden=YES;
-    _content=[[UIStackView alloc]initWithArrangedSubviews:@[_activity,_play,_caption]];_content.translatesAutoresizingMaskIntoConstraints=NO;
-    _content.spacing=13;_content.alignment=UIStackViewAlignmentCenter;_content.userInteractionEnabled=NO;[self addSubview:_content];
-    [NSLayoutConstraint activateConstraints:@[[_content.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],[_content.centerYAnchor constraintEqualToAnchor:self.centerYAnchor]]];
-    return self;
+    if((self=[super initWithFrame:frame])){
+        self.translatesAutoresizingMaskIntoConstraints=NO;self.clipsToBounds=YES;self.layer.cornerRadius=40;self.layer.cornerCurve=kCACornerCurveContinuous;
+        self.accessibilityIdentifier=@"loader.load";self.isAccessibilityElement=YES;self.accessibilityTraits=UIAccessibilityTraitButton;
+        _sheen=[CAGradientLayer layer];_sheen.startPoint=CGPointMake(0,.5);_sheen.endPoint=CGPointMake(1,.5);[self.layer addSublayer:_sheen];
+        _caption=MDLabel(@"Load",27,UIFontWeightSemibold,MDColor(0x381E72));
+        _play=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"play.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold]]];
+        _activity=[MDLoadingGlyph new];_activity.hidden=YES;
+        UIStackView* row=[[UIStackView alloc]initWithArrangedSubviews:@[_activity,_play,_caption]];row.translatesAutoresizingMaskIntoConstraints=NO;row.spacing=12;row.alignment=UIStackViewAlignmentCenter;row.userInteractionEnabled=NO;[self addSubview:row];
+        [NSLayoutConstraint activateConstraints:@[[row.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],[row.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],[row.topAnchor constraintGreaterThanOrEqualToAnchor:self.topAnchor constant:14],[row.bottomAnchor constraintLessThanOrEqualToAnchor:self.bottomAnchor constant:-14],[row.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.leadingAnchor constant:20],[row.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor constant:-20]]];
+        [self refreshTheme];[self setBusy:NO];
+    }return self;
+}
+- (void)layoutSubviews {[super layoutSubviews];[CATransaction begin];[CATransaction setDisableActions:YES];_sheen.frame=CGRectMake(-self.bounds.size.width,0,self.bounds.size.width,self.bounds.size.height);[CATransaction commit];}
+- (void)refreshTheme {
+    self.backgroundColor=MDColor(0xD0BCFF);_caption.textColor=MDColor(0x381E72);_play.tintColor=MDColor(0x381E72);_activity.glyph.fillColor=MDColor(0x381E72).CGColor;
+    _sheen.colors=@[(__bridge id)UIColor.clearColor.CGColor,(__bridge id)MDColor(0x381E72,.08).CGColor,(__bridge id)UIColor.clearColor.CGColor];
+}
+- (void)setAnimating:(BOOL)active {
+    _motionActive=active;[_sheen removeAllAnimations];[_activity setRunning:active&&_busy];
+    if(!active||MDReduceMotion()||_busy)return;
+    CAKeyframeAnimation* sweep=[CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
+    CGFloat width=MAX(self.bounds.size.width,320);
+    sweep.values=@[@0,@(width*2.2),@(width*2.2)];sweep.keyTimes=@[@0,@.38,@1];sweep.duration=7;sweep.repeatCount=HUGE_VALF;
+    [_sheen addAnimation:sweep forKey:@"load.sheen"];
 }
 - (void)setHighlighted:(BOOL)highlighted {
     [super setHighlighted:highlighted];
-    const BOOL reduce=MDReduceMotion();
-    [UIView animateWithDuration:reduce?0:.32 delay:0 usingSpringWithDamping:.65 initialSpringVelocity:.4 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionAllowUserInteraction animations:^{
-        self.transform=highlighted?CGAffineTransformMakeScale(.965,.965):CGAffineTransformIdentity;
-        self.backgroundColor=MDColor(highlighted?0xBFA6F3:0xD0BCFF);
+    [UIView animateWithDuration:MDReduceMotion()?0:.34 delay:0 usingSpringWithDamping:.62 initialSpringVelocity:.4 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionAllowUserInteraction animations:^{
+        self.transform=highlighted?CGAffineTransformMakeScale(.968,.968):CGAffineTransformIdentity;
+        self.layer.cornerRadius=highlighted?28:40;
     } completion:nil];
 }
-- (void)refreshTheme {self.backgroundColor=MDColor(0xD0BCFF);self.caption.textColor=MDColor(0x381E72);self.play.tintColor=MDColor(0x381E72);self.activity.glyph.fillColor=MDColor(0x381E72).CGColor;}
-- (BOOL)beginTracking:(UITouch*)touch withEvent:(UIEvent*)event{self.highlighted=YES;return self.enabled;}
-- (BOOL)continueTracking:(UITouch*)touch withEvent:(UIEvent*)event{self.highlighted=CGRectContainsPoint(self.bounds,[touch locationInView:self]);return YES;}
-- (void)endTracking:(UITouch*)touch withEvent:(UIEvent*)event{self.highlighted=NO;}
-- (void)cancelTrackingWithEvent:(UIEvent*)event{self.highlighted=NO;}
-- (BOOL)accessibilityActivate{if(!self.enabled)return NO;[self sendActionsForControlEvents:UIControlEventTouchUpInside];return YES;}
+- (void)rippleAt:(CGPoint)point {
+    if(MDReduceMotion())return;
+    CGFloat radius=MAX(self.bounds.size.width,self.bounds.size.height);
+    CAShapeLayer* ripple=[CAShapeLayer layer];ripple.bounds=CGRectMake(0,0,radius*2,radius*2);ripple.position=point;
+    ripple.path=[UIBezierPath bezierPathWithOvalInRect:ripple.bounds].CGPath;ripple.fillColor=MDColor(0x381E72,.13).CGColor;[self.layer insertSublayer:ripple above:_sheen];
+    CABasicAnimation* scale=[CABasicAnimation animationWithKeyPath:@"transform.scale"];scale.fromValue=@.02;scale.toValue=@1;
+    CABasicAnimation* fade=[CABasicAnimation animationWithKeyPath:@"opacity"];fade.fromValue=@1;fade.toValue=@0;
+    CAAnimationGroup* group=[CAAnimationGroup animation];group.animations=@[scale,fade];group.duration=.65;
+    ripple.opacity=0;[CATransaction begin];[CATransaction setCompletionBlock:^{[ripple removeFromSuperlayer];}];[ripple addAnimation:group forKey:@"press.ripple"];[CATransaction commit];
+}
+- (BOOL)beginTracking:(UITouch*)touch withEvent:(UIEvent*)event {if(!self.enabled)return NO;self.highlighted=YES;[self rippleAt:[touch locationInView:self]];return YES;}
+- (BOOL)continueTracking:(UITouch*)touch withEvent:(UIEvent*)event {self.highlighted=CGRectContainsPoint(self.bounds,[touch locationInView:self]);return YES;}
+- (void)endTracking:(UITouch*)touch withEvent:(UIEvent*)event {self.highlighted=NO;}
+- (void)cancelTrackingWithEvent:(UIEvent*)event {self.highlighted=NO;}
+- (BOOL)accessibilityActivate {if(!self.enabled)return NO;[self sendActionsForControlEvents:UIControlEventTouchUpInside];return YES;}
 - (void)setBusy:(BOOL)busy {
-    self.enabled=!busy;self.play.hidden=busy;[self.activity setRunning:busy];self.caption.text=busy?@"Подготовка":@"Start";
-    self.accessibilityLabel=busy?@"Приложение подготавливается":@"Start. Запустить Standoff 2";
+    _busy=busy;self.enabled=!busy;_play.hidden=busy;_caption.text=busy?@"Загрузка":@"Load";
+    self.accessibilityLabel=busy?@"Операция выполняется":@"Load. Запустить Standoff 2";
+    self.accessibilityTraits=UIAccessibilityTraitButton|(busy?UIAccessibilityTraitNotEnabled:0);[self setAnimating:_motionActive];
 }
 @end
 
@@ -268,220 +374,208 @@ void MDApplyTheme(UIView* view){
 @end
 @implementation BWLoaderViewController {
     MDLaunchBackdrop* _backdrop;
+    MDEmblem* _emblem;
     bezwrite::Appearance _appearance;
     MDPillSelector* _tabs;
-    UIScrollView* _launchScroll;UIScrollView* _themeScroll;
-    MDAccentPicker* _themePalette;MDPillSelector* _themeMode;
+    UIScrollView* _launchScroll;
+    UIScrollView* _themeScroll;
+    UIStackView* _hero;
+    UIStackView* _status;
+    MDAccentPicker* _themePalette;
+    MDPillSelector* _themeMode;
+    MDPillSelector* _themeMotion;
+    UISwitch* _ambient;
     UILabel* _appearanceStatus;
+    UILabel* _stageTitle;
+    UILabel* _stageDetail;
     MDStartControl* _start;
-    UILabel* _stageTitle;UILabel* _stageDetail;
-    UIImageView* _stageIcon;
-    UIButton* _telegram;
-    UIButton* _menuButton;
-    UIButton* _stopButton;
-    UIButton* _logsButton;
+    UIButton* _more;
     bezwrite::HUDLaunchFlow _hudFlow;
-    BOOL _launchPending;
-    BOOL _exportPending;
-    bezwrite::StartupFlow _flow;
+    BOOL _launchPending,_exportPending,_visible,_didEnter;
     NSUInteger _startEpoch;
-    BOOL _visible;
 }
 - (BOOL)prefersStatusBarHidden{return NO;}
-- (UIStatusBarStyle)preferredStatusBarStyle{return bezwrite::appearancePalette(_appearance,self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight).light?UIStatusBarStyleDarkContent:UIStatusBarStyleLightContent;}
+- (UIStatusBarStyle)preferredStatusBarStyle{return _appearance.mode==1?UIStatusBarStyleDarkContent:UIStatusBarStyleLightContent;}
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations{return UIInterfaceOrientationMaskPortrait;}
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation{return UIInterfaceOrientationPortrait;}
 - (void)mountStack:(UIStackView*)stack inScroll:(UIScrollView*)scroll {
     [scroll addSubview:stack];
-    [NSLayoutConstraint activateConstraints:@[[stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:22],[stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-22],[stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:8],[stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-24],[stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-44]]];
+    [NSLayoutConstraint activateConstraints:@[[stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:26],[stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-26],[stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:22],[stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-28],[stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-52]]];
 }
 - (void)viewDidLoad {
     [super viewDidLoad];_appearance=bezwrite::loadAppearance();loaderAppearance=_appearance;
     _backdrop=[MDLaunchBackdrop new];_backdrop.frame=self.view.bounds;_backdrop.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:_backdrop];
-    UIImageView* mark=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"LoaderIcon"]];mark.translatesAutoresizingMaskIntoConstraints=NO;mark.contentMode=UIViewContentModeScaleAspectFit;mark.layer.cornerRadius=14;mark.layer.cornerCurve=kCACornerCurveContinuous;mark.clipsToBounds=YES;[mark.widthAnchor constraintEqualToConstant:56].active=YES;[mark.heightAnchor constraintEqualToConstant:56].active=YES;
-    UILabel* brand=MDText(@"BezWrite",26,UIFontWeightBold,0xE6E0E9);
-    NSString* version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"";
-    UILabel* build=MDText(version,12,UIFontWeightMedium,0x938F99);
-    UIStackView* header=[[UIStackView alloc]initWithArrangedSubviews:@[mark,MDColumn(@[brand,build],3)]];header.spacing=14;header.alignment=UIStackViewAlignmentCenter;header.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:header];
-    _tabs=[[MDPillSelector alloc]initWithTitles:@[@"Запуск",@"Оформление"] symbols:@[@"play.fill",@"gearshape"] compact:YES];_tabs.accessibilityIdentifier=@"loader.navigation";_tabs.selectedSegmentIndex=0;_tabs.translatesAutoresizingMaskIntoConstraints=NO;[_tabs addTarget:self action:@selector(switchTab) forControlEvents:UIControlEventValueChanged];[self.view addSubview:_tabs];
+    _more=[UIButton buttonWithType:UIButtonTypeSystem];_more.translatesAutoresizingMaskIntoConstraints=NO;_more.showsMenuAsPrimaryAction=YES;
+    [_more setImage:[UIImage systemImageNamed:@"ellipsis" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold]] forState:UIControlStateNormal];
+    _more.accessibilityLabel=@"Действия BezWrite";_more.accessibilityIdentifier=@"loader.more";_more.layer.cornerRadius=22;[self.view addSubview:_more];
+    _tabs=[[MDPillSelector alloc]initWithTitles:@[@"Запуск",@"Оформление"] symbols:@[@"play.fill",@"sun.max"] compact:YES];
+    _tabs.accessibilityIdentifier=@"loader.navigation";[_tabs addTarget:self action:@selector(switchTab) forControlEvents:UIControlEventValueChanged];[self.view addSubview:_tabs];
     _launchScroll=[UIScrollView new];_themeScroll=[UIScrollView new];
-    for(UIScrollView* scroll in @[_launchScroll,_themeScroll]){scroll.translatesAutoresizingMaskIntoConstraints=NO;scroll.showsVerticalScrollIndicator=NO;scroll.alwaysBounceVertical=YES;[self.view addSubview:scroll];}
+    for(UIScrollView* scroll in @[_launchScroll,_themeScroll]){
+        scroll.translatesAutoresizingMaskIntoConstraints=NO;scroll.showsVerticalScrollIndicator=NO;scroll.alwaysBounceVertical=YES;[self.view addSubview:scroll];
+    }
     _themeScroll.hidden=YES;
-    _telegram=[UIButton buttonWithType:UIButtonTypeSystem];_telegram.translatesAutoresizingMaskIntoConstraints=NO;
-    UIButtonConfiguration* support=[UIButtonConfiguration plainButtonConfiguration];support.title=@"@BezWrite";support.image=[UIImage systemImageNamed:@"paperplane"];
-    support.imagePadding=7;support.contentInsets=NSDirectionalEdgeInsetsMake(8,16,8,16);_telegram.configuration=support;[_telegram addTarget:self action:@selector(openTelegram) forControlEvents:UIControlEventTouchUpInside];[self.view addSubview:_telegram];
-    NSLayoutConstraint* navigationWidth=[_tabs.widthAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.widthAnchor multiplier:.78];navigationWidth.priority=UILayoutPriorityDefaultHigh;
-    [NSLayoutConstraint activateConstraints:@[[header.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:22],[header.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-22],[header.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16],[header.heightAnchor constraintGreaterThanOrEqualToConstant:56],[_tabs.centerXAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.centerXAnchor],navigationWidth,[_tabs.widthAnchor constraintLessThanOrEqualToConstant:360],[_tabs.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:22],[_tabs.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-22],[_tabs.bottomAnchor constraintEqualToAnchor:_telegram.topAnchor constant:-12],[_tabs.heightAnchor constraintEqualToConstant:72],[_telegram.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],[_telegram.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-6]]];
-    for(UIScrollView* scroll in @[_launchScroll,_themeScroll])[NSLayoutConstraint activateConstraints:@[[scroll.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor],[scroll.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor],[scroll.topAnchor constraintEqualToAnchor:header.bottomAnchor constant:16],[scroll.bottomAnchor constraintEqualToAnchor:_tabs.topAnchor constant:-12]]];
+    NSLayoutConstraint* navigationWidth=[_tabs.widthAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.widthAnchor multiplier:.80];navigationWidth.priority=UILayoutPriorityDefaultHigh;
+    [NSLayoutConstraint activateConstraints:@[[_more.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],[_more.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-22],[_more.widthAnchor constraintEqualToConstant:44],[_more.heightAnchor constraintEqualToConstant:44],[_tabs.centerXAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.centerXAnchor],navigationWidth,[_tabs.widthAnchor constraintLessThanOrEqualToConstant:360],[_tabs.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:22],[_tabs.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-22],[_tabs.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-12],[_tabs.heightAnchor constraintGreaterThanOrEqualToConstant:72]]];
+    for(UIScrollView* scroll in @[_launchScroll,_themeScroll])[NSLayoutConstraint activateConstraints:@[[scroll.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor],[scroll.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor],[scroll.topAnchor constraintEqualToAnchor:_more.bottomAnchor constant:4],[scroll.bottomAnchor constraintEqualToAnchor:_tabs.topAnchor constant:-14]]];
 
-    UIView* hero=MDCard(@[MDText(@"ПАНЕЛЬ УПРАВЛЕНИЯ",10,UIFontWeightSemibold,0xD0BCFF),MDText(@"Запуск",32,UIFontWeightBold,0xE6E0E9),MDText(@"Standoff 2 · HUD и меню в одном месте",14,UIFontWeightRegular,0xCAC4D0)]);
-    _stageTitle=MDText(@"Запустить игру",17,UIFontWeightSemibold,0xE6E0E9);
-    _stageDetail=MDText(@"Start подготовит HUD и затем откроет Standoff 2.",13,UIFontWeightRegular,0xCAC4D0);_stageDetail.numberOfLines=5;
-    _stageIcon=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"arrow.up.right.circle"]];_stageIcon.translatesAutoresizingMaskIntoConstraints=NO;_stageIcon.contentMode=UIViewContentModeScaleAspectFit;[_stageIcon.widthAnchor constraintEqualToConstant:25].active=YES;[_stageIcon.heightAnchor constraintEqualToConstant:25].active=YES;
-    UIStackView* status=[[UIStackView alloc]initWithArrangedSubviews:@[MDColumn(@[_stageTitle,_stageDetail],7),_stageIcon]];status.spacing=16;status.alignment=UIStackViewAlignmentCenter;
-    UIView* statusCard=MDCard(@[status]);
-    _start=[MDStartControl new];[_start.heightAnchor constraintEqualToConstant:72].active=YES;[_start addTarget:self action:@selector(start) forControlEvents:UIControlEventTouchUpInside];
-    _menuButton=[self actionButton:@"Меню BezWrite" symbol:@"slider.horizontal.3" action:@selector(openMenu)];
-    _stopButton=[self actionButton:@"Остановить HUD" symbol:@"stop.circle" action:@selector(stopHUD)];
-    _logsButton=[self actionButton:@"Поделиться логом" symbol:@"doc.text.magnifyingglass" action:@selector(shareDiagnosticLog)];
-    UIStackView* actions=MDColumn(@[_menuButton,_stopButton,_logsButton],5);
-    [self mountStack:MDColumn(@[hero,statusCard,_start,MDCard(@[actions])],16) inScroll:_launchScroll];
+    _emblem=[MDEmblem new];UIView* markRow=[UIView new];markRow.translatesAutoresizingMaskIntoConstraints=NO;[markRow.heightAnchor constraintEqualToConstant:108].active=YES;[markRow addSubview:_emblem];
+    [NSLayoutConstraint activateConstraints:@[[_emblem.leadingAnchor constraintEqualToAnchor:markRow.leadingAnchor],[_emblem.centerYAnchor constraintEqualToAnchor:markRow.centerYAnchor]]];
+    UILabel* eyebrow=MDText(@"ПАНЕЛЬ ЗАПУСКА",11,UIFontWeightSemibold,0xCAC4D0);
+    UILabel* title=MDText(@"BezWrite",46,UIFontWeightBold,0xE6E0E9);title.adjustsFontSizeToFitWidth=YES;title.minimumScaleFactor=.6;title.numberOfLines=1;
+    UILabel* subtitle=MDText(@"Запуск Standoff 2",19,UIFontWeightRegular,0xCAC4D0);
+    UIStackView* heading=MDColumn(@[eyebrow,title,subtitle],8);[heading setCustomSpacing:10 afterView:eyebrow];
+    _start=[MDStartControl new];[_start.heightAnchor constraintGreaterThanOrEqualToConstant:82].active=YES;[_start addTarget:self action:@selector(start) forControlEvents:UIControlEventTouchUpInside];
+    _stageTitle=MDText(@"",16,UIFontWeightSemibold,0xE6E0E9);_stageDetail=MDText(@"",13,UIFontWeightRegular,0xCAC4D0);
+    _status=MDColumn(@[_stageTitle,_stageDetail],5);_status.hidden=YES;_status.accessibilityIdentifier=@"loader.status";
+    _hero=MDColumn(@[markRow,heading,_start,_status],32);[_hero setCustomSpacing:38 afterView:heading];[_hero setCustomSpacing:18 afterView:_start];
+    UIView* launchContent=[UIView new];launchContent.translatesAutoresizingMaskIntoConstraints=NO;[_launchScroll addSubview:launchContent];[launchContent addSubview:_hero];
+    [NSLayoutConstraint activateConstraints:@[[launchContent.leadingAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.leadingAnchor],[launchContent.trailingAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.trailingAnchor],[launchContent.topAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.topAnchor],[launchContent.bottomAnchor constraintEqualToAnchor:_launchScroll.contentLayoutGuide.bottomAnchor],[launchContent.widthAnchor constraintEqualToAnchor:_launchScroll.frameLayoutGuide.widthAnchor],[launchContent.heightAnchor constraintGreaterThanOrEqualToAnchor:_launchScroll.frameLayoutGuide.heightAnchor],[_hero.leadingAnchor constraintEqualToAnchor:launchContent.leadingAnchor constant:28],[_hero.trailingAnchor constraintEqualToAnchor:launchContent.trailingAnchor constant:-28],[_hero.topAnchor constraintEqualToAnchor:launchContent.topAnchor constant:42],[_hero.bottomAnchor constraintLessThanOrEqualToAnchor:launchContent.bottomAnchor constant:-24]]];
+    NSLayoutConstraint* fill=[launchContent.heightAnchor constraintEqualToAnchor:_launchScroll.frameLayoutGuide.heightAnchor];fill.priority=UILayoutPriorityDefaultLow;fill.active=YES;
 
+    UILabel* themeTitle=MDText(@"Твой стиль.",36,UIFontWeightBold,0xE6E0E9);
+    UILabel* themeHint=MDText(@"Цвет, настроение и немного движения.",15,UIFontWeightRegular,0xCAC4D0);
     _themePalette=[MDAccentPicker new];_themePalette.selectedSegmentIndex=_appearance.palette;_themePalette.accessibilityIdentifier=@"loader.accent";
-    _themeMode=[[MDPillSelector alloc]initWithTitles:@[@"AMOLED",@"Светлая"] symbols:@[@"moon.stars",@"sun.max"] compact:NO];_themeMode.selectedSegmentIndex=_appearance.mode;_themeMode.accessibilityIdentifier=@"loader.mode";
-    for(UIControl* control in @[_themePalette,_themeMode]){[control.heightAnchor constraintGreaterThanOrEqualToConstant:44].active=YES;[control addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];}
+    _themeMode=[[MDPillSelector alloc]initWithTitles:@[@"AMOLED",@"Светлая",@"Тёмная"] symbols:@[@"moon.stars",@"sun.max",@"moon"] compact:NO];_themeMode.selectedSegmentIndex=_appearance.mode;
+    _themeMotion=[[MDPillSelector alloc]initWithTitles:@[@"Тихо",@"Плавно",@"Живо"] symbols:@[@"pause.fill",@"wind",@"sparkles"] compact:NO];_themeMotion.selectedSegmentIndex=_appearance.motion;
+    for(UIControl* control in @[_themePalette,_themeMode,_themeMotion]){[control.heightAnchor constraintGreaterThanOrEqualToConstant:48].active=YES;[control addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];}
+    _themeMode.accessibilityIdentifier=@"loader.mode";_themeMotion.accessibilityIdentifier=@"loader.motion";
+    _ambient=[UISwitch new];_ambient.on=_appearance.ambient;_ambient.accessibilityLabel=@"Фоновые эффекты";_ambient.accessibilityIdentifier=@"loader.ambient";[_ambient addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];
+    UIStackView* ambientRow=[[UIStackView alloc]initWithArrangedSubviews:@[MDText(@"Фоновые эффекты",16,UIFontWeightMedium,0xE6E0E9),_ambient]];ambientRow.spacing=12;ambientRow.alignment=UIStackViewAlignmentCenter;
     _appearanceStatus=MDText(@"",12,UIFontWeightRegular,0xF2B8B5);_appearanceStatus.hidden=YES;
-    UIView* options=MDCard(@[MDText(@"Акцент",16,UIFontWeightSemibold,0xE6E0E9),_themePalette,MDText(@"Режим",16,UIFontWeightSemibold,0xE6E0E9),_themeMode,_appearanceStatus]);
-    [self mountStack:MDColumn(@[options],16) inScroll:_themeScroll];
+    NSString* version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"";
+    [self mountStack:MDColumn(@[MDColumn(@[themeTitle,themeHint],8),MDCard(@[MDText(@"Акцент",16,UIFontWeightSemibold,0xE6E0E9),_themePalette]),MDCard(@[MDText(@"Палитра",16,UIFontWeightSemibold,0xE6E0E9),_themeMode]),MDCard(@[MDText(@"Движение",16,UIFontWeightSemibold,0xE6E0E9),_themeMotion,ambientRow,MDText(@"Учитываем настройку уменьшения движения iOS.",12,UIFontWeightRegular,0xCAC4D0)]),_appearanceStatus,MDText([@"BezWrite · " stringByAppendingString:version],12,UIFontWeightRegular,0x938F99)],20) inScroll:_themeScroll];
     [self applyAppearance];
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resignActive) name:UIApplicationWillResignActiveNotification object:nil];
+    NSNotificationCenter* center=NSNotificationCenter.defaultCenter;
+    [center addObserver:self selector:@selector(resignActive) name:UIApplicationWillResignActiveNotification object:nil];
+    [center addObserver:self selector:@selector(updateMotion) name:UIApplicationDidBecomeActiveNotification object:nil];
+    [center addObserver:self selector:@selector(updateMotion) name:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil];
 }
-- (UIButton*)actionButton:(NSString*)title symbol:(NSString*)symbol action:(SEL)action {
-    UIButton* button=[UIButton buttonWithType:UIButtonTypeSystem];
-    UIButtonConfiguration* config=[UIButtonConfiguration plainButtonConfiguration];config.title=title;config.image=[UIImage systemImageNamed:symbol];config.imagePadding=10;config.contentInsets=NSDirectionalEdgeInsetsMake(12,10,12,10);button.configuration=config;
-    button.contentHorizontalAlignment=UIControlContentHorizontalAlignmentLeading;[button.heightAnchor constraintGreaterThanOrEqualToConstant:48].active=YES;[button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];return button;
+- (void)refreshActions {
+    __weak BWLoaderViewController* weakSelf=self;
+    UIAction* logs=[UIAction actionWithTitle:@"Поделиться логом" image:[UIImage systemImageNamed:@"doc.text.magnifyingglass"] identifier:@"loader.logs" handler:^(UIAction* action){[weakSelf shareDiagnosticLog];}];
+    logs.attributes=_launchPending||_exportPending?UIMenuElementAttributesDisabled:0;
+    UIAction* stop=[UIAction actionWithTitle:_launchPending?@"Отменить запуск":@"Остановить HUD" image:[UIImage systemImageNamed:@"stop.circle"] identifier:@"loader.stop" handler:^(UIAction* action){[weakSelf stopHUD];}];
+    UIAction* community=[UIAction actionWithTitle:@"@BezWrite" image:[UIImage systemImageNamed:@"paperplane"] identifier:nil handler:^(UIAction* action){[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://t.me/BezWrite"] options:@{} completionHandler:nil];}];
+    community.attributes=_launchPending?UIMenuElementAttributesDisabled:0;
+    _more.menu=[UIMenu menuWithTitle:@"BezWrite" children:@[logs,stop,community]];
 }
-- (void)switchTab {_launchScroll.hidden=_tabs.selectedSegmentIndex!=0;_themeScroll.hidden=_tabs.selectedSegmentIndex!=1;UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification,_tabs.selectedSegmentIndex==0?_launchScroll:_themeScroll);}
+- (void)updateMotion {
+    BOOL active=_visible&&UIApplication.sharedApplication.applicationState==UIApplicationStateActive;
+    if(MDReduceMotion()&&_hero.arrangedSubviews.count>1){
+        for(UIView* view in @[_emblem,_hero.arrangedSubviews[1],_start,_tabs,_launchScroll,_themeScroll]){[view.layer removeAllAnimations];view.alpha=1;view.transform=CGAffineTransformIdentity;}
+    }
+    [_backdrop setAnimating:active];[_emblem setAnimating:active];[_start setAnimating:active];
+}
 - (void)applyAppearance {
-    loaderAppearance=_appearance;
+    loaderAppearance=_appearance;loaderSystemLight=_appearance.mode==1;
     UIUserInterfaceStyle style=_appearance.mode==1?UIUserInterfaceStyleLight:UIUserInterfaceStyleDark;
     if(self.overrideUserInterfaceStyle!=style)self.overrideUserInterfaceStyle=style;
-    loaderSystemLight=self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight;
-    MDApplyTheme(self.view);[_start refreshTheme];[_tabs refreshTheme];[_themePalette refreshTheme];[_themeMode refreshTheme];
-    _stageIcon.tintColor=MDColor(((MDThemeLabel*)_stageDetail).sourceRGB==0xF2B8B5?0xF2B8B5:0xD0BCFF);
-    [self setNeedsStatusBarAppearanceUpdate];
+    MDApplyTheme(self.view);[_backdrop setAnimating:NO];[_backdrop refreshTheme];[_emblem refreshTheme];[_start refreshTheme];
+    [_tabs refreshTheme];[_themePalette refreshTheme];[_themeMode refreshTheme];[_themeMotion refreshTheme];
+    _ambient.onTintColor=MDColor(0xD0BCFF);_more.backgroundColor=MDColor(0x211F26);
+    [self refreshActions];[self updateMotion];[self setNeedsStatusBarAppearanceUpdate];
 }
 - (void)themeChanged {
-    _appearance.palette=int(_themePalette.selectedSegmentIndex);_appearance.mode=int(_themeMode.selectedSegmentIndex);
+    _appearance.palette=int(_themePalette.selectedSegmentIndex);_appearance.mode=int(_themeMode.selectedSegmentIndex);_appearance.motion=int(_themeMotion.selectedSegmentIndex);_appearance.ambient=_ambient.on;
     NSError* error=nil;BOOL saved=bezwrite::saveAppearance(_appearance,nil,&error);
-    _appearanceStatus.hidden=saved;
-    _appearanceStatus.text=saved?@"":@"Не удалось сохранить. Тема действует до закрытия приложения; диагностика доступна через «Поделиться логом».";
-    [self applyAppearance];
+    _appearanceStatus.hidden=saved;_appearanceStatus.text=saved?@"":@"Не удалось сохранить оформление. Подробности доступны в журнале.";
+    if(!bezwrite::appearanceMotionEnabled(_appearance,UIAccessibilityIsReduceMotionEnabled())){[self applyAppearance];return;}
+    [UIView transitionWithView:self.view duration:.28 options:UIViewAnimationOptionTransitionCrossDissolve|UIViewAnimationOptionAllowAnimatedContent animations:^{[self applyAppearance];} completion:nil];
 }
 - (void)traitCollectionDidChange:(UITraitCollection*)previous {
-    [super traitCollectionDidChange:previous];if([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previous]&&_backdrop)[self applyAppearance];
+    [super traitCollectionDidChange:previous];if(_backdrop&&[self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previous])[self applyAppearance];
 }
-
-- (void)openTelegram {[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://t.me/BezWrite"] options:@{} completionHandler:nil];}
-- (void)setBusy:(BOOL)busy {[_start setBusy:busy];_telegram.enabled=!busy;_menuButton.enabled=!busy;_stopButton.enabled=!busy;_logsButton.enabled=!busy;_tabs.enabled=!busy&&!_exportPending;}
+- (void)switchTab {
+    UIView* incoming=_tabs.selectedSegmentIndex==0?_launchScroll:_themeScroll;
+    _launchScroll.hidden=incoming!=_launchScroll;_themeScroll.hidden=incoming!=_themeScroll;
+    if(!MDReduceMotion()){
+        incoming.alpha=0;incoming.transform=CGAffineTransformMakeTranslation(0,12);
+        [UIView animateWithDuration:.42 delay:0 usingSpringWithDamping:.84 initialSpringVelocity:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionAllowUserInteraction animations:^{incoming.alpha=1;incoming.transform=CGAffineTransformIdentity;} completion:nil];
+    }
+    UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification,incoming);
+}
+- (void)setBusy:(BOOL)busy {
+    [_start setBusy:busy];_tabs.enabled=!busy&&!_exportPending;_more.enabled=!_exportPending;[self refreshActions];[self updateMotion];
+}
+- (void)showStatus:(NSString*)title detail:(NSString*)detail failed:(BOOL)failed {
+    _stageTitle.text=title;_stageDetail.text=detail;MDSetLabelColor(_stageTitle,failed?0xF2B8B5:0xE6E0E9);MDSetLabelColor(_stageDetail,failed?0xF2B8B5:0xCAC4D0);
+    _status.hidden=NO;
+    [UIView animateWithDuration:MDReduceMotion()?0:.28 animations:^{[self.view layoutIfNeeded];}];
+    if(failed)UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,title);
+}
 - (void)shareDiagnosticLog {
-    if(!_visible||self.presentedViewController||_launchPending||!_logsButton.enabled)return;
-    _exportPending=YES;_tabs.enabled=NO;_logsButton.enabled=NO;MDSetButtonTitle(_logsButton,@"Сохраняем лог…");
-    BWDiagnosticEvent(@"export.request",@"User requested a diagnostic snapshot");
+    if(!_visible||self.presentedViewController||_launchPending||_exportPending)return;
+    _exportPending=YES;[_start setBusy:YES];_tabs.enabled=NO;_more.enabled=NO;BWDiagnosticEvent(@"export.request",@"User requested a diagnostic snapshot");
     __weak BWLoaderViewController* weakSelf=self;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
-        NSError* error=nil;NSURL* url=BWDiagnosticsSnapshot(&error);
-        NSString* fallback=nil;
-        if(!url){BWDiagnosticEvent(@"export.text-fallback",error.description);fallback=BWDiagnosticsText();}
+        NSError* error=nil;NSURL* url=BWDiagnosticsSnapshot(&error);NSString* fallback=url?nil:BWDiagnosticsText();
         dispatch_async(dispatch_get_main_queue(),^{
-            BWLoaderViewController* owner=weakSelf;if(!owner)return;owner->_exportPending=NO;owner->_tabs.enabled=YES;owner->_logsButton.enabled=YES;
-            MDSetButtonTitle(owner->_logsButton,@"Поделиться логом");
+            BWLoaderViewController* owner=weakSelf;if(!owner)return;owner->_exportPending=NO;[owner setBusy:owner->_launchPending];
             if(!owner->_visible||owner.presentedViewController||UIApplication.sharedApplication.applicationState!=UIApplicationStateActive)return;
-            id item=url?:fallback?:@"BezWrite: diagnostic report unavailable";
-            UIActivityViewController* share=[[UIActivityViewController alloc]initWithActivityItems:@[item] applicationActivities:nil];
-            share.popoverPresentationController.sourceView=owner->_logsButton;share.popoverPresentationController.sourceRect=owner->_logsButton.bounds;
-            [owner presentViewController:share animated:YES completion:nil];
+            UIActivityViewController* share=[[UIActivityViewController alloc]initWithActivityItems:@[url?:fallback?:@"BezWrite: diagnostic report unavailable"] applicationActivities:nil];
+            share.popoverPresentationController.sourceView=owner->_more;share.popoverPresentationController.sourceRect=owner->_more.bounds;
+            [owner presentViewController:share animated:!MDReduceMotion() completion:nil];
         });
     });
 }
-- (void)resetPresentation {
-    [self setBusy:NO];_stageTitle.text=@"Запустить игру";_stageDetail.text=@"Start подготовит HUD и затем откроет Standoff 2.";
-    MDSetLabelColor(_stageDetail,0xCAC4D0);_stageIcon.image=[UIImage systemImageNamed:@"arrow.up.right"];_stageIcon.tintColor=MDColor(0xD0BCFF);
-}
-- (void)startupFailed:(NSString*)reason {
-    BWDiagnosticEvent(@"loader.failed",reason);
-    _flow.fail(reason.UTF8String?:"Startup failed");[self setBusy:NO];_stageTitle.text=@"Не удалось запустить";_stageDetail.text=reason;
-    MDSetLabelColor(_stageDetail,0xF2B8B5);_stageIcon.image=[UIImage systemImageNamed:@"exclamationmark.circle"];_stageIcon.tintColor=MDColor(0xF2B8B5);
-    UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,reason);
-}
 - (void)stopHUD {
-    BWStopHUD();_hudFlow.reset();_stageTitle.text=@"Остановка HUD";_stageDetail.text=@"Запрос остановки отправлен.";MDSetLabelColor(_stageDetail,0xCAC4D0);_stageIcon.image=[UIImage systemImageNamed:@"stop.circle"];_stageIcon.tintColor=MDColor(0xD0BCFF);
+    ++_startEpoch;_launchPending=NO;BWStopHUD();_hudFlow.reset();[self setBusy:NO];
+    [self showStatus:@"Остановка HUD" detail:@"Запрос завершения отправлен." failed:NO];
 }
 - (void)start {
-    if(!_visible||self.presentedViewController||_launchPending||_exportPending||_flow.busy()||!_hudFlow.begin())return;
-    BWDiagnosticEvent(@"loader.start",@"Start pressed");
-    NSURL* game=[NSURL URLWithString:@"standoff2://"];
+    if(!_visible||self.presentedViewController||_launchPending||_exportPending||!_hudFlow.begin())return;
+    BWDiagnosticEvent(@"loader.start",@"Load pressed");NSURL* game=[NSURL URLWithString:@"standoff2://"];
     if(![UIApplication.sharedApplication canOpenURL:game]){
-        _hudFlow.fail("Игра недоступна");_stageTitle.text=@"Игра недоступна";
-        _stageDetail.text=@"iOS не нашла установленный Standoff 2.";MDSetLabelColor(_stageDetail,0xF2B8B5);_stageIcon.image=[UIImage systemImageNamed:@"exclamationmark.circle"];_stageIcon.tintColor=MDColor(0xF2B8B5);return;
+        _hudFlow.fail("Игра недоступна");[self showStatus:@"Игра недоступна" detail:@"iOS не нашла установленный Standoff 2." failed:YES];return;
     }
-    _launchPending=YES;[self setBusy:YES];_stageTitle.text=@"Запускаем HUD";
-    _stageDetail.text=@"Ожидаем готовности окна и чтения.";MDSetLabelColor(_stageDetail,0xCAC4D0);
+    _launchPending=YES;[self setBusy:YES];[self showStatus:@"Подготавливаем HUD" detail:@"Ожидаем подтверждения готовности." failed:NO];
     const NSUInteger epoch=++_startEpoch;__weak BWLoaderViewController* weakSelf=self;
     BWStartHUD(^(BOOL ready,NSString* message){
         BWDiagnosticEvent(ready?@"loader.hud-ready":@"loader.hud-failed",message);
-        BWLoaderViewController* owner=weakSelf;
-        if(!owner||owner->_startEpoch!=epoch)return;
+        BWLoaderViewController* owner=weakSelf;if(!owner||owner->_startEpoch!=epoch)return;
         if(!ready||!owner->_visible){
             BWStopHUD();owner->_hudFlow.fail(message.UTF8String?:"HUD startup failed");owner->_launchPending=NO;[owner setBusy:NO];
-            BOOL denied=[message containsString:@"Operation not permitted"];
-            owner->_stageTitle.text=denied?@"Запуск HUD запрещён":@"HUD не запущен";
-            owner->_stageDetail.text=message;
-            MDSetLabelColor(owner->_stageDetail,0xF2B8B5);owner->_stageIcon.image=[UIImage systemImageNamed:@"exclamationmark.circle"];owner->_stageIcon.tintColor=MDColor(0xF2B8B5);return;
+            [owner showStatus:@"HUD не запущен" detail:message failed:YES];return;
         }
         if(!owner->_hudFlow.hostReady()||!owner->_hudFlow.mayOpenGame())return;
-        owner->_stageTitle.text=@"HUD подготовлен";owner->_stageDetail.text=@"Открываем Standoff 2. Подключение проверяется в HUD.";
+        [owner showStatus:@"Открываем Standoff 2" detail:@"HUD подтвердил готовность." failed:NO];
         [UIApplication.sharedApplication openURL:game options:@{} completionHandler:^(BOOL success){
             BWDiagnosticEvent(@"loader.open-game",success?@"accepted":@"rejected");
             dispatch_async(dispatch_get_main_queue(),^{
                 BWLoaderViewController* current=weakSelf;if(!current||current->_startEpoch!=epoch)return;
                 if(!current->_hudFlow.gameOpened(success))return;
-                current->_launchPending=NO;[current setBusy:NO];
-                if(!success)BWStopHUD();
-                current->_stageTitle.text=success?@"Ожидаем игру":@"Не удалось открыть игру";
-                current->_stageDetail.text=success?@"HUD подготовлен. Статус чтения показан поверх игры.":@"iOS отклонила открытие Standoff 2. HUD остановлен.";
-                MDSetLabelColor(current->_stageDetail,success?0xCAC4D0:0xF2B8B5);
+                current->_launchPending=NO;[current setBusy:NO];if(!success)BWStopHUD();
+                [current showStatus:success?@"Запрос открытия принят":@"Игра не открылась" detail:success?@"Статус подключения отображается в HUD.":@"iOS отклонила открытие Standoff 2. HUD остановлен." failed:!success];
             });
         }];
     });
 }
-- (void)openMenu {
-    if(!_visible||self.presentedViewController||_launchPending||_exportPending||!_flow.begin())return;
-    BWDiagnosticEvent(@"loader.menu",@"Preparing menu resources");
-    [self setBusy:YES];_stageTitle.text=@"Проверка ресурсов";_stageDetail.text=@"Подготовка к запуску.";MDSetLabelColor(_stageDetail,0xCAC4D0);
-    _stageIcon.image=[UIImage systemImageNamed:@"ellipsis"];_stageIcon.tintColor=MDColor(0xD0BCFF);
-    const NSUInteger epoch=++_startEpoch;NSURL* resource=[NSBundle.mainBundle URLForResource:@"recovered-remaster" withExtension:@"json"];
-    __weak BWLoaderViewController* weakSelf=self;
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
-        NSString* failure=nil;NSNumber* size=nil;NSError* error=nil;
-        if(!resource||![resource getResourceValue:&size forKey:NSURLFileSizeKey error:&error]||!size||size.unsignedLongLongValue>1024*1024)failure=@"Встроенный профиль отсутствует или повреждён.";
-        NSData* data=failure?nil:[NSData dataWithContentsOfURL:resource options:0 error:&error];
-        if(!failure&&(!data||error))failure=@"Не удалось прочитать данные приложения.";
-        if(!failure){std::string reason;if(!bezwrite::loadProfile(data,reason))failure=[NSString stringWithUTF8String:reason.c_str()]?:@"Ошибка встроенного профиля.";}
-        dispatch_async(dispatch_get_main_queue(),^{
-            BWLoaderViewController* owner=weakSelf;if(!owner||owner->_startEpoch!=epoch||!owner->_flow.busy())return;
-            if(failure){[owner startupFailed:failure];return;}
-            if(!owner->_flow.resourcesReady())return;
-            owner->_stageTitle.text=@"Подготовка меню";owner->_stageDetail.text=@"Открываем BezWrite.";
-            dispatch_async(dispatch_get_main_queue(),^{
-                BWLoaderViewController* current=weakSelf;if(!current||current->_startEpoch!=epoch||!current->_flow.busy())return;
-                BezWriteViewController* menu=[BezWriteViewController new];menu.modalPresentationStyle=UIModalPresentationFullScreen;[menu loadViewIfNeeded];
-                if(!menu.isReady){[current startupFailed:menu.startupError?:@"Не удалось подготовить графику."];return;}
-                if(!current->_flow.menuReady())return;
-                [current setBusy:NO];current->_stageTitle.text=@"Меню готово";current->_stageDetail.text=@"Открываем BezWrite.";
-                [current presentViewController:menu animated:!MDReduceMotion() completion:nil];
-            });
-        });
-    });
-}
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];_visible=YES;
-    if(!_flow.busy()&&!_launchPending&&_flow.stage()!=bezwrite::StartupStage::Idle){_flow.reset();[self resetPresentation];}
     if(@available(iOS 16.0,*)){
         [self setNeedsUpdateOfSupportedInterfaceOrientations];UIWindowScene* scene=self.view.window.windowScene;
         if(scene)[scene requestGeometryUpdateWithPreferences:[[UIWindowSceneGeometryPreferencesIOS alloc]initWithInterfaceOrientations:UIInterfaceOrientationMaskPortrait] errorHandler:^(NSError* error){}];
-        else [UIViewController attemptRotationToDeviceOrientation];
     }else [UIViewController attemptRotationToDeviceOrientation];
 }
-- (void)viewWillDisappear:(BOOL)animated{[super viewWillDisappear:animated];_visible=NO;[_start.activity setRunning:NO];}
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];[self updateMotion];
+    if(_didEnter||MDReduceMotion())return;_didEnter=YES;
+    NSArray<UIView*>* views=@[_emblem,_hero.arrangedSubviews[1],_start,_tabs];
+    [views enumerateObjectsUsingBlock:^(UIView* view,NSUInteger index,BOOL* stop){
+        view.alpha=0;view.transform=CGAffineTransformMakeTranslation(0,18);
+        [UIView animateWithDuration:.65 delay:.06*index usingSpringWithDamping:.82 initialSpringVelocity:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionAllowUserInteraction animations:^{view.alpha=1;view.transform=CGAffineTransformIdentity;} completion:nil];
+    }];
+}
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];_visible=NO;[self updateMotion];
+}
 - (void)resignActive {
     if(_launchPending&&_hudFlow.busy()&&!_hudFlow.mayOpenGame()){
         ++_startEpoch;_launchPending=NO;_hudFlow.reset();BWStopHUD();[self setBusy:NO];
-        _stageTitle.text=@"Запуск отменён";_stageDetail.text=@"Приложение потеряло активность до готовности HUD.";
+        [self showStatus:@"Запуск отменён" detail:@"Приложение потеряло активность до готовности HUD." failed:NO];
     }
-    [_start.activity setRunning:NO];
-    if(_flow.busy()){++_startEpoch;_flow.reset();[self resetPresentation];}
+    [_backdrop setAnimating:NO];[_emblem setAnimating:NO];[_start setAnimating:NO];
 }
-- (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];}
+- (void)dealloc {[NSNotificationCenter.defaultCenter removeObserver:self];}
 @end
-
