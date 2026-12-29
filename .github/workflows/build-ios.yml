@@ -3,7 +3,7 @@ name: Build BezWrite TIPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, codex/background-hud-ios-build]
 
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
 
   build-ios:
     needs: checks
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
