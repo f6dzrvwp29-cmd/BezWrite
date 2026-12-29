@@ -7,6 +7,10 @@
 #include <fcntl.h>
 #include <mutex>
 #include <sys/utsname.h>
+#include <mach-o/dyld.h>
+#include <mach-o/loader.h>
+#include <uuid/uuid.h>
+#include <chrono>
 
 namespace {
 std::mutex logMutex;
@@ -17,7 +21,30 @@ NSString* processRole;
 NSString* storageFailure;
 NSMutableArray<NSString*>* recentEvents;
 std::atomic<bool> collecting=false;
-constexpr NSUInteger retainedLogs=8;
+constexpr NSUInteger retainedLogs=16;
+constexpr NSUInteger retainedEvents=512;
+constexpr NSUInteger reportBudget=16*1024*1024;
+std::uint64_t sequence=0,failedWrites=0,evictedEvents=0;
+NSString* sessionID;
+auto sessionStart=std::chrono::steady_clock::now();
+
+NSString* executableIdentity() {
+    const auto* header=_dyld_get_image_header(0);
+    if(!header||header->magic!=MH_MAGIC_64)return @"Mach-O UUID unavailable";
+    const auto* h=reinterpret_cast<const mach_header_64*>(header);
+    const auto* cursor=reinterpret_cast<const unsigned char*>(h+1);
+    std::size_t remaining=h->sizeofcmds;
+    for(std::uint32_t i=0;i<h->ncmds&&remaining>=sizeof(load_command);++i) {
+        const auto* command=reinterpret_cast<const load_command*>(cursor);
+        if(command->cmdsize<sizeof(load_command)||command->cmdsize>remaining)break;
+        if(command->cmd==LC_UUID&&command->cmdsize>=sizeof(uuid_command)) {
+            char value[37]{};uuid_unparse_lower(reinterpret_cast<const uuid_command*>(cursor)->uuid,value);
+            return [NSString stringWithFormat:@"uuid=%s cpu=%d subtype=%d executable=%@",value,h->cputype,h->cpusubtype,NSBundle.mainBundle.executablePath];
+        }
+        remaining-=command->cmdsize;cursor+=command->cmdsize;
+    }
+    return @"Mach-O LC_UUID unavailable";
+}
 
 NSArray<NSURL*>* sessionLogs() {
     if(!logDirectory)return @[];
@@ -67,18 +94,23 @@ void BWDiagnosticEvent(NSString* stage,NSString* detail) {
     std::lock_guard lock(logMutex);
     if(!recentEvents)recentEvents=[NSMutableArray new];
     NSString* text=[(detail?:@"") stringByReplacingOccurrencesOfString:@"\n" withString:@"\\n"];
-    if(text.length>4096)text=[[text substringToIndex:4096] stringByAppendingString:@" [truncated]"];
-    NSString* record=[NSString stringWithFormat:@"%@ [%@ pid=%d] %@: %@\n",NSDate.date,processRole?:@"uninitialized",getpid(),stage?:@"event",text];
-    [recentEvents addObject:record];if(recentEvents.count>64)[recentEvents removeObjectAtIndex:0];
+    if(text.length>16384)text=[[text substringWithRange:[text rangeOfComposedCharacterSequencesForRange:NSMakeRange(0,16384)]] stringByAppendingString:@" [truncated]"];
+    const double elapsed=std::chrono::duration<double>(std::chrono::steady_clock::now()-sessionStart).count();
+    NSString* record=[NSString stringWithFormat:@"%@ [%@ pid=%d session=%@ seq=%llu elapsed=%.6f] %@: %@\n",NSDate.date,processRole?:@"uninitialized",getpid(),sessionID?:@"unknown",static_cast<unsigned long long>(++sequence),elapsed,stage?:@"event",text];
+    [recentEvents addObject:record];if(recentEvents.count>retainedEvents){[recentEvents removeObjectAtIndex:0];++evictedEvents;}
     NSData* bytes=[record dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:YES];
     std::error_code error;
-    if(logDescriptor>=0&&!bezwrite::appendDiagnosticLog(logDescriptor,{static_cast<const char*>(bytes.bytes),bytes.length},error))
+    if(logDescriptor<0){++failedWrites;return;}
+    if(!bezwrite::appendDiagnosticLog(logDescriptor,{static_cast<const char*>(bytes.bytes),bytes.length},error)) {
+        ++failedWrites;
         storageFailure=[NSString stringWithFormat:@"append log: %s (%d)",error.message().c_str(),error.value()];
+    }
 }
 
 void BWDiagnosticsInitialize(NSString* role,NSURL* preferredDataDirectory,int inheritedDescriptor) {
     {
         std::lock_guard lock(logMutex);
+        sessionID=NSUUID.UUID.UUIDString;sequence=failedWrites=evictedEvents=0;sessionStart=std::chrono::steady_clock::now();
         processRole=role;recentEvents=[NSMutableArray new];storageFailure=nil;
         if(logDescriptor>=0)close(logDescriptor);logDescriptor=-1;activeLog=nil;logDirectory=nil;
         if(inheritedDescriptor>=0) {
@@ -102,6 +134,8 @@ void BWDiagnosticsInitialize(NSString* role,NSURL* preferredDataDirectory,int in
         }
     }
     BWDiagnosticEvent(@"session.begin",environmentSummary());
+    BWDiagnosticEvent(@"session.executable",executableIdentity());
+    BWDiagnosticEvent(@"session.limits",@"file=4MiB files=16 recentEvents=512 exportPayload=16MiB; installation method is not inferred from TIPA or UID");
     BWDiagnosticEvent(@"storage",logDirectory.path?:@"inherited app-owned log descriptor");
     if(storageFailure)BWDiagnosticEvent(@"storage.warning",storageFailure);
 }
@@ -111,7 +145,9 @@ int BWDiagnosticsCreateHUDLog() {
     int fd=createSession(@"hud",nullptr);
     if(fd<0)return -1;
     // Keep the source away from the readiness and diagnostic destination FDs.
-    int source=fcntl(fd,F_DUPFD_CLOEXEC,200);close(fd);return source;
+    int source=fcntl(fd,F_DUPFD_CLOEXEC,200);const int duplicateError=errno;close(fd);
+    if(source<0)storageFailure=[NSString stringWithFormat:@"duplicate HUD log: errno %d",duplicateError];
+    return source;
 }
 
 void BWDiagnosticsCaptureSystemLog() {
@@ -123,17 +159,17 @@ void BWDiagnosticsCaptureSystemLog() {
             NSError* error=nil;
             OSLogStore* store=[OSLogStore storeWithScope:OSLogStoreCurrentProcessIdentifier error:&error];
             if(!store){BWDiagnosticEvent(@"system-log.unavailable",error.description?:@"store returned nil");return;}
-            OSLogPosition* start=[store positionWithDate:[NSDate dateWithTimeIntervalSinceNow:-60]];
+            OSLogPosition* start=[store positionWithDate:[NSDate dateWithTimeIntervalSinceNow:-300]];
             NSPredicate* filter=[NSPredicate predicateWithFormat:@"subsystem CONTAINS[c] 'metal' OR composedMessage CONTAINS[c] 'metal' OR composedMessage CONTAINS[c] 'gpu' OR composedMessage CONTAINS[c] 'agx' OR composedMessage CONTAINS[c] 'sandbox' OR composedMessage CONTAINS[c] 'denied'"];
             OSLogEnumerator* entries=[store entriesEnumeratorWithOptions:0 position:start predicate:filter error:&error];
             if(!entries){BWDiagnosticEvent(@"system-log.unavailable",error.description?:@"enumerator returned nil");return;}
             NSUInteger count=0;
             for(OSLogEntry* entry in entries) {
-                if(count>=64)break;
+                if(count>=512)break;
                 ++count;
                 BWDiagnosticEvent(@"system-log",[NSString stringWithFormat:@"%@ %@",entry.date,entry.composedMessage]);
             }
-            BWDiagnosticEvent(@"system-log.end",[NSString stringWithFormat:@"current-process matching records=%lu (maximum 64)",static_cast<unsigned long>(count)]);
+            BWDiagnosticEvent(@"system-log.end",[NSString stringWithFormat:@"current-process matching records=%lu (maximum 512; window 300 seconds; oldest matching records first)",static_cast<unsigned long>(count)]);
         }else BWDiagnosticEvent(@"system-log.unavailable",@"OSLogStore current-process scope is unavailable");
     }@catch(NSException* exception){BWDiagnosticEvent(@"system-log.exception",exception.reason);}
 }
@@ -145,12 +181,16 @@ NSString* BWDiagnosticsText() {
     auto add=[&](NSString* value){[report appendData:[value dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:YES]];};
     add([NSString stringWithFormat:@"BezWrite diagnostics\n%@\nExported %@\n\n",environmentSummary(),NSDate.date]);
     if(storageFailure)add([@"Storage warning: " stringByAppendingFormat:@"%@\n",storageFailure]);
-    for(NSURL* url in sessionLogs()) {
+    add([NSString stringWithFormat:@"Counters: events=%llu failedWrites=%llu evictedMemoryEvents=%llu\n",static_cast<unsigned long long>(sequence),static_cast<unsigned long long>(failedWrites),static_cast<unsigned long long>(evictedEvents)]);
+    NSUInteger remainingBudget=reportBudget;
+    for(NSURL* url in [sessionLogs() reverseObjectEnumerator]) {
         NSNumber* size=nil;
-        if(![url getResourceValue:&size forKey:NSURLFileSizeKey error:nil]||size.unsignedLongLongValue>bezwrite::diagnosticLogLimit)continue;
+        if(![url getResourceValue:&size forKey:NSURLFileSizeKey error:nil]){add([NSString stringWithFormat:@"Metadata unavailable: %@\n",url.lastPathComponent]);continue;}
+        if(size.unsignedLongLongValue>bezwrite::diagnosticLogLimit||size.unsignedLongLongValue>remainingBudget){add([NSString stringWithFormat:@"Skipped %@: bytes=%@, file/export budget exceeded\n",url.lastPathComponent,size]);continue;}
         NSError* readError=nil;NSData* contents=[NSData dataWithContentsOfURL:url options:0 error:&readError];
         if(!contents){add([NSString stringWithFormat:@"\nUnreadable %@: %@\n",url.lastPathComponent,readError.description]);continue;}
-        if(contents.length>bezwrite::diagnosticLogLimit)continue;
+        if(contents.length>bezwrite::diagnosticLogLimit||contents.length>remainingBudget){add([NSString stringWithFormat:@"Skipped growing log: %@\n",url.lastPathComponent]);continue;}
+        remainingBudget-=contents.length;
         add([NSString stringWithFormat:@"\n--- %@ ---\n",url.lastPathComponent]);
         if(contents.length==0&&[url.lastPathComponent hasPrefix:@"hud-"])
             add(@"No child log records. This file is created by the parent before spawn; its existence does not establish that the HUD process started.\n");
@@ -167,6 +207,7 @@ NSURL* BWDiagnosticsSnapshot(NSError** error) {
     NSURL* directory=[root URLByAppendingPathComponent:@"BezWriteDiagnosticExports" isDirectory:YES];
     if(!bezwrite::writableDataDirectory(directory,error))return nil;
     NSURL* output=[directory URLByAppendingPathComponent:@"BezWrite-diagnostics.txt"];
-    if(![text writeToURL:output atomically:YES encoding:NSUTF8StringEncoding error:error])return nil;
+    if(![text writeToURL:output atomically:YES encoding:NSUTF8StringEncoding error:error]){BWDiagnosticEvent(@"export.failed",@"Atomic diagnostic snapshot write failed");return nil;}
+    BWDiagnosticEvent(@"export.saved",[NSString stringWithFormat:@"path=%@ characters=%lu",output.path,static_cast<unsigned long>(text.length)]);
     return output;
 }

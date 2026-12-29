@@ -113,6 +113,13 @@ void startupChecks(){
     require(appendDiagnosticLog(logFD,"first\n",storageError,16),"diagnostics persist first event");
     require(appendDiagnosticLog(logFD,"second\n",storageError,16),"diagnostics append without replacing earlier events");
     require(!appendDiagnosticLog(logFD,"oversized record\n",storageError,16)&&storageError==std::errc::file_too_large,"diagnostic size limit drops a complete record instead of splitting UTF8");
+    require(appendDiagnosticLog(logFD,std::string(300*1024,'x'),storageError),"extended diagnostics accept records beyond the old 256KiB cap");
+    struct stat diagnosticStatus{};
+    require(fstat(logFD,&diagnosticStatus)==0,"diagnostic file size available");
+    const auto remaining=diagnosticLogLimit-static_cast<std::size_t>(diagnosticStatus.st_size);
+    require(appendDiagnosticLog(logFD,std::string(remaining,'y'),storageError),"diagnostics accept exactly the configured file limit");
+    require(!appendDiagnosticLog(logFD,"overflow",storageError)&&storageError==std::errc::file_too_large,"full diagnostic file rejects further records");
+    require(ftruncate(logFD,13)==0,"restore short diagnostic fixture");
     close(logFD);
     {std::ifstream log(logPath);std::string value((std::istreambuf_iterator<char>(log)),{});require(value=="first\nsecond\n","log preserves events after reaching size limit");}
     require(!appendDiagnosticLog(-1,"error\n",storageError)&&storageError==std::errc::bad_file_descriptor,"unavailable diagnostic descriptor reports failure");

@@ -34,7 +34,7 @@ static std::atomic<std::uint64_t> launchGeneration=0;
 void BWStopHUD(){++launchGeneration;BWDiagnosticEvent(@"hud.stop-request",@"");notify_post(stopNotification);}
 
 #if TARGET_OS_SIMULATOR
-void BWStartHUD(void (^completion)(BOOL,NSString*)){completion(NO,@"Системный HUD требует iPhone и активную jailbreak-среду");}
+void BWStartHUD(void (^completion)(BOOL,NSString*)){completion(NO,@"Системный HUD недоступен в симуляторе; требуется iPhone");}
 int BWRunHUD(int,char**){return 1;}
 #else
 extern "C" char** environ;
@@ -114,6 +114,8 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         BWDiagnosticEvent(@"hud.directory-failed",[@[documents.path?:@"unknown",message] componentsJoinedByString:@": "]);completion(NO,message);return;
     }
     BWDiagnosticEvent(@"hud.directory",documents.path);
+    NSDictionary* executableInfo=[NSFileManager.defaultManager attributesOfItemAtPath:executable error:nil];
+    BWDiagnosticEvent(@"hud.executable",[NSString stringWithFormat:@"path=%@ bytes=%@ permissions=%@ executable=%d",executable,executableInfo[NSFileSize],executableInfo[NSFilePosixPermissions],[NSFileManager.defaultManager isExecutableFileAtPath:executable]]);
     BWStopHUD();const auto generation=launchGeneration.load();
     NSString* launchStop=[@"dev.gotovoid.BezWrite.hud.launch." stringByAppendingString:NSUUID.UUID.UUIDString];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
@@ -172,7 +174,7 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         if(reaper){dispatch_source_set_event_handler(reaper,^{int status=0;pid_t result;do{result=waitpid(child,&status,0);}while(result<0&&errno==EINTR);BWDiagnosticEvent(@"hud.exited",[NSString stringWithFormat:@"pid=%d waitpid=%d status=%d",child,result,status]);dispatch_source_cancel(reaper);});dispatch_resume(reaper);}
         auto answer=bezwrite::readHUDReply(descriptors[0],std::chrono::seconds(10),launchGeneration,generation);
         close(descriptors[0]);BOOL ready=answer=="READY\n"&&launchGeneration==generation;
-        NSString* message=launchGeneration!=generation?@"Запуск HUD отменён":(ready?@"HUD готов; ожидаем игру":@"HUD не подтвердил готовность. Проверьте активность Relaxin и права установленного приложения.");
+        NSString* message=launchGeneration!=generation?@"Запуск HUD отменён":(ready?@"HUD готов; ожидаем игру":@"HUD не подтвердил готовность за 10 секунд. Экспортируйте диагностику: нужны этап запуска, ответ readiness и статус дочернего процесса.");
         if(answer.starts_with("ERROR:"))message=[[NSString stringWithUTF8String:answer.substr(6).c_str()] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]?:message;
         if(!ready)notify_post(launchStop.UTF8String);
         BWDiagnosticEvent(@"hud.acknowledgement",message);

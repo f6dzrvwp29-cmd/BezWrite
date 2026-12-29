@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 namespace bezwrite {
-inline constexpr std::size_t diagnosticLogLimit=256*1024;
+inline constexpr std::size_t diagnosticLogLimit=4*1024*1024;
 // The caller serializes writes to this descriptor. A record is never split to fit.
 inline bool appendDiagnosticLog(int fd,std::string_view record,std::error_code& error,
                                 std::size_t limit=diagnosticLogLimit) {
