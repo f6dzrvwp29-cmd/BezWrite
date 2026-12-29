@@ -51,6 +51,20 @@ class ChecksumChecks(unittest.TestCase):
         (output/'executable').write_bytes(b'build output')
         self.assertEqual(checksums.verify_manifest(self.root), 1)
 
+    def test_build_named_source_and_workflow_are_included(self):
+        workflow = self.root/'.github/workflows/build-ios.yml'
+        workflow.parent.mkdir(parents=True)
+        workflow.write_text('name: Build\n')
+        (self.root/'build-notes.md').write_text('Build instructions\n')
+        helper = self.root/'tools/build-helpers/generate.py'
+        helper.parent.mkdir(parents=True)
+        helper.write_text('print("fixture")\n')
+        self.assertIn('.github/workflows/build-ios.yml', checksums.project_files(self.root))
+        self.assertIn('build-notes.md', checksums.project_files(self.root))
+        self.assertIn('tools/build-helpers/generate.py', checksums.project_files(self.root))
+        checksums.write_manifest(self.root)
+        self.assertEqual(checksums.verify_manifest(self.root), 4)
+
     def test_source_symlink_rejected(self):
         (self.root/'alias.cpp').symlink_to('source.cpp')
         with self.assertRaisesRegex(ValueError, 'symlink'):

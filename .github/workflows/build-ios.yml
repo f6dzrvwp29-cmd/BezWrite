@@ -1,0 +1,134 @@
+name: Build BezWrite TIPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bezwrite-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Verify core, startup gate and app archives
+        run: |
+          make -j2 verify
+      - name: Verify address, undefined behavior and leak sanitizers
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1
+        run: |
+          make -j2 verify BUILD_DIR=.build/sanitizers CXXFLAGS='-std=c++20 -O1 -g -Wall -Wextra -pthread -fsanitize=address,undefined -fno-omit-frame-pointer'
+
+  native-checks:
+    needs: checks
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Verify source manifest and project invariants
+        run: make preflight
+      - name: Verify native macOS adapters
+        run: |
+          cmake -S . -B .build/host -DCMAKE_BUILD_TYPE=Debug
+          cmake --build .build/host --parallel 2
+          ctest --test-dir .build/host --output-on-failure
+
+  build-ios:
+    needs: native-checks
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Read package version from Info.plist
+        id: version
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,plistlib,re
+          info=plistlib.loads(pathlib.Path('ios/Info.plist').read_bytes())
+          version=info['CFBundleShortVersionString']
+          if not re.fullmatch(r'[0-9]+(?:\.[0-9]+){0,2}',version):
+              raise SystemExit('Invalid application version')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              output.write('version='+version+'\n')
+          PY
+      - name: Check toolchain
+        run: |
+          xcodebuild -version
+          cmake --version
+          xcrun --sdk iphoneos --show-sdk-path
+      - name: Verify source manifest and project invariants
+        run: make preflight
+      - name: Build and package the standalone iPhone app
+        run: |
+          set -o pipefail
+          bash BUILD_IOS.command iphoneos 2>&1 | tee build-ios.log
+      - name: Verify TIPA payload and app assets
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          test ! -e "dist/BezWrite-$APP_VERSION.ipa"
+          test -f "dist/BezWrite-$APP_VERSION.tipa"
+          xcrun lipo -archs build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite
+          xcrun lipo build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite -verify_arch arm64 arm64e
+          codesign --verify --strict build-iphoneos/Release-iphoneos/BezWrite.app
+          codesign -d --entitlements :- build-iphoneos/Release-iphoneos/BezWrite.app > .build/app-entitlements.plist 2>/dev/null
+          python3 -c 'import pathlib,plistlib; app=pathlib.Path("build-iphoneos/Release-iphoneos/BezWrite.app"); rights=plistlib.loads(pathlib.Path(".build/app-entitlements.plist").read_bytes()); info=plistlib.loads((app/"Info.plist").read_bytes()); assert rights["com.apple.private.security.container-required"]==info["CFBundleIdentifier"]'
+          python3 -c 'import pathlib,plistlib; app=pathlib.Path("build-iphoneos/Release-iphoneos/BezWrite.app"); info=plistlib.loads((app/"Info.plist").read_bytes()); assert info["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"]=="AppIcon"; assert (app/"Assets.car").is_file()'
+          git rev-parse HEAD > dist/COMMIT.txt
+          cd dist
+          shasum -a 256 *.tipa COMMIT.txt > SHA256SUMS
+      - name: Upload TIPA
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: BezWrite-${{ steps.version.outputs.version }}-tipa
+          path: dist/*.tipa
+          if-no-files-found: error
+          retention-days: 14
+
+  remove-legacy-coauthor:
+    needs: build-ios
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Remove the requested legacy coauthor trailer
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+          FILTER_BRANCH_SQUELCH_WARNING: '1'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log --format=%B > "$RUNNER_TEMP/old-messages.txt"
+          if ! grep -Fxq 'Co-authored-by: Qualia <noreply@quadrillion.io>' "$RUNNER_TEMP/old-messages.txt"; then
+            echo 'Requested coauthor trailer is already absent.'
+            exit 0
+          fi
+          old_tree=$(git rev-parse HEAD^{tree})
+          git log --topo-order --reverse --format='%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%T' > "$RUNNER_TEMP/old-metadata.txt"
+          git filter-branch --force --msg-filter "sed '/^Co-authored-by: Qualia <noreply@quadrillion\\.io>$/d'" -- refs/heads/main
+          test "$(git rev-parse HEAD^{tree})" = "$old_tree"
+          git log --topo-order --reverse --format='%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%T' > "$RUNNER_TEMP/new-metadata.txt"
+          cmp "$RUNNER_TEMP/old-metadata.txt" "$RUNNER_TEMP/new-metadata.txt"
+          git log --format=%B > "$RUNNER_TEMP/new-messages.txt"
+          if grep -Fxq 'Co-authored-by: Qualia <noreply@quadrillion.io>' "$RUNNER_TEMP/new-messages.txt"; then
+            echo 'Legacy coauthor trailer remains.' >&2
+            exit 1
+          fi
+          git push --force-with-lease="refs/heads/main:$EXPECTED_HEAD" origin refs/heads/main:refs/heads/main
+          echo "Rewritten main: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"

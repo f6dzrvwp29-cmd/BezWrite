@@ -12,7 +12,9 @@ def project_files(root):
     result = []
     for path in root.rglob('*'):
         parts = path.relative_to(root).parts
-        if any(part in IGNORED or part.startswith('build-') for part in parts):
+        if any(part in IGNORED for part in parts):
+            continue
+        if len(parts) > 1 and parts[0].startswith('build-'):
             continue
         if path.name == '.DS_Store' or path.suffix in ('.pyc', '.pyo'):
             continue
