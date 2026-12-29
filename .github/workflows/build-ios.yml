@@ -76,6 +76,7 @@ jobs:
           APP_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          mkdir -p .build
           test ! -e "dist/BezWrite-$APP_VERSION.ipa"
           test -f "dist/BezWrite-$APP_VERSION.tipa"
           xcrun lipo -archs build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite

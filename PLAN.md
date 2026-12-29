@@ -44,6 +44,9 @@ native macOS adapters, затем Xcode arm64 + arm64e, подпись, ресу
 Локально: `make -j4 verify` прошёл, включая C++ проверки и 14 Python-тестов.
 Фильтр сборочных каталогов ограничен корнем: workflow `build-ios.yml` и исходники
 с префиксом `build-` включаются в манифест и публикуемое дерево.
+Linux с LeakSanitizer и native macOS CMake/CTest прошли в Actions. Xcode также
+успешно собрал и подписал arm64 + arm64e; после разделения jobs исправлено
+создание `.build` перед сохранением entitlements в этапе проверки пакета.
 ASan/UBSan прошли с `detect_leaks=0`: LeakSanitizer несовместим с трассировкой
 текущей среды. В Actions `detect_leaks=1` сохранён. Локальный CMake отсутствует;
 обязательные CMake/CTest выполняются на macOS перед iOS-сборкой.
