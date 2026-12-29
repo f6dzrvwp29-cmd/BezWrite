@@ -1,115 +1,124 @@
 <p align="center">
-  <img src="ios/Assets.xcassets/LoaderIcon.imageset/LoaderIcon.png" width="108" height="108" alt="BezWrite" />
+  <img src="ios/Assets.xcassets/LoaderIcon.imageset/LoaderIcon.png" width="112" height="112" alt="BezWrite" />
 </p>
+
 <h1 align="center">BezWrite</h1>
-<p align="center"><strong>Load. Настрой свой стиль.</strong><br />Лоадер для iOS в оформлении, вдохновлённом Material 3 Expressive.</p>
+
+<p align="center"><strong>Load. Make it yours.</strong><br />A focused iOS loader and read-only HUD for Standoff 2.</p>
+
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/0.4.5-D0BCFF?style=for-the-badge&labelColor=211F26&color=D0BCFF&label=BezWrite" />
-  <img alt="Package" src="https://img.shields.io/badge/TIPA-78E5BF?style=for-the-badge&labelColor=211F26&color=78E5BF&label=Package" />
-  <img alt="Architecture" src="https://img.shields.io/badge/arm64%20%2B%20arm64e-A6C8FF?style=for-the-badge&labelColor=211F26&color=A6C8FF&label=iPhone" />
+  <img alt="Version 0.4.5" src="https://img.shields.io/badge/0.4.5-D0BCFF?style=for-the-badge&labelColor=08080A&color=D0BCFF" />
+  <img alt="TIPA package" src="https://img.shields.io/badge/TIPA-78E5BF?style=for-the-badge&labelColor=08080A&color=78E5BF" />
+  <img alt="arm64 and arm64e" src="https://img.shields.io/badge/arm64%20%2B%20arm64e-A6C8FF?style=for-the-badge&labelColor=08080A&color=A6C8FF" />
 </p>
 
----
+## What it is
 
-## Один экран. Один Load.
+BezWrite is a standalone iOS loader with a Material 3 Expressive-inspired
+interface, a separate HUD host, and a bounded read-only snapshot pipeline.
+The loader waits for a real HUD readiness response before opening the game.
 
-Вернулась композиция старого лоадера: наша иконка, крупный BezWrite, подпись «Запуск Standoff 2» и большая кнопка **Load**. Статическая карточка запуска и отдельная кнопка меню убраны. Снизу — плавающая панель **Запуск / Оформление**. Логи, остановка HUD и ссылка @BezWrite доступны через **⋯**.
+The interface has two themes:
 
-Состояние появляется под кнопкой только во время операции и после её результата. Успешный запуск не подменяется анимацией: игра открывается после реального подтверждения готовности HUD.
+- **Light** — a bright surface with deep text, crisp borders, and visible
+  accent shapes.
+- **OLED** — true-black canvas, high-separation accents, glowing rings, and
+  stronger background texture for OLED screens.
 
-| Цвет | Движение | Детали |
-| --- | --- | --- |
-| Пять акцентов | Пружинные нажатия и появления | Ореол нашей иконки |
-| Тёмная, светлая и AMOLED | Плавные переходы вкладок и тем | Ripple и мягкий блик Load |
-| Сохранение оформления | Тихо, Плавно или Живо | Дрейфующие фигуры и морфинг фона |
+Both themes use expressive motion by default. iOS **Reduce Motion** always wins
+and disables repeating ambient animations and transition movement.
 
-**Reduce Motion имеет приоритет.** Фон можно отключить отдельно. Постоянные эффекты останавливаются при уходе из лоадера или приложения в фон. Старые настройки акцента и режима сохраняются при переходе на новый формат.
+## Launch flow
 
-## Получить TIPA
+1. Install the TIPA using the package manager available in your environment.
+2. Open BezWrite and press **Load**.
+3. BezWrite starts its HUD host and waits for `READY` over the readiness pipe.
+4. After the real readiness response, the loader requests `standoff2://`.
+5. Use the HUD menu for the session view and the loader's **Меню** button for
+   diagnostics and stopping the HUD.
 
-[Открыть сборки →](https://github.com/f6dzrvwp29-cmd/BezWrite/actions/workflows/build-ios.yml)
+## Architecture
 
-Выберите успешную сборку нужного коммита `main` и артефакт **BezWrite-0.4.5-tipa**. Внутри служебной ZIP-обёртки GitHub находится только `BezWrite-0.4.5.tipa`. IPA, DEB, отдельные dylib и архивы исходников не выдаются. В чат передаётся сам TIPA.
+```text
+UIKit loader
+  └─ HUDLaunchFlow → HUDHost → readiness pipe → Standoff 2 URL
+                         └─ BezWriteViewController
+                              ├─ MachReader / task port
+                              ├─ ProfileLoader / UUID gate
+                              ├─ CaptureWorker / bounded snapshots
+                              ├─ RecoveredRemaster or generic decoder
+                              └─ ImGui → Metal → HUD
+```
 
-## Запуск
+The capture layer validates module identity, address arithmetic, read limits,
+frame age, list stability, and finite numeric values before a frame reaches the
+overlay.
 
-1. Установите TIPA способом, используемым в вашей среде Relaxin/RootHide.
-2. Откройте BezWrite и нажмите **Load**.
-3. После ответа `READY` от HUD приложение отправит iOS запрос открытия Standoff 2.
-4. Кнопка поверх игры показывает и скрывает меню. Состояние чтения отображается в HUD.
-5. Через **⋯** можно отменить текущий запуск, остановить HUD или поделиться журналом.
+## Build
 
-Оформление находится во второй вкладке. Акцент, палитра, интенсивность движения и фон сохраняются сразу после изменения.
+### Portable checks
 
-## Подтверждённый статус
-
-Целевая среда владельца: **Relaxin, архитектура RootHide**, iPhone14,3, iOS 17.2.1. Лоадер и HUD находятся в одном исполняемом файле.
-
-| Область | Статус |
-| --- | --- |
-| Новый лоадер | Реализован по приложенной разметке; компиляция проверяется Xcode в Actions |
-| Настройки оформления | Формат v3 с чтением v1/v2, проверкой диапазонов и поддержкой Reduce Motion |
-| Снимки и визуализация | Сохранены из единой main: отдельный worker, проверка модуля и ограничений чтения |
-| Aim guide | Визуальная подсказка; управление прицелом отсутствует |
-| Запуск HUD на телефоне владельца | Последний журнал 0.4.4 по-прежнему показывает `posix_spawn: EPERM` |
-
-**0.4.5 обновляет оформление и выдачу пакета. Она не объявляется исправлением EPERM.** В новом журнале подготовка запуска успешна, но ОС отклоняет сам `posix_spawn` до входа в дочерний HUD. Ни анимации, ни успешная компиляция не подтверждают запуск на устройстве.
-
-## Разработчику
-
-<details>
-<summary><strong>Проверки на Linux</strong></summary>
-
-Нужны C++20, GNU Make и Python 3.9+.
+Requirements: C++20, GNU Make, and Python 3.9+.
 
 ```sh
 make -j4 verify
 ```
 
-Если в среде отсутствует `/tmp`:
+The portable suite covers core readers, profiles, transforms, worker lifecycle,
+appearance migration, startup state machines, UI draw data, source auditing,
+and archive packaging checks. CI also runs AddressSanitizer and Undefined
+Behavior Sanitizer with leak detection.
 
-```sh
-mkdir -p .build/tmp
-TMPDIR="$PWD/.build/tmp" make -j4 verify
-```
+### iOS TIPA
 
-CI дополнительно запускает AddressSanitizer, UndefinedBehaviorSanitizer и проверку утечек.
-
-</details>
-
-<details>
-<summary><strong>Собрать TIPA на macOS</strong></summary>
-
-Нужны Xcode с iOS SDK, CMake 3.24+ и Python 3.9+.
+Requirements: macOS, Xcode with the iOS SDK, CMake 3.24+, and Python 3.9+.
 
 ```sh
 bash BUILD_IOS.command iphoneos
 ```
 
-Результат — `dist/BezWrite-0.4.5.tipa`. Скрипт собирает обе архитектуры, подписывает приложение, проверяет подпись и упаковывает полный bundle. Разрешение исполнения на телефоне определяется установленной средой.
+The script builds `arm64` and `arm64e`, signs the app with the supplied
+entitlements, verifies the bundle, and creates:
 
-Actions выполняет Linux-тесты, санитайзеры, native macOS-тесты, Xcode-сборку и проверки ресурсов. Версия пакета читается из `ios/Info.plist`. Единственный выдаваемый файл — TIPA; логи доступны в самом запуске Actions.
+```text
+dist/BezWrite-0.4.5.tipa
+```
 
-</details>
+The GitHub Actions artifact contains the TIPA only.
 
-<details>
-<summary><strong>Профиль игры и ограничения данных</strong></summary>
+## Verification boundary
 
-Встроенный профиль: Standoff 2 **1.2.0**, build **183190.2**, модуль `UnityFramework`, UUID `967C6E95-A58E-3802-ADB3-2CE1D85999C1`. Совпадение UUID проверяет идентичность модуля, но не доказывает правильность каждой цепочки.
+The repository has broad host and package coverage. It does **not** claim that
+the HUD has been proven on every iPhone or jailbreak environment.
 
-Полный скелет, новые цепочки оружия/патронов и достоверная видимость не восстановлены. Недоступные данные остаются неизвестными.
+- The latest recorded device run still stops at `posix_spawn: EPERM` before
+  `hud.entry`.
+- The recovered profile targets Standoff 2 1.2.0 build 183190.2 and checks a
+  `UnityFramework` UUID, but UUID equality does not prove every pointer chain
+  or layout.
+- Real device HUD startup, live UnityFramework layout, VoiceOver behavior,
+  and on-device animation smoothness require device validation.
+- Weapon/ammo decoding, full skeleton decoding, reliable visibility/occlusion,
+  input synthesis, memory writes, and injection are outside this project.
 
-</details>
+## Project map
 
-## Навигация по проекту
-
-| Каталог | Содержимое |
+| Path | Purpose |
 | --- | --- |
-| `ios/` | Лоадер, HUD, UIKit, Metal, адаптер чтения и диагностика |
-| `core/` | Снимки, worker, состояния и оформление |
-| `ui/` | Меню и визуализация |
-| `profiles/` | Игровые профили |
-| `tests/` | Переносимые и Apple-проверки |
-| `tools/` | Упаковка и статический аудит |
+| `core/` | bounded snapshots, recovered decoder, state, appearance |
+| `ios/` | loader, HUD host, Mach adapter, UIKit, Metal, diagnostics |
+| `ui/` | menu, profiles, overlay, artwork and widgets |
+| `profiles/` | JSON profile data |
+| `tests/` | portable, packaging, and Apple-host checks |
+| `tools/` | source audit and TIPA packaging |
+| `docs/` | design notes, validation boundaries, and historical reports |
 
-[Дизайн 0.4.5](docs/LOADER_0.4.5.md) · [Результаты проверок](VALIDATION.md) · [Аудит ядра 0.4.4](docs/AUDIT_0.4.4.md) · [Сторонние лицензии](THIRD_PARTY_NOTICES.txt)
+## Licenses
+
+Third-party notices for Dear ImGui, stb headers, Inter, Android font assets,
+TrollSpeed HUD hosting references, and the embedded equipment font subset are in
+[`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt). Those notices remain part
+of the app bundle and source distribution.
+
+BezWrite is not affiliated with or endorsed by Standoff 2, Valve, or any other
+third-party game or rights holder referenced by an asset notice.
