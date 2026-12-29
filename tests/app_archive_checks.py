@@ -28,6 +28,31 @@ def universal(wide=False):
     return bytes(payload)
 
 class AppArchiveChecks(unittest.TestCase):
+    def test_non_executable_binary_cannot_produce_installable_output(self):
+        temporary=ROOT/'.build';temporary.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=temporary) as temp:
+            base=Path(temp);app=base/'BezWrite.app';app.mkdir()
+            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.4','CFBundleVersion':'0.4.4'}))
+            executable=app/'BezWrite';executable.write_bytes(universal());executable.chmod(0o644)
+            out=base/'out'
+            done=subprocess.run([sys.executable,str(BUILDER),str(app),str(out),'--require-universal'],capture_output=True,text=True)
+            self.assertNotEqual(done.returncode,0,'a Mach-O without execute permission must not be packaged')
+            self.assertIn('executable permission',done.stderr)
+            self.assertFalse(list(out.glob('*.tipa')))
+
+    def test_symlink_executable_cannot_produce_installable_output(self):
+        temporary=ROOT/'.build';temporary.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=temporary) as temp:
+            base=Path(temp);app=base/'BezWrite.app';app.mkdir()
+            (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'APPL','CFBundleExecutable':'BezWrite','CFBundleIdentifier':'dev.gotovoid.BezWrite','CFBundleShortVersionString':'0.4.4','CFBundleVersion':'0.4.4'}))
+            binary=app/'actual';binary.write_bytes(universal());binary.chmod(0o755)
+            (app/'BezWrite').symlink_to('actual')
+            out=base/'out'
+            done=subprocess.run([sys.executable,str(BUILDER),str(app),str(out),'--require-universal'],capture_output=True,text=True)
+            self.assertNotEqual(done.returncode,0,'bundle entry point must be a regular file')
+            self.assertIn('symlink',done.stderr)
+            self.assertFalse(list(out.glob('*.tipa')))
+
     def test_release_archive_requires_and_preserves_both_slices(self):
         temporary=ROOT/'.build';temporary.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=temporary) as temp:

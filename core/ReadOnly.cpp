@@ -132,21 +132,27 @@ std::optional<std::array<std::uint8_t,16>> SnapshotReader::inspectModule(Address
     if(magic.value_or(0)!=0xfeedfacf||cpu.value_or(0)!=0x0100000c||!count||!size) {
         reason="Не удалось прочитать модуль Mach-O для arm64";return {};
     }
-    if(count.value()>1024||size.value()>1024*1024){reason="Размер таблицы команд Mach-O превышает допустимый";return {};}
-    std::uint64_t offset=32;
+    if(*count==0||*count>1024||*size>1024*1024||*count>*size/8){reason="Размер таблицы команд Mach-O недопустим";return {};}
+    auto commandsAddress=checkedAdd(base,32);
+    std::vector<std::byte> commands(*size);
+    if(!commandsAddress||!r.bytes(*commandsAddress,commands)){reason="Не удалось прочитать полную таблицу команд Mach-O";return {};}
+    std::size_t offset=0;
+    std::optional<std::array<std::uint8_t,16>> observed;
     for(std::uint32_t i=0;i<*count;++i) {
-        if(offset+8>32+std::uint64_t(*size))break;
-        auto p=checkedAdd(base,offset);if(!p)break;
-        struct Command {std::uint32_t cmd,size;};
-        auto c=r.at<Command>(*p);if(!c||c->size<8||offset+c->size>32+std::uint64_t(*size))break;
-        if(c->cmd==0x1b&&c->size>=24) {
-            auto uuidAddress=checkedAdd(*p,8);auto uuid=uuidAddress?r.at<std::array<std::uint8_t,16>>(*uuidAddress):std::nullopt;
-            if(uuid){reason="UUID прочитан из выбранного модуля; версия игры не проверена";return uuid;}
-            reason="Не удалось прочитать UUID модуля";return {};
+        if(commands.size()-offset<8){reason="Обрезан заголовок команды Mach-O";return {};}
+        struct Command {std::uint32_t cmd,size;} command{};
+        std::memcpy(&command,commands.data()+offset,sizeof(command));
+        if(command.size<8||command.size%8||command.size>commands.size()-offset){reason="Недопустимые границы команды Mach-O";return {};}
+        if(command.cmd==0x1b) {
+            if(command.size!=24||observed){reason="Повреждённая или повторная запись LC_UUID";return {};}
+            std::array<std::uint8_t,16> uuid{};
+            std::memcpy(uuid.data(),commands.data()+offset+8,uuid.size());observed=uuid;
         }
-        offset+=c->size;
+        offset+=command.size;
     }
-    reason="Не найдена доступная запись LC_UUID";return {};
+    if(offset!=commands.size()){reason="Размер таблицы команд Mach-O не совпадает с её содержимым";return {};}
+    if(!observed){reason="Не найдена доступная запись LC_UUID";return {};}
+    reason="UUID прочитан из выбранного модуля; версия игры не проверена";return observed;
 }
 bool SnapshotReader::verifyModule(Address base,const Profile& profile,std::string& reason)const {
     if(!profile.moduleUuid){reason="UUID игры неизвестен. Сначала прочитайте UUID запущенного модуля и подтвердите его выбор";return false;}

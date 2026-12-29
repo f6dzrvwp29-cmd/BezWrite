@@ -78,8 +78,11 @@ def main():
         if not isinstance(executable,str) or not executable or Path(executable).name!=executable or executable in ('.','..'):
             raise ValueError('CFBundleExecutable must be a bundle-local filename')
         target=app/executable
+        if target.is_symlink():raise ValueError('CFBundleExecutable must not be a symlink')
         if not target.is_file() or not target.resolve().is_relative_to(app):
             raise ValueError('CFBundleExecutable is missing or outside the app bundle')
+        if not target.stat().st_mode&stat.S_IXUSR:
+            raise ValueError('CFBundleExecutable is missing owner executable permission')
         architectures=validate_executable(target)
         if args.require_universal and architectures!={'arm64','arm64e'}:
             raise ValueError('CFBundleExecutable: both arm64 and arm64e are required')

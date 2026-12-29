@@ -88,6 +88,31 @@ int main(){try{
     workerChecks(memory,FakeMemory::base,profile);
     require(reader.inspectModule(FakeMemory::base,reason)==profile.moduleUuid,"runtime identity inspection without fabricated UUID");
     require(reader.verifyModule(FakeMemory::base,profile,reason),"matching UUID");
+    {
+        // A matching UUID cannot authenticate a malformed load-command table.
+        FakeMemory malformed;auto identity=setup(malformed);SnapshotReader checked(malformed);
+        malformed.put(FakeMemory::base+16,std::uint32_t(2));
+        malformed.put(FakeMemory::base+20,std::uint32_t(32));
+        require(!checked.verifyModule(FakeMemory::base,identity,reason),"malformed command after UUID must invalidate module");
+        malformed.put(FakeMemory::base+56,std::uint32_t(0x1b));
+        malformed.put(FakeMemory::base+60,std::uint32_t(24));
+        malformed.put(FakeMemory::base+64,*identity.moduleUuid);
+        malformed.put(FakeMemory::base+20,std::uint32_t(48));
+        require(!checked.verifyModule(FakeMemory::base,identity,reason),"duplicate LC_UUID must invalidate module");
+        malformed=FakeMemory{};identity=setup(malformed);
+        malformed.put(FakeMemory::base+20,std::uint32_t(25));
+        malformed.put(FakeMemory::base+36,std::uint32_t(25));
+        require(!checked.verifyModule(FakeMemory::base,identity,reason),"unaligned load command must invalidate module");
+        malformed=FakeMemory{};identity=setup(malformed);
+        malformed.put(FakeMemory::base+20,std::uint32_t(32));
+        require(!checked.verifyModule(FakeMemory::base,identity,reason),"unaccounted command bytes must invalidate module");
+        malformed.put(FakeMemory::base+16,std::uint32_t(2));
+        malformed.put(FakeMemory::base+56,std::uint32_t(0x2));
+        malformed.put(FakeMemory::base+60,std::uint32_t(8));
+        require(checked.verifyModule(FakeMemory::base,identity,reason),"valid unknown commands after UUID remain supported");
+        malformed.failAddress=FakeMemory::base+56;
+        require(!checked.verifyModule(FakeMemory::base,identity,reason),"unreadable command after UUID must invalidate module");
+    }
     auto wrong=profile;(*wrong.moduleUuid)[0]=99;require(!reader.verifyModule(FakeMemory::base,wrong,reason),"wrong UUID blocked");
     auto unknown=profile;unknown.moduleUuid.reset();require(!reader.capture(FakeMemory::base,unknown).frame.valid,"unknown build gated");
     auto result=reader.capture(FakeMemory::base,profile,{true,false});

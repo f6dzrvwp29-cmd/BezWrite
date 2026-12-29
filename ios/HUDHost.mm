@@ -6,6 +6,7 @@
 #include "AppStorage.hpp"
 #include "StoragePaths.hpp"
 #include "AppearanceStore.hpp"
+#include "HUDReadiness.hpp"
 #import <TargetConditionals.h>
 #import <objc/runtime.h>
 #import <notify.h>
@@ -116,6 +117,7 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
     BWStopHUD();const auto generation=launchGeneration.load();
     NSString* launchStop=[@"dev.gotovoid.BezWrite.hud.launch." stringByAppendingString:NSUUID.UUID.UUIDString];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+        if(launchGeneration!=generation){dispatch_async(dispatch_get_main_queue(),^{completion(NO,@"Запуск HUD отменён");});return;}
         int descriptors[2];
         if(pipe(descriptors)!=0){BWDiagnosticEvent(@"hud.pipe-failed",[NSString stringWithFormat:@"errno=%d",errno]);dispatch_async(dispatch_get_main_queue(),^{completion(NO,@"Не удалось создать канал готовности HUD");});return;}
         fcntl(descriptors[0],F_SETFD,FD_CLOEXEC);fcntl(descriptors[1],F_SETFD,FD_CLOEXEC);
@@ -158,6 +160,7 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         environment.push_back("BEZWRITE_APPEARANCE="+bezwrite::serializeAppearance(bezwrite::loadAppearance()));
         std::vector<char*> environmentPointers;for(auto& item:environment)environmentPointers.push_back(item.data());environmentPointers.push_back(nullptr);
         pid_t child=0;
+        if(!error&&launchGeneration!=generation)error=recordStep("launch-cancelled",ECANCELED);
         if(!error)error=recordStep("posix_spawn",posix_spawn(&child,arguments[0],&actions,&attributes,const_cast<char**>(arguments),environmentPointers.data()));
         if(diagnosticFD>=0)close(diagnosticFD);
         posix_spawn_file_actions_destroy(&actions);posix_spawnattr_destroy(&attributes);close(descriptors[1]);
@@ -165,17 +168,9 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         BWDiagnosticEvent(@"hud.spawned",[NSString stringWithFormat:@"pid=%d",child]);
         dispatch_source_t reaper=dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC,child,DISPATCH_PROC_EXIT,dispatch_get_global_queue(QOS_CLASS_UTILITY,0));
         if(reaper){dispatch_source_set_event_handler(reaper,^{int status=0;pid_t result;do{result=waitpid(child,&status,0);}while(result<0&&errno==EINTR);BWDiagnosticEvent(@"hud.exited",[NSString stringWithFormat:@"pid=%d waitpid=%d status=%d",child,result,status]);dispatch_source_cancel(reaper);});dispatch_resume(reaper);}
-        std::string answer;
-        auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
-        while(answer.size()<2048&&answer.find('\n')==std::string::npos) {
-            auto left=std::chrono::duration_cast<std::chrono::milliseconds>(deadline-std::chrono::steady_clock::now()).count();
-            if(left<=0)break;pollfd item{descriptors[0],POLLIN,0};int result=poll(&item,1,int(left));
-            if(result<0&&errno==EINTR)continue;if(result<=0)break;
-            std::array<char,256> bytes{};ssize_t n=read(descriptors[0],bytes.data(),bytes.size());
-            if(n<0&&errno==EINTR)continue;if(n<=0)break;answer.append(bytes.data(),size_t(n));
-        }
+        auto answer=bezwrite::readHUDReply(descriptors[0],std::chrono::seconds(10),launchGeneration,generation);
         close(descriptors[0]);BOOL ready=answer=="READY\n"&&launchGeneration==generation;
-        NSString* message=ready?@"HUD готов; ожидаем игру":@"HUD не подтвердил готовность. Проверьте активность Relaxin и права установленного приложения.";
+        NSString* message=launchGeneration!=generation?@"Запуск HUD отменён":(ready?@"HUD готов; ожидаем игру":@"HUD не подтвердил готовность. Проверьте активность Relaxin и права установленного приложения.");
         if(answer.starts_with("ERROR:"))message=[[NSString stringWithUTF8String:answer.substr(6).c_str()] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]?:message;
         if(!ready)notify_post(launchStop.UTF8String);
         BWDiagnosticEvent(@"hud.acknowledgement",message);

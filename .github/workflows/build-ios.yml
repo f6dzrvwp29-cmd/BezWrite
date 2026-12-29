@@ -19,7 +19,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Verify core, startup gate and app archives
-        run: make -j2 verify
+        run: |
+          sha256sum --check SHA256SUMS
+          make -j2 verify
+      - name: Verify address, undefined behavior and leak sanitizers
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1
+        run: make -B -j2 verify CXXFLAGS='-std=c++20 -O1 -g -Wall -Wextra -pthread -fsanitize=address,undefined -fno-omit-frame-pointer'
 
   build-ios:
     needs: checks
@@ -27,6 +34,18 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Read package version from Info.plist
+        id: version
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,plistlib,re
+          info=plistlib.loads(pathlib.Path('ios/Info.plist').read_bytes())
+          version=info['CFBundleShortVersionString']
+          if not re.fullmatch(r'[0-9]+(?:\.[0-9]+){0,2}',version):
+              raise SystemExit('Invalid application version')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              output.write('version='+version+'\n')
+          PY
       - name: Check toolchain
         run: |
           xcodebuild -version
@@ -42,10 +61,12 @@ jobs:
           set -o pipefail
           bash BUILD_IOS.command iphoneos 2>&1 | tee build-ios.log
       - name: Verify TIPA payload and app assets
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          test ! -e dist/BezWrite-0.4.4.ipa
-          test -f dist/BezWrite-0.4.4.tipa
+          test ! -e "dist/BezWrite-$APP_VERSION.ipa"
+          test -f "dist/BezWrite-$APP_VERSION.tipa"
           xcrun lipo -archs build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite
           xcrun lipo build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite -verify_arch arm64 arm64e
           codesign --verify --strict build-iphoneos/Release-iphoneos/BezWrite.app
@@ -58,8 +79,11 @@ jobs:
       - name: Upload TIPA
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: BezWrite-0.4.4-tipa
-          path: dist/*.tipa
+          name: BezWrite-${{ steps.version.outputs.version }}-tipa
+          path: |
+            dist/*.tipa
+            dist/COMMIT.txt
+            dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
       - name: Upload build log
@@ -70,4 +94,42 @@ jobs:
           path: build-ios.log
           if-no-files-found: ignore
           retention-days: 7
+
+  cleanup-merged-branches:
+    needs: build-ios
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[cleanup-merged-branches]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Delete only the two verified merged branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for branch in codex/background-hud-ios-build codex/hud-inherit-app-identity; do
+            case "$branch" in
+              codex/background-hud-ios-build) expected=574b10f9a44487a82bd938bbcc11b78938d34c0b ;;
+              codex/hud-inherit-app-identity) expected=66cfdb9d81b3f5128632931c56727d3eca934de6 ;;
+            esac
+            current=$(gh api --paginate "repos/$GH_REPO/branches?per_page=100" --jq ".[] | select(.name == \"$branch\") | .commit.sha")
+            if [ -z "$current" ]; then
+              echo "$branch is already absent"
+              continue
+            fi
+            if [ "$current" != "$expected" ]; then
+              echo "Refusing to delete changed branch $branch" >&2
+              exit 1
+            fi
+            ancestor=$(gh api "repos/$GH_REPO/compare/$current...$GITHUB_SHA" --jq .merge_base_commit.sha)
+            if [ "$ancestor" != "$current" ]; then
+              echo "Refusing to delete branch not fully included in this build: $branch" >&2
+              exit 1
+            fi
+            gh api --method DELETE "repos/$GH_REPO/git/refs/heads/$branch"
+            echo "Deleted merged branch $branch at $current"
+          done
+          gh api --paginate "repos/$GH_REPO/branches?per_page=100" --jq '.[].name'
 

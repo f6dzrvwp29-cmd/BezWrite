@@ -3,6 +3,7 @@
 #include "AppStorage.hpp"
 #include "DiagnosticLog.hpp"
 #include "Appearance.hpp"
+#include "HUDReadiness.hpp"
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -10,9 +11,52 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <stdexcept>
+#include <thread>
 namespace {void require(bool ok,const char* text){if(!ok)throw std::runtime_error(text);}}
 void startupChecks(){
     using namespace bezwrite;
+    {
+        struct Pipe {
+            int fd[2];
+            Pipe(){require(pipe(fd)==0,"readiness test pipe opens");}
+            ~Pipe(){close(fd[0]);if(fd[1]>=0)close(fd[1]);}
+            void finish(){close(fd[1]);fd[1]=-1;}
+        };
+        std::atomic<std::uint64_t> generation=7;
+        {
+            Pipe pipe;
+            require(write(pipe.fd[1],"READY\n",6)==6,"readiness test writes acknowledgement");pipe.finish();
+            require(readHUDReply(pipe.fd[0],std::chrono::seconds(1),generation,7)=="READY\n","ready acknowledgement is preserved");
+        }
+        {
+            Pipe pipe;
+            std::jthread writer([&]{
+                write(pipe.fd[1],"REA",3);std::this_thread::sleep_for(std::chrono::milliseconds(20));write(pipe.fd[1],"DY\n",3);
+            });
+            require(readHUDReply(pipe.fd[0],std::chrono::seconds(1),generation,7)=="READY\n","partial pipe reads assemble one acknowledgement");
+        }
+        {
+            Pipe pipe;
+            require(write(pipe.fd[1],"ERROR:host failed\n",18)==18,"readiness test writes host error");pipe.finish();
+            require(readHUDReply(pipe.fd[0],std::chrono::seconds(1),generation,7)=="ERROR:host failed\n","child error survives the readiness channel");
+        }
+        {
+            Pipe pipe;
+            std::jthread cancel([&]{std::this_thread::sleep_for(std::chrono::milliseconds(30));++generation;});
+            const auto began=std::chrono::steady_clock::now();
+            require(readHUDReply(pipe.fd[0],std::chrono::milliseconds(1200),generation,7).empty(),"cancelled readiness is never accepted");
+            require(std::chrono::steady_clock::now()-began<std::chrono::milliseconds(600),"cancelled readiness wait must stop promptly instead of waiting for timeout");
+        }
+        {
+            Pipe pipe;pipe.finish();
+            require(readHUDReply(pipe.fd[0],std::chrono::seconds(1),generation,generation.load()).empty(),"closed readiness pipe cannot report success");
+        }
+        {
+            Pipe pipe;const auto began=std::chrono::steady_clock::now();
+            require(readHUDReply(pipe.fd[0],std::chrono::milliseconds(180),generation,generation.load()).empty(),"silent readiness channel times out without success");
+            require(std::chrono::steady_clock::now()-began>=std::chrono::milliseconds(120),"one empty poll must not terminate the full readiness deadline");
+        }
+    }
     Appearance appearance;appearance.palette=2;appearance.mode=1;
     auto restored=parseAppearance(serializeAppearance(appearance));
     require(restored&&restored->palette==2&&restored->mode==1,"accent and explicit mode persist independently of game profiles");
