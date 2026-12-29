@@ -17,7 +17,7 @@ cmake -S "$project_dir" -B "$build_dir" -G Xcode \
 cmake --build "$build_dir" --config Release --target BezWrite -- CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=NO
 if [ "$sdk" = iphoneos ]; then
   app_path="$build_dir/Release-iphoneos/BezWrite.app"
-  xcrun lipo -verify_arch arm64 arm64e "$app_path/BezWrite"
+  xcrun lipo "$app_path/BezWrite" -verify_arch arm64 arm64e
   codesign --force --sign - --entitlements "$project_dir/ios/BezWrite.entitlements" "$app_path"
   codesign --verify --strict "$app_path"
   python3 "$project_dir/tools/package_app.py" "$app_path" "$project_dir/dist" --require-universal

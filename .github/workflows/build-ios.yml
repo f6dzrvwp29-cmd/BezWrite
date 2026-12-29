@@ -3,7 +3,7 @@ name: Build BezWrite TIPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, codex/background-hud-ios-build]
 
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
           test ! -e dist/BezWrite-0.4.2.ipa
           test -f dist/BezWrite-0.4.2.tipa
           xcrun lipo -archs build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite
-          xcrun lipo -verify_arch arm64 arm64e build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite
+          xcrun lipo build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite -verify_arch arm64 arm64e
           codesign --verify --strict build-iphoneos/Release-iphoneos/BezWrite.app
           codesign -d --entitlements :- build-iphoneos/Release-iphoneos/BezWrite.app > .build/app-entitlements.plist 2>/dev/null
           python3 -c 'import pathlib,plistlib; app=pathlib.Path("build-iphoneos/Release-iphoneos/BezWrite.app"); rights=plistlib.loads(pathlib.Path(".build/app-entitlements.plist").read_bytes()); info=plistlib.loads((app/"Info.plist").read_bytes()); assert rights["com.apple.private.security.container-required"]==info["CFBundleIdentifier"]'
