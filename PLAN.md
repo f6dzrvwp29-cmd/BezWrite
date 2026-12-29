@@ -1,3 +1,12 @@
+# Current release: 0.4.6
+
+All subsequent work uses main. Integrated expanded diagnostics; the attached log
+is the original 0.4.5 EPERM report, not a run of the diagnostic update. The 0.4.6
+release does not claim that the device execution restriction has been removed.
+See ZIRTREST_STATE.md and docs/DIAGNOSTICS_045.md for current evidence.
+
+## Historical 0.4.5 work
+
 # BezWrite 0.4.5 — BezGUI
 
 Основа: `main`, `dc6d1878fe61df4245c5e0df7399d6022a654a65`.
