@@ -184,37 +184,57 @@ void MDApplyTheme(UIView* view){
 @end
 @implementation MDLaunchBackdrop {
     CAGradientLayer* _glow;
+    CAGradientLayer* _wash;
     CAShapeLayer* _flower;
     CAShapeLayer* _orbit;
     CAShapeLayer* _dots;
+    CAShapeLayer* _texture;
+    CAShapeLayer* _orbA;
+    CAShapeLayer* _orbB;
+    CAShapeLayer* _ring;
     BOOL _animating;
 }
 - (instancetype)initWithFrame:(CGRect)frame {
     if((self=[super initWithFrame:frame])){
         self.userInteractionEnabled=NO;self.clipsToBounds=YES;
+        _wash=[CAGradientLayer layer];_wash.startPoint=CGPointMake(0,0);_wash.endPoint=CGPointMake(1,1);
         _glow=[CAGradientLayer layer];_glow.type=kCAGradientLayerRadial;
         _glow.startPoint=CGPointMake(.5,.5);_glow.endPoint=CGPointMake(1,1);
         _flower=[CAShapeLayer layer];_orbit=[CAShapeLayer layer];_dots=[CAShapeLayer layer];
-        for(CALayer* layer in @[_glow,_flower,_orbit,_dots])[self.layer addSublayer:layer];
+        _texture=[CAShapeLayer layer];_orbA=[CAShapeLayer layer];_orbB=[CAShapeLayer layer];_ring=[CAShapeLayer layer];
+        for(CALayer* layer in @[_wash,_glow,_texture,_orbA,_orbB,_ring,_flower,_orbit,_dots])[self.layer addSublayer:layer];
         [self refreshTheme];
     }return self;
 }
 - (void)refreshTheme {
+    const BOOL light=loaderAppearance.mode==1;const CGFloat strength=light?.14:.28;
     self.backgroundColor=MDColor(0x141218);
-    _glow.colors=@[(__bridge id)MDColor(0xD0BCFF,.10).CGColor,(__bridge id)UIColor.clearColor.CGColor];
-    _flower.fillColor=MDColor(0xD0BCFF,.055).CGColor;
-    _orbit.fillColor=UIColor.clearColor.CGColor;_orbit.strokeColor=MDColor(0xD0BCFF,.09).CGColor;_orbit.lineWidth=1;
-    _dots.fillColor=MDColor(0xD0BCFF,.18).CGColor;
-    _glow.hidden=!loaderAppearance.ambient;_dots.hidden=!loaderAppearance.ambient;
+    _wash.colors=@[(__bridge id)MDColor(0xD0BCFF,light?.06:.14).CGColor,(__bridge id)MDColor(0x78E5BF,light?.025:.08).CGColor,(__bridge id)UIColor.clearColor.CGColor];
+    _glow.colors=@[(__bridge id)MDColor(0xD0BCFF,light?.18:.34).CGColor,(__bridge id)UIColor.clearColor.CGColor];
+    _flower.fillColor=MDColor(0xD0BCFF,light?.10:.18).CGColor;
+    _orbit.fillColor=UIColor.clearColor.CGColor;_orbit.strokeColor=MDColor(0xD0BCFF,strength).CGColor;_orbit.lineWidth=light?1.5:2;
+    _texture.fillColor=UIColor.clearColor.CGColor;_texture.strokeColor=MDColor(0xD0BCFF,light?.10:.22).CGColor;_texture.lineWidth=light?1:1.5;
+    _orbA.fillColor=MDColor(0xD0BCFF,light?.10:.24).CGColor;_orbB.fillColor=MDColor(0x78E5BF,light?.07:.18).CGColor;
+    _ring.fillColor=UIColor.clearColor.CGColor;_ring.strokeColor=MDColor(0xD0BCFF,light?.16:.30).CGColor;_ring.lineWidth=light?1.5:2;
+    _dots.fillColor=MDColor(0xD0BCFF,light?.24:.48).CGColor;
+    _wash.hidden=!loaderAppearance.ambient;_glow.hidden=!loaderAppearance.ambient;_dots.hidden=!loaderAppearance.ambient;
+    _texture.hidden=!loaderAppearance.ambient;_orbA.hidden=!loaderAppearance.ambient;_orbB.hidden=!loaderAppearance.ambient;_ring.hidden=!loaderAppearance.ambient;
 }
 - (void)layoutSubviews {
     [super layoutSubviews];[CATransaction begin];[CATransaction setDisableActions:YES];
     CGFloat w=self.bounds.size.width,h=self.bounds.size.height;
-    _glow.frame=CGRectMake(w-350,-110,480,480);
+    _wash.frame=self.bounds;_glow.frame=CGRectMake(w-350,-110,480,480);
     _flower.bounds=CGRectMake(0,0,290,290);_flower.position=CGPointMake(w+26,105);
     _flower.path=MDFlower(CGPointMake(145,145),140,7).CGPath;
     _orbit.bounds=CGRectMake(0,0,330,330);_orbit.position=CGPointMake(-62,h-160);
     _orbit.path=MDFlower(CGPointMake(165,165),160,5).CGPath;
+    _orbA.bounds=CGRectMake(0,0,190,190);_orbA.position=CGPointMake(w*.78,h*.30);_orbA.path=[UIBezierPath bezierPathWithOvalInRect:_orbA.bounds].CGPath;
+    _orbB.bounds=CGRectMake(0,0,140,140);_orbB.position=CGPointMake(w*.17,h*.76);_orbB.path=[UIBezierPath bezierPathWithOvalInRect:_orbB.bounds].CGPath;
+    _ring.bounds=CGRectMake(0,0,220,220);_ring.position=CGPointMake(w*.76,h*.72);_ring.path=[UIBezierPath bezierPathWithOvalInRect:CGRectInset(_ring.bounds,16,16)].CGPath;
+    _texture.frame=self.bounds;UIBezierPath* texture=[UIBezierPath bezierPath];
+    for(CGFloat x=-h;x<w+h;x+=42){[texture moveToPoint:CGPointMake(x,0)];[texture addLineToPoint:CGPointMake(x+h,h)];}
+    for(CGFloat y=22;y<h;y+=42){[texture moveToPoint:CGPointMake(0,y)];[texture addLineToPoint:CGPointMake(w,y)];}
+    _texture.path=texture.CGPath;
     _dots.frame=self.bounds;UIBezierPath* dots=[UIBezierPath bezierPath];
     for(int i=0;i<5;++i){CGFloat x=w-50-(i%2)*18,y=h*.38+i*15;[dots appendPath:[UIBezierPath bezierPathWithOvalInRect:CGRectMake(x,y,2,2)]];}
     _dots.path=dots.CGPath;[CATransaction commit];
@@ -222,23 +242,25 @@ void MDApplyTheme(UIView* view){
 - (void)setAnimating:(BOOL)active {
     BOOL enabled=active&&bezwrite::appearanceAmbientEnabled(loaderAppearance,UIAccessibilityIsReduceMotionEnabled());
     if(_animating==enabled)return;_animating=enabled;
-    for(CALayer* layer in @[_flower,_orbit,_glow,_dots])[layer removeAllAnimations];
+    for(CALayer* layer in @[_wash,_flower,_orbit,_glow,_dots,_texture,_orbA,_orbB,_ring])[layer removeAllAnimations];
     if(!enabled)return;
     CABasicAnimation* rotate=[CABasicAnimation animationWithKeyPath:@"transform.rotation.z"];
-    rotate.fromValue=@0;rotate.toValue=@(2*M_PI);rotate.duration=loaderAppearance.motion==1?100:64;rotate.repeatCount=HUGE_VALF;
+    rotate.fromValue=@0;rotate.toValue=@(2*M_PI);rotate.duration=64;rotate.repeatCount=HUGE_VALF;
     [_flower addAnimation:rotate forKey:@"drift.rotation"];
     CABasicAnimation* drift=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
-    drift.fromValue=@0;drift.toValue=@(loaderAppearance.motion==1?7:16);drift.duration=8;drift.autoreverses=YES;drift.repeatCount=HUGE_VALF;drift.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+    drift.fromValue=@0;drift.toValue=@16;drift.duration=8;drift.autoreverses=YES;drift.repeatCount=HUGE_VALF;drift.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
     [_orbit addAnimation:drift forKey:@"drift.position"];
     CABasicAnimation* breathe=[CABasicAnimation animationWithKeyPath:@"opacity"];
     breathe.fromValue=@.45;breathe.toValue=@1;breathe.duration=5;breathe.autoreverses=YES;breathe.repeatCount=HUGE_VALF;
     [_glow addAnimation:breathe forKey:@"breathe"];[_dots addAnimation:breathe forKey:@"breathe"];
-    if(loaderAppearance.motion==2){
-        CAKeyframeAnimation* morph=[CAKeyframeAnimation animationWithKeyPath:@"path"];
-        morph.values=@[(__bridge id)MDFlower(CGPointMake(165,165),160,5).CGPath,(__bridge id)MDFlower(CGPointMake(165,165),160,8).CGPath,(__bridge id)MDFlower(CGPointMake(165,165),160,5).CGPath];
-        morph.duration=20;morph.repeatCount=HUGE_VALF;morph.calculationMode=kCAAnimationLinear;
-        [_orbit addAnimation:morph forKey:@"shape.morph"];
-    }
+    CAKeyframeAnimation* morph=[CAKeyframeAnimation animationWithKeyPath:@"path"];
+    morph.values=@[(__bridge id)MDFlower(CGPointMake(165,165),160,5).CGPath,(__bridge id)MDFlower(CGPointMake(165,165),160,8).CGPath,(__bridge id)MDFlower(CGPointMake(165,165),160,5).CGPath];
+    morph.duration=20;morph.repeatCount=HUGE_VALF;morph.calculationMode=kCAAnimationLinear;[_orbit addAnimation:morph forKey:@"shape.morph"];
+    CABasicAnimation* ring=[CABasicAnimation animationWithKeyPath:@"transform.rotation.z"];ring.fromValue=@0;ring.toValue=@(-2*M_PI);ring.duration=22;ring.repeatCount=HUGE_VALF;[_ring addAnimation:ring forKey:@"ring.rotation"];
+    CAKeyframeAnimation* floatA=[CAKeyframeAnimation animationWithKeyPath:@"transform.translation"];
+    floatA.values=@[[NSValue valueWithCGPoint:CGPointZero],[NSValue valueWithCGPoint:CGPointMake(-20,18)],[NSValue valueWithCGPoint:CGPointMake(12,-12)],[NSValue valueWithCGPoint:CGPointZero]];floatA.duration=13;floatA.repeatCount=HUGE_VALF;floatA.calculationMode=kCAAnimationCubicPaced;[_orbA addAnimation:floatA forKey:@"orb.drift"];
+    CAKeyframeAnimation* floatB=[floatA copy];floatB.duration=17;[_orbB addAnimation:floatB forKey:@"orb.drift"];
+    CABasicAnimation* textureFade=[CABasicAnimation animationWithKeyPath:@"opacity"];textureFade.fromValue=@.35;textureFade.toValue=@1;textureFade.duration=6;textureFade.autoreverses=YES;textureFade.repeatCount=HUGE_VALF;[_texture addAnimation:textureFade forKey:@"texture.breathe"];
 }
 @end
 
@@ -383,7 +405,6 @@ void MDApplyTheme(UIView* view){
     UIStackView* _status;
     MDAccentPicker* _themePalette;
     MDPillSelector* _themeMode;
-    MDPillSelector* _themeMotion;
     UISwitch* _ambient;
     UILabel* _appearanceStatus;
     UILabel* _stageTitle;
@@ -406,9 +427,9 @@ void MDApplyTheme(UIView* view){
     [super viewDidLoad];_appearance=bezwrite::loadAppearance();loaderAppearance=_appearance;
     _backdrop=[MDLaunchBackdrop new];_backdrop.frame=self.view.bounds;_backdrop.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:_backdrop];
     _more=[UIButton buttonWithType:UIButtonTypeSystem];_more.translatesAutoresizingMaskIntoConstraints=NO;_more.showsMenuAsPrimaryAction=YES;
-    [_more setImage:[UIImage systemImageNamed:@"ellipsis" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold]] forState:UIControlStateNormal];
-    _more.accessibilityLabel=@"Действия BezWrite";_more.accessibilityIdentifier=@"loader.more";_more.layer.cornerRadius=22;[self.view addSubview:_more];
-    _tabs=[[MDPillSelector alloc]initWithTitles:@[@"Запуск",@"Оформление"] symbols:@[@"play.fill",@"sun.max"] compact:YES];
+    UIButtonConfiguration* moreConfig=[UIButtonConfiguration tintedButtonConfiguration];moreConfig.title=@"Меню";moreConfig.image=[UIImage systemImageNamed:@"ellipsis.circle.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold]];moreConfig.imagePlacement=NSDirectionalRectEdgeLeading;moreConfig.imagePadding=6;moreConfig.contentInsets=NSDirectionalEdgeInsetsMake(10,14,10,14);moreConfig.cornerStyle=UIButtonConfigurationCornerStyleCapsule;_more.configuration=moreConfig;
+    _more.accessibilityLabel=@"Меню действий";_more.accessibilityIdentifier=@"loader.more";[self.view addSubview:_more];
+    _tabs=[[MDPillSelector alloc]initWithTitles:@[@"Запуск",@"Тема"] symbols:@[@"play.fill",@"paintpalette.fill"] compact:YES];
     _tabs.accessibilityIdentifier=@"loader.navigation";[_tabs addTarget:self action:@selector(switchTab) forControlEvents:UIControlEventValueChanged];[self.view addSubview:_tabs];
     _launchScroll=[UIScrollView new];_themeScroll=[UIScrollView new];
     for(UIScrollView* scroll in @[_launchScroll,_themeScroll]){
@@ -416,7 +437,7 @@ void MDApplyTheme(UIView* view){
     }
     _themeScroll.hidden=YES;
     NSLayoutConstraint* navigationWidth=[_tabs.widthAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.widthAnchor multiplier:.80];navigationWidth.priority=UILayoutPriorityDefaultHigh;
-    [NSLayoutConstraint activateConstraints:@[[_more.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],[_more.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-22],[_more.widthAnchor constraintEqualToConstant:44],[_more.heightAnchor constraintEqualToConstant:44],[_tabs.centerXAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.centerXAnchor],navigationWidth,[_tabs.widthAnchor constraintLessThanOrEqualToConstant:360],[_tabs.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:22],[_tabs.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-22],[_tabs.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-12],[_tabs.heightAnchor constraintGreaterThanOrEqualToConstant:72]]];
+    [NSLayoutConstraint activateConstraints:@[[_more.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],[_more.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-22],[_more.widthAnchor constraintGreaterThanOrEqualToConstant:92],[_more.heightAnchor constraintGreaterThanOrEqualToConstant:48],[_tabs.centerXAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.centerXAnchor],navigationWidth,[_tabs.widthAnchor constraintLessThanOrEqualToConstant:360],[_tabs.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:22],[_tabs.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-22],[_tabs.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-12],[_tabs.heightAnchor constraintGreaterThanOrEqualToConstant:72]]];
     for(UIScrollView* scroll in @[_launchScroll,_themeScroll])[NSLayoutConstraint activateConstraints:@[[scroll.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor],[scroll.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor],[scroll.topAnchor constraintEqualToAnchor:_more.bottomAnchor constant:4],[scroll.bottomAnchor constraintEqualToAnchor:_tabs.topAnchor constant:-14]]];
 
     _emblem=[MDEmblem new];UIView* markRow=[UIView new];markRow.translatesAutoresizingMaskIntoConstraints=NO;[markRow.heightAnchor constraintEqualToConstant:108].active=YES;[markRow addSubview:_emblem];
@@ -436,15 +457,14 @@ void MDApplyTheme(UIView* view){
     UILabel* themeTitle=MDText(@"Твой стиль.",36,UIFontWeightBold,0xE6E0E9);
     UILabel* themeHint=MDText(@"Цвет, настроение и немного движения.",15,UIFontWeightRegular,0xCAC4D0);
     _themePalette=[MDAccentPicker new];_themePalette.selectedSegmentIndex=_appearance.palette;_themePalette.accessibilityIdentifier=@"loader.accent";
-    _themeMode=[[MDPillSelector alloc]initWithTitles:@[@"AMOLED",@"Светлая",@"Тёмная"] symbols:@[@"moon.stars",@"sun.max",@"moon"] compact:NO];_themeMode.selectedSegmentIndex=_appearance.mode;
-    _themeMotion=[[MDPillSelector alloc]initWithTitles:@[@"Тихо",@"Плавно",@"Живо"] symbols:@[@"pause.fill",@"wind",@"sparkles"] compact:NO];_themeMotion.selectedSegmentIndex=_appearance.motion;
-    for(UIControl* control in @[_themePalette,_themeMode,_themeMotion]){[control.heightAnchor constraintGreaterThanOrEqualToConstant:48].active=YES;[control addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];}
-    _themeMode.accessibilityIdentifier=@"loader.mode";_themeMotion.accessibilityIdentifier=@"loader.motion";
+    _themeMode=[[MDPillSelector alloc]initWithTitles:@[@"OLED",@"Светлая"] symbols:@[@"circle.lefthalf.filled",@"sun.max.fill"] compact:NO];_themeMode.selectedSegmentIndex=_appearance.mode;
+    for(UIControl* control in @[_themePalette,_themeMode]){[control.heightAnchor constraintGreaterThanOrEqualToConstant:48].active=YES;[control addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];}
+    _themeMode.accessibilityIdentifier=@"loader.mode";
     _ambient=[UISwitch new];_ambient.on=_appearance.ambient;_ambient.accessibilityLabel=@"Фоновые эффекты";_ambient.accessibilityIdentifier=@"loader.ambient";[_ambient addTarget:self action:@selector(themeChanged) forControlEvents:UIControlEventValueChanged];
     UIStackView* ambientRow=[[UIStackView alloc]initWithArrangedSubviews:@[MDText(@"Фоновые эффекты",16,UIFontWeightMedium,0xE6E0E9),_ambient]];ambientRow.spacing=12;ambientRow.alignment=UIStackViewAlignmentCenter;
     _appearanceStatus=MDText(@"",12,UIFontWeightRegular,0xF2B8B5);_appearanceStatus.hidden=YES;
     NSString* version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"";
-    [self mountStack:MDColumn(@[MDColumn(@[themeTitle,themeHint],8),MDCard(@[MDText(@"Акцент",16,UIFontWeightSemibold,0xE6E0E9),_themePalette]),MDCard(@[MDText(@"Палитра",16,UIFontWeightSemibold,0xE6E0E9),_themeMode]),MDCard(@[MDText(@"Движение",16,UIFontWeightSemibold,0xE6E0E9),_themeMotion,ambientRow,MDText(@"Учитываем настройку уменьшения движения iOS.",12,UIFontWeightRegular,0xCAC4D0)]),_appearanceStatus,MDText([@"BezWrite · " stringByAppendingString:version],12,UIFontWeightRegular,0x938F99)],20) inScroll:_themeScroll];
+    [self mountStack:MDColumn(@[MDColumn(@[themeTitle,themeHint],8),MDCard(@[MDText(@"Акцент",16,UIFontWeightSemibold,0xE6E0E9),_themePalette]),MDCard(@[MDText(@"Тема",16,UIFontWeightSemibold,0xE6E0E9),_themeMode]),MDCard(@[ambientRow,MDText(@"Анимации учитывают настройку уменьшения движения iOS.",12,UIFontWeightRegular,0xCAC4D0)]),_appearanceStatus,MDText([@"BezWrite · " stringByAppendingString:version],12,UIFontWeightRegular,0x938F99)],20) inScroll:_themeScroll];
     [self applyAppearance];
     NSNotificationCenter* center=NSNotificationCenter.defaultCenter;
     [center addObserver:self selector:@selector(resignActive) name:UIApplicationWillResignActiveNotification object:nil];
@@ -472,12 +492,12 @@ void MDApplyTheme(UIView* view){
     UIUserInterfaceStyle style=_appearance.mode==1?UIUserInterfaceStyleLight:UIUserInterfaceStyleDark;
     if(self.overrideUserInterfaceStyle!=style)self.overrideUserInterfaceStyle=style;
     MDApplyTheme(self.view);[_backdrop setAnimating:NO];[_backdrop refreshTheme];[_emblem refreshTheme];[_start refreshTheme];
-    [_tabs refreshTheme];[_themePalette refreshTheme];[_themeMode refreshTheme];[_themeMotion refreshTheme];
-    _ambient.onTintColor=MDColor(0xD0BCFF);_more.backgroundColor=MDColor(0x211F26);
+    [_tabs refreshTheme];[_themePalette refreshTheme];[_themeMode refreshTheme];
+    _ambient.onTintColor=MDColor(0xD0BCFF);_more.tintColor=MDColor(0xD0BCFF);UIButtonConfiguration* moreConfig=[_more.configuration copy];moreConfig.baseForegroundColor=MDColor(0xD0BCFF);UIBackgroundConfiguration* moreBackground=[UIBackgroundConfiguration clearConfiguration];moreBackground.backgroundColor=MDColor(0x211F26);moreBackground.cornerRadius=24;moreConfig.background=moreBackground;_more.configuration=moreConfig;
     [self refreshActions];[self updateMotion];[self setNeedsStatusBarAppearanceUpdate];
 }
 - (void)themeChanged {
-    _appearance.palette=int(_themePalette.selectedSegmentIndex);_appearance.mode=int(_themeMode.selectedSegmentIndex);_appearance.motion=int(_themeMotion.selectedSegmentIndex);_appearance.ambient=_ambient.on;
+    _appearance.palette=int(_themePalette.selectedSegmentIndex);_appearance.mode=int(_themeMode.selectedSegmentIndex);_appearance.motion=2;_appearance.ambient=_ambient.on;
     NSError* error=nil;BOOL saved=bezwrite::saveAppearance(_appearance,nil,&error);
     _appearanceStatus.hidden=saved;_appearanceStatus.text=saved?@"":@"Не удалось сохранить оформление. Подробности доступны в журнале.";
     if(!bezwrite::appearanceMotionEnabled(_appearance,UIAccessibilityIsReduceMotionEnabled())){[self applyAppearance];return;}
