@@ -225,7 +225,7 @@ Capture& RecoveredRemaster::capture(Address moduleBase,const Profile& profile,Ca
         auto feet=position(rig->first),head=position(rig->second);
         if(!feet||!head){frame.entities.clear();frame.objects.clear();frame.status="Неполное чтение позиции активного игрока";return capture_;}
         auto teamId=team(object),id=owner(object);
-        if(!teamId||!id){frame.entities.clear();frame.objects.clear();frame.status="Не удалось прочитать команду или владельца игрока";return capture_;}
+        if(!teamId||!id){frame.entities.clear();frame.objects.clear();frame.status="Не удалось прочитать команду или локального игрока";return capture_;}
         Entity entity;entity.id=object;entity.team=*teamId;entity.local=*id==*ownerId;entity.feet=*feet;entity.head=*head;
         if(auto hp=health(object))entity.health=*hp;
         if(auto armor=armory(object))entity.armor=*armor;
