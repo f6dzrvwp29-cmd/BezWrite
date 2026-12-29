@@ -102,7 +102,7 @@ do not bypass privileged-process launch restrictions; that part remains unresolv
 # Active task: video fixes, 0.4.2 (10)
 
 User requests: inspect attached video, remove loader weapon decorations (keep ESP
-icons), appearance only accent + AMOLED/light, no system mode, TIPA only.
+icons), appearance only accent + OLED/light, no system mode, TIPA only.
 Preserve supplied icon and https://t.me/BezWrite. No delegation requested.
 
 Base head d72094df781a238e126fa9b15827d05d61f3f43c on
