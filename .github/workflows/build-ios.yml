@@ -3,7 +3,7 @@ name: Build BezWrite TIPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, master, codex/hud-inherit-app-identity]
+    branches: [main]
 
 permissions:
   contents: read
@@ -44,8 +44,8 @@ jobs:
       - name: Verify TIPA payload and app assets
         run: |
           set -euo pipefail
-          test ! -e dist/BezWrite-0.4.3.ipa
-          test -f dist/BezWrite-0.4.3.tipa
+          test ! -e dist/BezWrite-0.4.4.ipa
+          test -f dist/BezWrite-0.4.4.tipa
           xcrun lipo -archs build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite
           xcrun lipo build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite -verify_arch arm64 arm64e
           codesign --verify --strict build-iphoneos/Release-iphoneos/BezWrite.app
@@ -58,7 +58,7 @@ jobs:
       - name: Upload TIPA
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: BezWrite-0.4.3-tipa
+          name: BezWrite-0.4.4-tipa
           path: dist/*.tipa
           if-no-files-found: error
           retention-days: 14

@@ -8,3 +8,5 @@ build-ios/
 dist/
 build-iphoneos/
 build-iphonesimulator/
+__pycache__/
+*.py[cod]
