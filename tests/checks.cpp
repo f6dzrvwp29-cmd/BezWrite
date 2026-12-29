@@ -1,7 +1,7 @@
 #include "ReadOnly.hpp"
 #include "Overlay.hpp"
 #include "menu.hpp"
-#include "imgui.h"
+#include "BezGUI.hpp"
 #include "EquipmentIcons.hpp"
 #include <algorithm>
 #include <cstring>
@@ -159,7 +159,7 @@ int main(){try{
         <<"player/1@0/0 2 0 0 .4 .8 .9 1 \"\"\nplayer/0@0/0 1 0 0 .4 .8 .9 1 \"\"\n"
         <<"detail/6@0 1 0 0 .4 .8 .9 1 \"\"\ndetail/6@0/0 1.5 0 0 .4 .8 .9 1 \"\"\n"
         <<"detail/7@0 0 0 0 .8 .7 .2 1 \"\"\nlimits/3 1.4 0 0 .4 .8 .9 1 \"\"\n";}
-    ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;io.DisplaySize={1280,720};io.DeltaTime=1.f/60;
+    BezGUI::CreateContext();auto& io=BezGUI::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;io.DisplaySize={1280,720};io.DeltaTime=1.f/60;
     int vertices=0;
     {
         velocity_ui::Menu menu(config);require(menu.selectProfile("test"),"saved profile selection");auto selected=menu.settings();
@@ -179,23 +179,23 @@ int main(){try{
         for(int page=0;page<5;++page) {
             // Exercise every transplanted page with normal ImGui input.
             float y=207.5f+39*page;io.AddMousePosEvent(319,y);io.AddMouseButtonEvent(0,true);
-            ImGui::NewFrame();menu.draw();overlay.draw(frame,settings,edges);ImGui::Render();
+            BezGUI::NewFrame();menu.draw();overlay.draw(frame,settings,edges);BezGUI::Render();
             io.AddMouseButtonEvent(0,false);
-            ImGui::NewFrame();menu.draw();overlay.draw(frame,settings,edges);ImGui::Render();
-            vertices=ImGui::GetDrawData()->TotalVtxCount;require(vertices>0,"linked page emits geometry");
+            BezGUI::NewFrame();menu.draw();overlay.draw(frame,settings,edges);BezGUI::Render();
+            vertices=BezGUI::GetDrawData()->TotalVtxCount;require(vertices>0,"linked page emits geometry");
         }
         for(int style=0;style<3;style++) {
             settings.players[0].boxStyle=style;settings.players[0].filled=true;settings.players[0].lineOrigin=style;
             settings.labelScale=1.5f;settings.crosshairDot=true;
             frame.captured=std::chrono::steady_clock::now();
-            ImGui::NewFrame();overlay.draw(frame,settings,edges);ImGui::Render();
-            require(ImGui::GetDrawData()->TotalVtxCount>0,"box and line-origin variants emit geometry");
+            BezGUI::NewFrame();overlay.draw(frame,settings,edges);BezGUI::Render();
+            require(BezGUI::GetDrawData()->TotalVtxCount>0,"box and line-origin variants emit geometry");
         }
         frame.captured=std::chrono::steady_clock::now()-std::chrono::seconds(1);
-        ImGui::NewFrame();overlay.draw(frame,settings,edges);ImGui::Render();
-        require(ImGui::GetDrawData()->TotalVtxCount==0,"stale frame never renders game data");
+        BezGUI::NewFrame();overlay.draw(frame,settings,edges);BezGUI::Render();
+        require(BezGUI::GetDrawData()->TotalVtxCount==0,"stale frame never renders game data");
     }
-    ImGui::DestroyContext();std::filesystem::remove(config);
+    BezGUI::DestroyContext();std::filesystem::remove(config);
     std::cout<<"PASS: background worker capture without rendering, failure replacement, stop/restart/destruction and UUID rejection; startup validation, duplicate-start protection, failure and retry; read-only aim selection, filtering, profiles and overlay; recovered decoder; build identity, memory bounds, Unicode, changing snapshots; nested profiles, visual variants, stale-frame rejection; last frame vertices="<<vertices<<"\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL: "<<e.what()<<'\n';return 1;}}

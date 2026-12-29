@@ -1,7 +1,7 @@
 #include "AimGuide.hpp"
 #include "Overlay.hpp"
 #include "menu.hpp"
-#include "imgui.h"
+#include "BezGUI.hpp"
 #include "imgui_internal.h"
 #include <algorithm>
 #include <cmath>
@@ -109,8 +109,8 @@ void aimChecks() {
             <<"guides/0 1 0 0 .4 .8 .9 1 \"\"\n"
             <<"limits/0 200 0 0 .4 .8 .9 1 \"\"\n";
     }
-    ImGui::CreateContext();
-    auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;io.DisplaySize={800,600};io.DeltaTime=1.f/60;
+    BezGUI::CreateContext();
+    auto& io=BezGUI::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;io.DisplaySize={800,600};io.DeltaTime=1.f/60;
     {
         velocity_ui::Menu menu(config);
         require(!menu.settings().aim.enabled,"menu aim default is off");
@@ -122,22 +122,22 @@ void aimChecks() {
         require(settings.crosshair&&settings.maxDistance==200,"aim preserves existing settings");
         require(menu.flushSettings(),"aim current configuration saved");
         // Navigate to View, then its second tab using the real input path.
-        ImGui::NewFrame();menu.draw();ImGui::Render();
+        BezGUI::NewFrame();menu.draw();BezGUI::Render();
         for(int step=0;step<4;++step) {
             io.AddMousePosEvent(step<2?79.f:500.f,step<2?225.5f:100.f);
             io.AddMouseButtonEvent(0,step%2==0);
-            ImGui::NewFrame();menu.draw();ImGui::Render();
-            require(ImGui::GetDrawData()->TotalVtxCount>0,"aim menu renders");
+            BezGUI::NewFrame();menu.draw();BezGUI::Render();
+            require(BezGUI::GetDrawData()->TotalVtxCount>0,"aim menu renders");
         }
         bool aimPanel=false;
-        for(const auto* window:ImGui::GetCurrentContext()->Windows)
+        for(const auto* window:BezGUI::GetCurrentContext()->Windows)
             if(window->Active&&std::strstr(window->Name,"/aim_"))aimPanel=true;
         require(aimPanel,"aim tab reachable with real input");
         Overlay overlay;VisualSettings visual;visual.aim=options;visual.aim.enabled=true;
         visual.aim.showFov=visual.aim.showLine=visual.aim.showLabel=false;
         frame=fixture();
-        auto draw=[&]{frame.captured=std::chrono::steady_clock::now();ImGui::NewFrame();overlay.draw(frame,visual,{});
-            ImGui::Render();return ImGui::GetDrawData()->TotalVtxCount;};
+        auto draw=[&]{frame.captured=std::chrono::steady_clock::now();BezGUI::NewFrame();overlay.draw(frame,visual,{});
+            BezGUI::Render();return BezGUI::GetDrawData()->TotalVtxCount;};
         const int markerVertices=draw();require(markerVertices>0,"aim marker emits geometry with ESP disabled");
         visual.aim.showLine=true;require(draw()>markerVertices,"aim target line emits geometry");
         visual.aim.showLine=false;visual.aim.showLabel=true;require(draw()>markerVertices,"aim label emits geometry");
@@ -145,13 +145,13 @@ void aimChecks() {
         visual.aim.showFov=true;require(draw()>0,"aim FOV visible without target");
         visual.aim.enabled=false;require(draw()==0,"aim disabled emits no geometry");
         visual.aim.enabled=true;frame=fixture();frame.captured=std::chrono::steady_clock::now()-std::chrono::seconds(1);
-        ImGui::NewFrame();overlay.draw(frame,visual,{});ImGui::Render();
-        require(ImGui::GetDrawData()->TotalVtxCount==0,"aim stale overlay rejected");
+        BezGUI::NewFrame();overlay.draw(frame,visual,{});BezGUI::Render();
+        require(BezGUI::GetDrawData()->TotalVtxCount==0,"aim stale overlay rejected");
     }
     {
         velocity_ui::Menu restored(config);
         require(restored.settings().aim.enabled&&restored.settings().aim.radius==150,"aim autosave restored");
     }
-    ImGui::DestroyContext();
+    BezGUI::DestroyContext();
     for(const char* suffix:{"",".current",".current.bak",".bak"})std::filesystem::remove(config.string()+suffix);
 }
