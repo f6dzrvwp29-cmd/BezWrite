@@ -6,9 +6,11 @@
 
 ## Выполнено локально
 
-- `TMPDIR="$PWD/.build/tmp" make -j4 verify`: exit 0. C++-наборы startup/readiness,
-  worker, decoder, UI/overlay, настройки и границы памяти; статический аудит PASS;
-  Python unittest: 7 tests, OK.
+- Portable verification is defined by `TMPDIR="$PWD/.build/tmp" make -j4 verify`.
+  This Windows session has no C++ compiler, Make, CMake, or Xcode, so that command
+  could not be executed here. The available Python archive checks are environment
+  dependent: symlink creation requires the Windows developer privilege, and the
+  fixture executable permissions are not representable on this filesystem.
 - Новые проверки Appearance: формат v3, round-trip тем и параметров, сохранение
   старого OLED при миграции v2, отклонение неверных motion/ambient, отдельная
   тёмная палитра и приоритет системного Reduce Motion.
