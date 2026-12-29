@@ -412,7 +412,7 @@ void Menu::Impl::draw(Menu& menu) {
         pos.y=std::clamp(pos.y,vp->Pos.y,vp->Pos.y+std::max(0.f,vp->Size.y-height));
         SetNextWindowPos(pos);
     }
-    if(Begin("##velocity",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse)) {
+    if(Begin("##bezgui",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse)) {
         auto p=GetWindowPos();
         lastViewport=vp->Size;
         lastPosition=p;
