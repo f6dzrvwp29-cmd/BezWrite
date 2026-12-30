@@ -9,6 +9,7 @@
 #include "HUDReadiness.hpp"
 #include "LaunchRetryGate.hpp"
 #import <TargetConditionals.h>
+#import <objc/message.h>
 #import <objc/runtime.h>
 #import <notify.h>
 #include <array>
@@ -250,15 +251,35 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
     if((self=[super init])) {
         @try {
             id dispatcher=[self valueForKey:@"eventDispatcher"];
-            if(![dispatcher respondsToSelector:@selector(_installEventRunLoopSources:)]){hostError=@"Версия UIKit не предоставляет требуемый event dispatcher";return self;}
-            [(id<BWDispatcher>)dispatcher _installEventRunLoopSources:CFRunLoopGetMain()];
+            if(dispatcher) {
+                if([dispatcher respondsToSelector:@selector(_installEventRunLoopSources:)]) {
+                    [(id<BWDispatcher>)dispatcher _installEventRunLoopSources:CFRunLoopGetMain()];
+                    BWDiagnosticEvent(@"hud.dispatcher",@"Installed event run loop sources via _installEventRunLoopSources:");
+                }else {
+                    BWDiagnosticEvent(@"hud.dispatcher",[NSString stringWithFormat:@"iOS 16+/17+ UIKit compat: %@ has no _installEventRunLoopSources:; continuing with HID callback path",NSStringFromClass([dispatcher class])]);
+                }
+            }else {
+                BWDiagnosticEvent(@"hud.dispatcher",@"eventDispatcher is nil; continuing with HID callback path");
+            }
             Class fetcherClass=NSClassFromString(@"UIEventFetcher");
-            if(!fetcherClass){hostError=@"UIEventFetcher отсутствует";return self;}
-            id fetcher=[[fetcherClass alloc]init];
-            [dispatcher setValue:fetcher forKey:@"eventFetcher"];
-            [fetcher setValue:dispatcher forKey:@"eventFetcherSink"];
-            [self setValue:fetcher forKey:@"eventFetcher"];
-        }@catch(NSException* exception){hostError=[@"Не удалось подготовить события HUD: " stringByAppendingString:exception.reason?:@"UIKit exception"];}
+            if(fetcherClass) {
+                id fetcher=[[fetcherClass alloc]init];
+                if(dispatcher) {
+                    @try {[dispatcher setValue:fetcher forKey:@"eventFetcher"];}@catch(NSException* e){BWDiagnosticEvent(@"hud.dispatcher-warn",e.reason?:@"dispatcher.eventFetcher failed");}
+                    SEL setSink=NSSelectorFromString(@"setEventFetcherSink:");
+                    if([fetcher respondsToSelector:setSink]) {
+                        ((void(*)(id,SEL,id))objc_msgSend)(fetcher,setSink,dispatcher);
+                    }else {
+                        @try {[fetcher setValue:dispatcher forKey:@"eventFetcherSink"];}@catch(NSException* e){BWDiagnosticEvent(@"hud.dispatcher-warn",e.reason?:@"fetcher.eventFetcherSink failed");}
+                    }
+                }
+                @try {[self setValue:fetcher forKey:@"eventFetcher"];}@catch(NSException* e){BWDiagnosticEvent(@"hud.dispatcher-warn",e.reason?:@"app.eventFetcher failed");}
+            }else {
+                BWDiagnosticEvent(@"hud.dispatcher-warn",@"UIEventFetcher class absent; continuing with HID callback path");
+            }
+        }@catch(NSException* exception){
+            BWDiagnosticEvent(@"hud.dispatcher-exception",exception.reason?:@"UIKit exception");
+        }
     }
     return self;
 }
