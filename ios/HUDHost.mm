@@ -3,6 +3,7 @@
 #import "HUDHost.h"
 #import "BezWriteViewController.h"
 #import "Diagnostics.h"
+#include "GameProcess.hpp"
 #include "AppStorage.hpp"
 #include "StoragePaths.hpp"
 #include "AppearanceStore.hpp"
@@ -17,7 +18,9 @@
 #include <cstdint>
 #include <csignal>
 #include <cstdlib>
+#include <execinfo.h>
 #include <mach/mach.h>
+#include <memory>
 #include <atomic>
 #include <cerrno>
 #include <cmath>
@@ -57,8 +60,6 @@ void UIApplicationInstantiateSingleton(id) __attribute__((weak_import));
 typedef struct __IOHIDEvent* IOHIDEventRef;
 typedef struct __IOHIDService* IOHIDServiceRef;
 void* BKSHIDEventRegisterEventCallback(void (*)(void*,void*,IOHIDServiceRef,IOHIDEventRef)) __attribute__((weak_import));
-mach_port_t SBSSpringBoardServerPort(void) __attribute__((weak_import));
-void SBFrontmostApplicationDisplayIdentifier(mach_port_t,char*) __attribute__((weak_import));
 }
 @interface UIApplication(BWHUDPrivate)
 - (void)_accessibilityInit;
@@ -81,6 +82,23 @@ void SBFrontmostApplicationDisplayIdentifier(mach_port_t,char*) __attribute__((w
 @protocol BWOrientationUpdate <NSObject>
 - (long long)orientation;
 @end
+@protocol BWDisplayLayoutElement <NSObject>
+- (NSString*)bundleIdentifier;
+- (BOOL)isUIApplicationElement;
+@end
+@protocol BWDisplayLayout <NSObject>
+- (NSArray*)elements;
+@end
+@protocol BWDisplayLayoutMonitorConfig <NSObject>
++ (instancetype)configurationForDefaultMainDisplayMonitor;
+- (void)setTransitionHandler:(void (^)(id monitor,id layout,id context))handler;
+@end
+@protocol BWDisplayLayoutMonitor <NSObject>
++ (instancetype)monitorWithConfiguration:(id)configuration;
++ (instancetype)sharedMonitorForDisplayType:(long long)displayType;
+- (id<BWDisplayLayout>)currentLayout;
+- (void)invalidate;
+@end
 @protocol BWAXEvent <NSObject>
 + (instancetype)representationWithHIDEvent:(IOHIDEventRef)event hidStreamIdentifier:(NSString*)identifier;
 - (BOOL)isTouchDown;
@@ -92,12 +110,50 @@ void SBFrontmostApplicationDisplayIdentifier(mach_port_t,char*) __attribute__((w
 @end
 
 static int readyDescriptor=-1;
+static int crashLogFD=-1;
+static std::atomic<const char*> hudStage{"init"};
 static NSURL* dataDirectory;
 static NSString* hostError;
 static bool hostRegistered=false,hostFailed=false;
 static BezWriteViewController* hudController;
 static std::atomic<bool> targetVisible=false;
 static Class eventClass;
+
+static void writeCrashText(int fd,const char* text) {
+    if(fd<0||!text)return;
+    size_t len=0;while(text[len])++len;
+    while(len){ssize_t n=write(fd,text,len);if(n<=0)break;text+=n;len-=size_t(n);}
+}
+static void writeCrashHex(int fd,uintptr_t value) {
+    char buffer[20];buffer[0]='0';buffer[1]='x';
+    static constexpr char digits[]="0123456789abcdef";
+    for(int i=0;i<16;++i)buffer[2+i]=digits[(value>>((15-i)*4))&0xf];
+    buffer[18]=0;writeCrashText(fd,buffer);
+}
+static void writeCrashInt(int fd,int value) {
+    char buffer[16];int pos=0;unsigned int mag=0;
+    if(value<0){buffer[pos++]='-';mag=unsigned(-(value+1))+1u;}else mag=unsigned(value);
+    char rev[16];int r=0;do{rev[r++]=char('0'+(mag%10u));mag/=10u;}while(mag);
+    while(r)buffer[pos++]=rev[--r];
+    buffer[pos]=0;writeCrashText(fd,buffer);
+}
+static void hudCrashHandler(int sig,siginfo_t* info,void*) {
+    const int fd=crashLogFD;
+    if(fd>=0) {
+        writeCrashText(fd,"\n[hud.crash] signal=");writeCrashInt(fd,sig);
+        if(info){writeCrashText(fd," code=");writeCrashInt(fd,info->si_code);writeCrashText(fd," addr=");writeCrashHex(fd,reinterpret_cast<uintptr_t>(info->si_addr));}
+        const char* stage=hudStage.load(std::memory_order_relaxed);
+        writeCrashText(fd," stage=");writeCrashText(fd,stage?stage:"unknown");writeCrashText(fd,"\n");
+        void* frames[32];int count=backtrace(frames,32);
+        if(count>0)backtrace_symbols_fd(frames,count,fd);
+        writeCrashText(fd,"[hud.crash.end]\n");
+    }
+    signal(sig,SIG_DFL);raise(sig);
+}
+static void installHUDCrashHandlers() {
+    struct sigaction action{};action.sa_sigaction=hudCrashHandler;sigemptyset(&action.sa_mask);action.sa_flags=SA_SIGINFO|SA_RESETHAND;
+    for(int sig:{SIGSEGV,SIGBUS,SIGABRT,SIGILL,SIGTRAP})sigaction(sig,&action,nullptr);
+}
 static void reportReady(NSString* error) {
     if(readyDescriptor<0)return;
     BWDiagnosticEvent(error?@"hud.failed":@"hud.ready",error?:@"Ready acknowledgement");
@@ -232,12 +288,40 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         posix_spawn_file_actions_destroy(&actions);close(descriptors[1]);
         if(error){close(descriptors[0]);NSString* message=failureMessage(error);dispatch_async(dispatch_get_main_queue(),^{completion(NO,message);});return;}
         BWDiagnosticEvent(@"hud.spawned",[NSString stringWithFormat:@"pid=%d rootPersona=%d",child,spawnedAsRoot?1:0]);
+        auto childExited=std::make_shared<std::atomic<bool>>(false);
+        auto childExitStatus=std::make_shared<std::atomic<int>>(0);
+        dispatch_semaphore_t exitSignal=dispatch_semaphore_create(0);
         dispatch_source_t reaper=dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC,child,DISPATCH_PROC_EXIT,dispatch_get_global_queue(QOS_CLASS_UTILITY,0));
-        if(reaper){dispatch_source_set_event_handler(reaper,^{int status=0;pid_t result;do{result=waitpid(child,&status,0);}while(result<0&&errno==EINTR);BWDiagnosticEvent(@"hud.exited",[NSString stringWithFormat:@"pid=%d waitpid=%d status=%d",child,result,status]);dispatch_source_cancel(reaper);});dispatch_resume(reaper);}
+        if(reaper){dispatch_source_set_event_handler(reaper,^{int status=0;pid_t result;do{result=waitpid(child,&status,0);}while(result<0&&errno==EINTR);childExitStatus->store(status);childExited->store(true);dispatch_semaphore_signal(exitSignal);BWDiagnosticEvent(@"hud.exited",[NSString stringWithFormat:@"pid=%d waitpid=%d status=%d",child,result,status]);dispatch_source_cancel(reaper);});dispatch_resume(reaper);}
+        const auto waitStart=std::chrono::steady_clock::now();
         auto answer=bezwrite::readHUDReply(descriptors[0],std::chrono::seconds(10),launchGeneration,generation);
+        const auto waitElapsed=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-waitStart);
         close(descriptors[0]);BOOL ready=answer=="READY\n"&&launchGeneration==generation;
-        NSString* message=launchGeneration!=generation?@"Запуск HUD отменён":(ready?@"HUD готов; ожидаем игру":@"HUD не подтвердил готовность за 10 секунд. Экспортируйте диагностику: нужны этап запуска, ответ readiness и статус дочернего процесса.");
-        if(answer.starts_with("ERROR:"))message=[[NSString stringWithUTF8String:answer.substr(6).c_str()] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]?:message;
+        NSString* message=nil;
+        if(launchGeneration!=generation) {
+            message=@"Запуск HUD отменён";
+        }else if(ready) {
+            message=@"HUD готов; ожидаем игру";
+        }else if(answer.starts_with("ERROR:")) {
+            message=[[NSString stringWithUTF8String:answer.substr(6).c_str()] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]?:@"Ошибка запуска HUD";
+        }else {
+            if(!childExited->load()&&waitElapsed<std::chrono::seconds(9))
+                dispatch_semaphore_wait(exitSignal,dispatch_time(DISPATCH_TIME_NOW,300*NSEC_PER_MSEC));
+            if(childExited->load()) {
+                const int st=childExitStatus->load();
+                if(WIFSIGNALED(st)) {
+                    const int sig=WTERMSIG(st);
+                    const char* sigName=strsignal(sig);
+                    message=[NSString stringWithFormat:@"Процесс HUD завершился по сигналу %d (%s) до подтверждения готовности. Экспортируйте диагностику.",sig,sigName?sigName:"unknown"];
+                }else if(WIFEXITED(st)) {
+                    message=[NSString stringWithFormat:@"Процесс HUD завершился с кодом %d до подтверждения готовности. Экспортируйте диагностику.",WEXITSTATUS(st)];
+                }else {
+                    message=[NSString stringWithFormat:@"Процесс HUD завершился (status=%d) до подтверждения готовности. Экспортируйте диагностику.",st];
+                }
+            }else {
+                message=@"HUD не подтвердил готовность за 10 секунд. Экспортируйте диагностику: нужны этап запуска, ответ readiness и статус дочернего процесса.";
+            }
+        }
         if(!ready)notify_post(launchStop.UTF8String);
         BWDiagnosticEvent(@"hud.acknowledgement",message);
         dispatch_async(dispatch_get_main_queue(),^{completion(ready,message);});
@@ -249,22 +333,25 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
 @implementation BWDaemonApplication
 - (instancetype)init {
     if((self=[super init])) {
+        hudStage.store("daemon.app.init",std::memory_order_relaxed);
         @try {
             id dispatcher=[self valueForKey:@"eventDispatcher"];
+            bool installedLegacyDispatcher=false;
             if(dispatcher) {
                 if([dispatcher respondsToSelector:@selector(_installEventRunLoopSources:)]) {
                     [(id<BWDispatcher>)dispatcher _installEventRunLoopSources:CFRunLoopGetMain()];
+                    installedLegacyDispatcher=true;
                     BWDiagnosticEvent(@"hud.dispatcher",@"Installed event run loop sources via _installEventRunLoopSources:");
                 }else {
-                    BWDiagnosticEvent(@"hud.dispatcher",[NSString stringWithFormat:@"iOS 16+/17+ UIKit compat: %@ has no _installEventRunLoopSources:; continuing with HID callback path",NSStringFromClass([dispatcher class])]);
+                    BWDiagnosticEvent(@"hud.dispatcher",[NSString stringWithFormat:@"iOS 16+/17+ UIKit compat: %@ has no _installEventRunLoopSources:; skipping UIEventFetcher override and using HID callback path",NSStringFromClass([dispatcher class])]);
                 }
             }else {
                 BWDiagnosticEvent(@"hud.dispatcher",@"eventDispatcher is nil; continuing with HID callback path");
             }
-            Class fetcherClass=NSClassFromString(@"UIEventFetcher");
-            if(fetcherClass) {
-                id fetcher=[[fetcherClass alloc]init];
-                if(dispatcher) {
+            if(installedLegacyDispatcher) {
+                Class fetcherClass=NSClassFromString(@"UIEventFetcher");
+                if(fetcherClass) {
+                    id fetcher=[[fetcherClass alloc]init];
                     @try {[dispatcher setValue:fetcher forKey:@"eventFetcher"];}@catch(NSException* e){BWDiagnosticEvent(@"hud.dispatcher-warn",e.reason?:@"dispatcher.eventFetcher failed");}
                     SEL setSink=NSSelectorFromString(@"setEventFetcherSink:");
                     if([fetcher respondsToSelector:setSink]) {
@@ -272,10 +359,8 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
                     }else {
                         @try {[fetcher setValue:dispatcher forKey:@"eventFetcherSink"];}@catch(NSException* e){BWDiagnosticEvent(@"hud.dispatcher-warn",e.reason?:@"fetcher.eventFetcherSink failed");}
                     }
+                    @try {[self setValue:fetcher forKey:@"eventFetcher"];}@catch(NSException* e){BWDiagnosticEvent(@"hud.dispatcher-warn",e.reason?:@"app.eventFetcher failed");}
                 }
-                @try {[self setValue:fetcher forKey:@"eventFetcher"];}@catch(NSException* e){BWDiagnosticEvent(@"hud.dispatcher-warn",e.reason?:@"app.eventFetcher failed");}
-            }else {
-                BWDiagnosticEvent(@"hud.dispatcher-warn",@"UIEventFetcher class absent; continuing with HID callback path");
             }
         }@catch(NSException* exception){
             BWDiagnosticEvent(@"hud.dispatcher-exception",exception.reason?:@"UIKit exception");
@@ -301,22 +386,66 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
     BWDaemonWindow* _button;
     id<BWHosting> _hosting;
     id<BWOrientation> _orientation;
+    id<BWDisplayLayoutMonitor> _layoutMonitor;
     dispatch_source_t _timer;
-    mach_port_t _springboard;
-    int _frontmostAttempts;
+    std::atomic<bool> _layoutObserved;
+    std::atomic<bool> _layoutTargetActive;
+}
+- (void)updateLayout:(id<BWDisplayLayout>)layout {
+    if(!layout)return;
+    @try {
+        NSArray* elements=[layout respondsToSelector:@selector(elements)]?[layout elements]:nil;
+        if(!elements||elements.count==0)return;
+        bool sawAnyBundle=false,foundTarget=false;
+        for(id item in elements) {
+            if(![item respondsToSelector:@selector(bundleIdentifier)])continue;
+            NSString* bid=[(id<BWDisplayLayoutElement>)item bundleIdentifier];
+            if(!bid.length)continue;
+            sawAnyBundle=true;
+            if([bid isEqualToString:@"com.axlebolt.standoff2"]){foundTarget=true;break;}
+        }
+        if(sawAnyBundle){_layoutObserved.store(true);_layoutTargetActive.store(foundTarget);}
+    }@catch(NSException* e){
+        BWDiagnosticEvent(@"hud.layout-exception",e.reason?:@"layout inspect failed");
+    }
+}
+- (BOOL)isTargetForeground {
+    if(_layoutMonitor&&[_layoutMonitor respondsToSelector:@selector(currentLayout)]) {
+        [self updateLayout:[_layoutMonitor currentLayout]];
+    }
+    if(_layoutObserved.load())return _layoutTargetActive.load()?YES:NO;
+    std::string reason;
+    return bezwrite::findGameProcess(reason)>0?YES:NO;
+}
+- (BOOL)registerHostedWindow:(UIWindow*)window label:(NSString*)label {
+    hudStage.store("delegate.context_id",std::memory_order_relaxed);
+    if(![window respondsToSelector:@selector(_contextId)]){
+        reportReady(@"UIWindow не поддерживает _contextId");return NO;
+    }
+    unsigned int context=window._contextId;
+    double level=double(window.windowLevel);
+    BWDiagnosticEvent(@"hud.register-window",[NSString stringWithFormat:@"label=%@ contextId=%u level=%.1f",label,context,level]);
+    if(!context){reportReady(@"Не создан графический контекст HUD");return NO;}
+    hudStage.store("delegate.register_window",std::memory_order_relaxed);
+    SEL sel=@selector(registerWindowWithContextID:atLevel:);
+    NSMethodSignature* sig=[(NSObject*)_hosting methodSignatureForSelector:sel];
+    if(sig&&sig.numberOfArguments>=4) {
+        NSInvocation* inv=[NSInvocation invocationWithMethodSignature:sig];
+        [inv setSelector:sel];[inv setTarget:_hosting];
+        [inv setArgument:&context atIndex:2];[inv setArgument:&level atIndex:3];
+        [inv invoke];
+    }else {
+        [_hosting registerWindowWithContextID:context atLevel:level];
+    }
+    return YES;
 }
 - (void)tick {
-    std::array<char,4096> identifier{};
-    SBFrontmostApplicationDisplayIdentifier(_springboard,identifier.data());identifier.back()=0;
-    if(readyDescriptor>=0) {
-        if(identifier[0])reportReady(nil);
-        else if(++_frontmostAttempts>=20){reportReady(@"SpringBoard не сообщил активное приложение");CFRunLoopStop(CFRunLoopGetMain());}
-    }
-    BOOL active=std::strcmp(identifier.data(),"com.axlebolt.standoff2")==0;
+    hudStage.store("delegate.tick",std::memory_order_relaxed);
+    BOOL active=[self isTargetForeground];
     targetVisible=active;[hudController setHostTargetActive:active];
     self.window.hidden=!active;_button.hidden=!active;
     if(active) {
-        long long value=[_orientation activeInterfaceOrientation];
+        long long value=(_orientation&&[_orientation respondsToSelector:@selector(activeInterfaceOrientation)])?[_orientation activeInterfaceOrientation]:1;
         UIInterfaceOrientation orientation=value>=1&&value<=4?UIInterfaceOrientation(value):UIInterfaceOrientationPortrait;
         CGRect screen=UIScreen.mainScreen.bounds;CGSize size=screen.size;
         CGFloat angle=0;
@@ -331,38 +460,67 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
 }
 - (BOOL)application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)options {
     (void)application;(void)options;
+    hudStage.store("delegate.didFinishLaunching",std::memory_order_relaxed);
+    _layoutObserved.store(false);_layoutTargetActive.store(false);
     @try {
         Class hostingClass=NSClassFromString(@"SBSAccessibilityWindowHostingController");
         Class orientationClass=NSClassFromString(@"FBSOrientationObserver");
         if(!hostingClass||!orientationClass){reportReady(@"Системные классы HUD недоступны");CFRunLoopStop(CFRunLoopGetMain());return NO;}
+        hudStage.store("delegate.alloc_hosting",std::memory_order_relaxed);
         _hosting=[[hostingClass alloc]init];_orientation=[[orientationClass alloc]init];
-        _springboard=SBSSpringBoardServerPort();
-        if(!_springboard){reportReady(@"SpringBoard не выдал порт HUD");return NO;}
+        hudStage.store("delegate.alloc_controller",std::memory_order_relaxed);
         hudController=[[BezWriteViewController alloc]initWithHUDDataDirectory:dataDirectory];
+        hudStage.store("delegate.alloc_window",std::memory_order_relaxed);
         self.window=[[BWDaemonWindow alloc]initWithFrame:UIScreen.mainScreen.bounds];
         self.window.backgroundColor=UIColor.clearColor;self.window.opaque=NO;self.window.windowLevel=10000010;
-        self.window.rootViewController=hudController;[hudController loadViewIfNeeded];
+        self.window.rootViewController=hudController;
+        hudStage.store("delegate.load_view",std::memory_order_relaxed);
+        [hudController loadViewIfNeeded];
         if(!hudController.isReady){reportReady(hudController.startupError?:@"Не удалось подготовить Metal HUD");return NO;}
+        hudStage.store("delegate.show_window",std::memory_order_relaxed);
+        BWDiagnosticEvent(@"hud.window-show",@"Showing main HUD window");
         self.window.hidden=NO;[self.window makeKeyAndVisible];[hudController.view layoutIfNeeded];
-        _button=[[BWDaemonWindow alloc]initWithFrame:[hudController hostButtonScreenRect]];
+        hudStage.store("delegate.button_window",std::memory_order_relaxed);
+        CGRect buttonRect=[hudController hostButtonScreenRect];
+        BWDiagnosticEvent(@"hud.button-window",[NSString stringWithFormat:@"frame=%.1f,%.1f %.1fx%.1f",buttonRect.origin.x,buttonRect.origin.y,buttonRect.size.width,buttonRect.size.height]);
+        _button=[[BWDaemonWindow alloc]initWithFrame:buttonRect];
         _button.buttonWindow=YES;_button.backgroundColor=UIColor.clearColor;_button.opaque=NO;
         _button.windowLevel=self.window.windowLevel+1;_button.rootViewController=[UIViewController new];
         _button.rootViewController.view.backgroundColor=UIColor.clearColor;_button.hidden=NO;
         if(![_hosting respondsToSelector:@selector(registerWindowWithContextID:atLevel:)]){reportReady(@"Window hosting API недоступен");return NO;}
-        for(UIWindow* window in @[self.window,_button]) {
-            unsigned int context=window._contextId;
-            if(!context){reportReady(@"Не создан графический контекст HUD");return NO;}
-            [_hosting registerWindowWithContextID:context atLevel:window.windowLevel];
+        if(![self registerHostedWindow:self.window label:@"main"])return NO;
+        if(![self registerHostedWindow:_button label:@"button"])return NO;
+        hudStage.store("delegate.layout_monitor",std::memory_order_relaxed);
+        Class monitorClass=NSClassFromString(@"FBSDisplayLayoutMonitor");
+        Class configClass=NSClassFromString(@"FBSDisplayLayoutMonitorConfiguration");
+        if(monitorClass&&configClass&&[configClass respondsToSelector:@selector(configurationForDefaultMainDisplayMonitor)]&&[monitorClass respondsToSelector:@selector(monitorWithConfiguration:)]) {
+            id<BWDisplayLayoutMonitorConfig> cfg=[(Class<BWDisplayLayoutMonitorConfig>)configClass configurationForDefaultMainDisplayMonitor];
+            __weak BWDaemonDelegate* weakSelf=self;
+            if([cfg respondsToSelector:@selector(setTransitionHandler:)]) {
+                [cfg setTransitionHandler:^(id,id layout,id){[weakSelf updateLayout:layout];}];
+            }
+            _layoutMonitor=[(Class<BWDisplayLayoutMonitor>)monitorClass monitorWithConfiguration:cfg];
+            BWDiagnosticEvent(@"hud.layout-monitor",_layoutMonitor?@"FBSDisplayLayoutMonitor active":@"monitorWithConfiguration returned nil; using process fallback");
+        }else if(monitorClass&&[monitorClass respondsToSelector:@selector(sharedMonitorForDisplayType:)]) {
+            _layoutMonitor=[(Class<BWDisplayLayoutMonitor>)monitorClass sharedMonitorForDisplayType:0];
+            BWDiagnosticEvent(@"hud.layout-monitor",_layoutMonitor?@"sharedMonitorForDisplayType active":@"sharedMonitor returned nil; using process fallback");
+        }else {
+            BWDiagnosticEvent(@"hud.layout-monitor",@"FBSDisplayLayoutMonitor unavailable; using process fallback");
         }
+        hudStage.store("delegate.report_ready",std::memory_order_relaxed);
+        reportReady(nil);
+        hudStage.store("delegate.start_timer",std::memory_order_relaxed);
         _timer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,dispatch_get_main_queue());
         __weak BWDaemonDelegate* weakSelf=self;
         dispatch_source_set_timer(_timer,dispatch_time(DISPATCH_TIME_NOW,0),NSEC_PER_SEC/4,NSEC_PER_SEC/40);
         dispatch_source_set_event_handler(_timer,^{[weakSelf tick];});dispatch_resume(_timer);
-        [self tick];return YES;
+        [self tick];
+        hudStage.store("delegate.running",std::memory_order_relaxed);
+        return YES;
     }@catch(NSException* exception){reportReady(exception.reason?:@"Ошибка регистрации окна HUD");return NO;}
 }
 - (UIInterfaceOrientationMask)application:(UIApplication*)app supportedInterfaceOrientationsForWindow:(UIWindow*)window {(void)app;(void)window;return UIInterfaceOrientationMaskPortrait;}
-- (void)dealloc{if(_timer)dispatch_source_cancel(_timer);[_orientation invalidate];}
+- (void)dealloc{if(_timer)dispatch_source_cancel(_timer);if(_layoutMonitor&&[_layoutMonitor respondsToSelector:@selector(invalidate)])[_layoutMonitor invalidate];[_orientation invalidate];}
 @end
 
 static void touchCallback(void*,void*,IOHIDServiceRef,IOHIDEventRef event) {
@@ -379,6 +537,9 @@ static void touchCallback(void*,void*,IOHIDServiceRef,IOHIDEventRef event) {
 }
 
 int BWRunHUD(int argc,char** argv) {
+    crashLogFD=fcntl(199,F_DUPFD_CLOEXEC,3);
+    installHUDCrashHandlers();
+    hudStage.store("hud.init_diag",std::memory_order_relaxed);
     BWDiagnosticsInitialize(@"hud",nil,199);close(199);
     BWDiagnosticEvent(@"hud.entry",[NSString stringWithFormat:@"argc=%d",argc]);
     if(argc!=5)return 2;
@@ -400,11 +561,13 @@ int BWRunHUD(int argc,char** argv) {
     for(int i=0;i<40;++i){if(flock(lockFile,LOCK_EX|LOCK_NB)==0){locked=true;break;}usleep(50000);}
     if(!locked){close(lockFile);reportReady(@"Предыдущий HUD ещё завершает работу");return 1;}
     @try {
-        if(!GSInitialize||!GSEventInitialize||!GSEventPushRunLoopMode||!BKSDisplayServicesStart||!UIApplicationInitialize||!UIApplicationInstantiateSingleton||!BKSHIDEventRegisterEventCallback||!SBSSpringBoardServerPort||!SBFrontmostApplicationDisplayIdentifier){reportReady(@"Необходимые системные API отсутствуют");close(lockFile);return 1;}
+        if(!GSInitialize||!GSEventInitialize||!GSEventPushRunLoopMode||!BKSDisplayServicesStart||!UIApplicationInitialize||!UIApplicationInstantiateSingleton||!BKSHIDEventRegisterEventCallback){reportReady(@"Необходимые системные API отсутствуют");close(lockFile);return 1;}
+        hudStage.store("hud.load_frameworks",std::memory_order_relaxed);
         [[NSBundle bundleWithPath:@"/System/Library/PrivateFrameworks/AccessibilityUtilities.framework"]load];
         [[NSBundle bundleWithPath:@"/System/Library/PrivateFrameworks/FrontBoardServices.framework"]load];
         eventClass=NSClassFromString(@"AXEventRepresentation");
         if(!eventClass){reportReady(@"Accessibility event API недоступен");close(lockFile);return 1;}
+        hudStage.store("hud.uikit_init",std::memory_order_relaxed);
         [UIScreen initialize];CFRunLoopGetCurrent();GSInitialize();BKSDisplayServicesStart();UIApplicationInitialize();
         UIApplicationInstantiateSingleton(BWDaemonApplication.class);
         if(hostError){reportReady(hostError);close(lockFile);return 1;}
@@ -415,9 +578,9 @@ int BWRunHUD(int argc,char** argv) {
         void (^stop)(int)=^(int){targetVisible=false;[hudController shutdownHost];CFRunLoopStop(CFRunLoopGetMain());};
         notify_register_dispatch(stopNotification,&token,dispatch_get_main_queue(),stop);
         notify_register_dispatch(launchStop.c_str(),&launchToken,dispatch_get_main_queue(),stop);
+        hudStage.store("hud.complete_and_run_plugin",std::memory_order_relaxed);
         [UIApplication.sharedApplication __completeAndRunAsPlugin];
-        // The delegate registers windows during UIKit startup; readiness is acknowledged
-        // only after SpringBoard can identify the foreground application.
+        hudStage.store("hud.runloop",std::memory_order_relaxed);
         if(!hostFailed&&hudController.isReady)CFRunLoopRun();
         if(!hostRegistered&&readyDescriptor>=0)reportReady(@"UIKit не завершил подготовку HUD");
         if(token>=0)notify_cancel(token);if(launchToken>=0)notify_cancel(launchToken);[hudController shutdownHost];close(lockFile);return 0;
