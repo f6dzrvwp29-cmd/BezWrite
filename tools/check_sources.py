@@ -36,7 +36,7 @@ if rights.get('com.apple.private.security.container-required') not in (None,Fals
     issues.append('container-required must not be set to a container string alongside no-sandbox')
 for banned in ('com.apple.private.cs.debugger','dynamic-codesigning','com.apple.private.skip-library-validation'):
     if rights.get(banned):issues.append('A12+ banned entitlement breaks TrollStore/TrollStore Lite launch: '+banned)
-for key in ('com.apple.QuartzCore.secure-mode','com.apple.springboard.disallowControlCenter','com.apple.springboard.disallowNotificationCenter'):
+for key in ('com.apple.springboard.disallowControlCenter','com.apple.springboard.disallowNotificationCenter'):
     if rights.get(key):issues.append('unexpected screen or system-UI restriction: '+key)
 if issues:print('\n'.join(issues));sys.exit(1)
 print('PASS: BezWrite sources contain no checked target-write, injection, network or collector APIs; branding verified. Local profile persistence is intentional.')

@@ -84,6 +84,7 @@ void* BKSHIDEventRegisterEventCallback(void (*)(void*,void*,IOHIDServiceRef,IOHI
 @end
 @protocol BWDisplayLayoutElement <NSObject>
 - (NSString*)bundleIdentifier;
+- (NSString*)identifier;
 - (BOOL)isUIApplicationElement;
 @end
 @protocol BWDisplayLayout <NSObject>
@@ -375,6 +376,8 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
 @implementation BWDaemonWindow
 + (BOOL)_isSystemWindow{return YES;}
 - (BOOL)_isWindowServerHostingManaged{return NO;}
+- (BOOL)_isSecure{return YES;}
+- (BOOL)_shouldCreateContextAsSecure{return YES;}
 - (BOOL)_ignoresHitTest{return !self.buttonWindow&&!hudController.isMenuVisible;}
 @end
 
@@ -389,6 +392,8 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
     dispatch_source_t _timer;
     std::atomic<bool> _layoutObserved;
     std::atomic<bool> _layoutTargetActive;
+    UIInterfaceOrientation _lastOrientation;
+    BOOL _lastActive;
 }
 - (void)updateLayout:(id<BWDisplayLayout>)layout {
     if(!layout)return;
@@ -397,11 +402,11 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         if(!elements||elements.count==0)return;
         bool sawAnyBundle=false,foundTarget=false;
         for(id item in elements) {
-            if(![item respondsToSelector:@selector(bundleIdentifier)])continue;
-            NSString* bid=[(id<BWDisplayLayoutElement>)item bundleIdentifier];
-            if(!bid.length)continue;
+            NSString* bid=[item respondsToSelector:@selector(bundleIdentifier)]?[(id<BWDisplayLayoutElement>)item bundleIdentifier]:nil;
+            NSString* ident=[item respondsToSelector:@selector(identifier)]?[(id<BWDisplayLayoutElement>)item identifier]:nil;
+            if(!bid.length&&!ident.length)continue;
             sawAnyBundle=true;
-            if([bid isEqualToString:@"com.axlebolt.standoff2"]){foundTarget=true;break;}
+            if([bid isEqualToString:@"com.axlebolt.standoff2"]||[ident isEqualToString:@"com.axlebolt.standoff2"]){foundTarget=true;break;}
         }
         if(sawAnyBundle){_layoutObserved.store(true);_layoutTargetActive.store(foundTarget);}
     }@catch(NSException* e){
@@ -446,15 +451,19 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
     if(active) {
         long long value=(_orientation&&[_orientation respondsToSelector:@selector(activeInterfaceOrientation)])?[_orientation activeInterfaceOrientation]:1;
         UIInterfaceOrientation orientation=value>=1&&value<=4?UIInterfaceOrientation(value):UIInterfaceOrientationPortrait;
-        CGRect screen=UIScreen.mainScreen.bounds;CGSize size=screen.size;
-        CGFloat angle=0;
-        if(orientation==UIInterfaceOrientationLandscapeLeft){angle=-M_PI_2;size=CGSizeMake(size.height,size.width);}
-        else if(orientation==UIInterfaceOrientationLandscapeRight){angle=M_PI_2;size=CGSizeMake(size.height,size.width);}
-        else if(orientation==UIInterfaceOrientationPortraitUpsideDown)angle=M_PI;
-        hudController.view.bounds=(CGRect){CGPointZero,size};hudController.view.center=CGPointMake(CGRectGetMidX(screen),CGRectGetMidY(screen));
-        hudController.view.transform=CGAffineTransformMakeRotation(angle);[hudController.view layoutIfNeeded];
-        _button.frame=[hudController hostButtonScreenRect];
+        if(!_lastActive||orientation!=_lastOrientation) {
+            CGRect screen=UIScreen.mainScreen.bounds;CGSize size=screen.size;
+            CGFloat angle=0;
+            if(orientation==UIInterfaceOrientationLandscapeLeft){angle=-M_PI_2;size=CGSizeMake(size.height,size.width);}
+            else if(orientation==UIInterfaceOrientationLandscapeRight){angle=M_PI_2;size=CGSizeMake(size.height,size.width);}
+            else if(orientation==UIInterfaceOrientationPortraitUpsideDown)angle=M_PI;
+            hudController.view.bounds=(CGRect){CGPointZero,size};hudController.view.center=CGPointMake(CGRectGetMidX(screen),CGRectGetMidY(screen));
+            hudController.view.transform=CGAffineTransformMakeRotation(angle);[hudController.view layoutIfNeeded];
+            _button.frame=[hudController hostButtonScreenRect];
+            _lastOrientation=orientation;
+        }
     }
+    _lastActive=active;
     if(![NSFileManager.defaultManager fileExistsAtPath:NSBundle.mainBundle.executablePath])CFRunLoopStop(CFRunLoopGetMain());
 }
 - (BOOL)application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)options {
@@ -545,7 +554,7 @@ int BWRunHUD(int argc,char** argv) {
     std::string launchStop=argv[4];
     if(!launchStop.starts_with("dev.gotovoid.BezWrite.hud.launch.")||launchStop.size()>128)return 2;
     char* end=nullptr;long fd=strtol(argv[3],&end,10);if(!end||*end||fd!=198)return 2;
-    readyDescriptor=int(fd);signal(SIGPIPE,SIG_IGN);
+    readyDescriptor=int(fd);signal(SIGPIPE,SIG_IGN);signal(SIGHUP,SIG_IGN);
     if(geteuid()!=0) {
         const int gidResult=setgid(0);const int uidResult=setuid(0);
         BWDiagnosticEvent(@"hud.root-elevate",[NSString stringWithFormat:@"setgid=%d setuid=%d uid=%u euid=%u gid=%u egid=%u",gidResult,uidResult,unsigned(getuid()),unsigned(geteuid()),unsigned(getgid()),unsigned(getegid())]);
