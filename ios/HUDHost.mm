@@ -113,7 +113,6 @@ static int readyDescriptor=-1;
 static int crashLogFD=-1;
 static std::atomic<const char*> hudStage{"init"};
 static NSURL* dataDirectory;
-static NSString* hostError;
 static bool hostRegistered=false,hostFailed=false;
 static BezWriteViewController* hudController;
 static std::atomic<bool> targetVisible=false;
@@ -570,7 +569,6 @@ int BWRunHUD(int argc,char** argv) {
         hudStage.store("hud.uikit_init",std::memory_order_relaxed);
         [UIScreen initialize];CFRunLoopGetCurrent();GSInitialize();BKSDisplayServicesStart();UIApplicationInitialize();
         UIApplicationInstantiateSingleton(BWDaemonApplication.class);
-        if(hostError){reportReady(hostError);close(lockFile);return 1;}
         static BWDaemonDelegate* delegate=[BWDaemonDelegate new];UIApplication.sharedApplication.delegate=delegate;
         [UIApplication.sharedApplication _accessibilityInit];[NSRunLoop currentRunLoop];
         BKSHIDEventRegisterEventCallback(touchCallback);GSEventInitialize(false);GSEventPushRunLoopMode(kCFRunLoopDefaultMode);
