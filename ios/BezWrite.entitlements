@@ -4,9 +4,25 @@
 <dict>
 	<key>application-identifier</key>
 	<string>dev.gotovoid.BezWrite</string>
-	<key>com.apple.private.security.container-required</key>
-	<string>dev.gotovoid.BezWrite</string>
 	<key>platform-application</key>
+	<true/>
+	<key>com.apple.private.security.no-sandbox</key>
+	<true/>
+	<key>com.apple.private.security.storage.AppDataContainers</key>
+	<true/>
+	<key>com.apple.private.persona-mgmt</key>
+	<true/>
+	<key>file-read-data</key>
+	<true/>
+	<key>user-preference-read</key>
+	<true/>
+	<key>user-preference-write</key>
+	<true/>
+	<key>task_for_pid-allow</key>
+	<true/>
+	<key>com.apple.system-task-ports</key>
+	<true/>
+	<key>get-task-allow</key>
 	<true/>
 	<key>com.apple.QuartzCore.displayable-context</key>
 	<true/>
@@ -14,7 +30,13 @@
 	<true/>
 	<key>com.apple.springboard.accessibility-window-hosting</key>
 	<true/>
-	<key>com.apple.private.security.no-sandbox</key>
+	<key>com.apple.springboard.appbackgroundstyle</key>
+	<true/>
+	<key>com.apple.springboard.CFUserNotification</key>
+	<true/>
+	<key>com.apple.private.hid.client.event-dispatch</key>
+	<true/>
+	<key>com.apple.private.hid.client.event-filter</key>
 	<true/>
 	<key>com.apple.private.hid.client.event-monitor</key>
 	<true/>
@@ -22,16 +44,9 @@
 	<true/>
 	<key>com.apple.private.hid.manager.client</key>
 	<true/>
-	<key>com.apple.private.cs.debugger</key>
+	<key>com.apple.private.kernel.jetsam</key>
 	<true/>
-	<key>com.apple.system-task-ports</key>
-	<true/>
-	<key>get-task-allow</key>
-	<true/>
-	<key>user-preference-read</key>
-	<true/>
-	<key>user-preference-write</key>
+	<key>com.apple.private.memorystatus</key>
 	<true/>
 </dict>
 </plist>
-

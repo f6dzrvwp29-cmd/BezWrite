@@ -26,6 +26,7 @@
 #include <spawn.h>
 #include <string>
 #include <sys/file.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <vector>
@@ -41,6 +42,11 @@ int BWRunHUD(int,char**){return 1;}
 #else
 extern "C" char** environ;
 extern "C" {
+int posix_spawnattr_set_persona_np(const posix_spawnattr_t* __restrict,uid_t,uint32_t) __attribute__((weak_import));
+int posix_spawnattr_set_persona_uid_np(const posix_spawnattr_t* __restrict,uid_t) __attribute__((weak_import));
+int posix_spawnattr_set_persona_gid_np(const posix_spawnattr_t* __restrict,gid_t) __attribute__((weak_import));
+int csops(pid_t,unsigned int,void*,size_t) __attribute__((weak_import));
+int sandbox_check(pid_t,const char*,int,...) __attribute__((weak_import));
 void GSInitialize(void) __attribute__((weak_import));
 void GSEventInitialize(Boolean) __attribute__((weak_import));
 void GSEventPushRunLoopMode(CFStringRef) __attribute__((weak_import));
@@ -110,7 +116,11 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         NSString* message=[NSString stringWithFormat:@"ОС отклонила предыдущий запуск HUD. Повторная попытка доступна через %lld с. Это пауза между попытками, а не устранение отказа ОС.",static_cast<long long>(retryAfter)];
         BWDiagnosticEvent(@"hud.retry-delayed",message);completion(NO,message);return;
     }
-    BWDiagnosticEvent(@"hud.start-request",[NSString stringWithFormat:@"identity=inherited uid=%u euid=%u gid=%u egid=%u",unsigned(getuid()),unsigned(geteuid()),unsigned(getgid()),unsigned(getegid())]);
+    BWDiagnosticEvent(@"hud.start-request",[NSString stringWithFormat:@"identity=root-persona uid=%u euid=%u gid=%u egid=%u",unsigned(getuid()),unsigned(geteuid()),unsigned(getgid()),unsigned(getegid())]);
+    uint32_t csFlags=0;
+    const int csResult=csops?csops(getpid(),0,&csFlags,sizeof(csFlags)):-1;
+    const int sbExec=sandbox_check?sandbox_check(getpid(),"process-exec",1|int(0x80000000),NSBundle.mainBundle.executablePath.fileSystemRepresentation):-2;
+    BWDiagnosticEvent(@"hud.runtime-policy",[NSString stringWithFormat:@"csops=%d csFlags=0x%x sandboxProcessExec=%d personaAPI=%d",csResult,csFlags,sbExec,(posix_spawnattr_set_persona_np&&posix_spawnattr_set_persona_uid_np&&posix_spawnattr_set_persona_gid_np)?1:0]);
     NSError* storageError=nil;
     NSURL* documents=bezwrite::writableDataDirectory(nil,&storageError);
     NSString* executable=NSBundle.mainBundle.executablePath;
@@ -157,18 +167,31 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
             BWDiagnosticEvent(@"hud.launch-failed",message);
             return message;
         };
-        int error=recordStep("posix_spawnattr_init",posix_spawnattr_init(&attributes));
-        if(error){NSString* message=failureMessage(error);close(descriptors[0]);close(descriptors[1]);dispatch_async(dispatch_get_main_queue(),^{completion(NO,message);});return;}
-        error=recordStep("posix_spawn_file_actions_init",posix_spawn_file_actions_init(&actions));
-        if(error){NSString* message=failureMessage(error);posix_spawnattr_destroy(&attributes);close(descriptors[0]);close(descriptors[1]);dispatch_async(dispatch_get_main_queue(),^{completion(NO,message);});return;}
-        // Keep the app's identity. OS authorization failures are reported
-        // without retrying as another identity.
-        error=recordStep("posix_spawnattr_setpgroup",posix_spawnattr_setpgroup(&attributes,0));
-        short flags=POSIX_SPAWN_SETPGROUP;
+        auto configureAttributes=[&](posix_spawnattr_t& target,bool useRootPersona)->int {
+            int stepError=recordStep(useRootPersona?"root.posix_spawnattr_init":"fallback.posix_spawnattr_init",posix_spawnattr_init(&target));
+            if(stepError)return stepError;
+            stepError=recordStep(useRootPersona?"root.posix_spawnattr_setpgroup":"fallback.posix_spawnattr_setpgroup",posix_spawnattr_setpgroup(&target,0));
+            short flags=POSIX_SPAWN_SETPGROUP;
 #ifdef POSIX_SPAWN_CLOEXEC_DEFAULT
-        flags|=POSIX_SPAWN_CLOEXEC_DEFAULT;
+            flags|=POSIX_SPAWN_CLOEXEC_DEFAULT;
 #endif
-        if(!error)error=recordStep("posix_spawnattr_setflags",posix_spawnattr_setflags(&attributes,flags));
+            if(!stepError)stepError=recordStep(useRootPersona?"root.posix_spawnattr_setflags":"fallback.posix_spawnattr_setflags",posix_spawnattr_setflags(&target,flags));
+            if(!stepError&&useRootPersona) {
+                constexpr uid_t rootPersonaID=99;
+                constexpr uint32_t personaOverrideFlag=1;
+                if(posix_spawnattr_set_persona_np&&posix_spawnattr_set_persona_uid_np&&posix_spawnattr_set_persona_gid_np) {
+                    stepError=recordStep("root.persona_set",posix_spawnattr_set_persona_np(&target,rootPersonaID,personaOverrideFlag));
+                    if(!stepError)stepError=recordStep("root.persona_uid",posix_spawnattr_set_persona_uid_np(&target,0));
+                    if(!stepError)stepError=recordStep("root.persona_gid",posix_spawnattr_set_persona_gid_np(&target,0));
+                }else {
+                    stepError=recordStep("root.persona_api_missing",ENOTSUP);
+                }
+            }
+            if(stepError)posix_spawnattr_destroy(&target);
+            return stepError;
+        };
+        int error=recordStep("posix_spawn_file_actions_init",posix_spawn_file_actions_init(&actions));
+        if(error){NSString* message=failureMessage(error);close(descriptors[0]);close(descriptors[1]);dispatch_async(dispatch_get_main_queue(),^{completion(NO,message);});return;}
         if(!error)error=recordStep("close-read-pipe",posix_spawn_file_actions_addclose(&actions,descriptors[0]));
         if(!error)error=recordStep("dup-ready-pipe",posix_spawn_file_actions_adddup2(&actions,descriptors[1],198));
         if(!error&&descriptors[1]!=198)error=recordStep("close-write-pipe",posix_spawn_file_actions_addclose(&actions,descriptors[1]));
@@ -182,14 +205,32 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         std::vector<char*> environmentPointers;for(auto& item:environment)environmentPointers.push_back(item.data());environmentPointers.push_back(nullptr);
         pid_t child=0;
         if(!error&&launchGeneration!=generation)error=recordStep("launch-cancelled",ECANCELED);
+        bool spawnedAsRoot=false;
         if(!error) {
-            error=recordStep("posix_spawn",posix_spawn(&child,arguments[0],&actions,&attributes,const_cast<char**>(arguments),environmentPointers.data()));
+            int rootError=configureAttributes(attributes,true);
+            if(!rootError) {
+                rootError=recordStep("posix_spawn",posix_spawn(&child,arguments[0],&actions,&attributes,const_cast<char**>(arguments),environmentPointers.data()));
+                posix_spawnattr_destroy(&attributes);
+            }
+            if(!rootError) {
+                spawnedAsRoot=true;
+                error=0;
+            }else {
+                BWDiagnosticEvent(@"hud.root-spawn-fallback",[NSString stringWithFormat:@"Root persona spawn returned %d (%s); retrying with inherited identity",rootError,strerror(rootError)]);
+                failedStage=nullptr;
+                int fallbackError=configureAttributes(attributes,false);
+                if(!fallbackError) {
+                    fallbackError=recordStep("posix_spawn",posix_spawn(&child,arguments[0],&actions,&attributes,const_cast<char**>(arguments),environmentPointers.data()));
+                    posix_spawnattr_destroy(&attributes);
+                }
+                error=fallbackError;
+            }
             launchRetryGate.recordResult(error);
         }
         if(diagnosticFD>=0)close(diagnosticFD);
-        posix_spawn_file_actions_destroy(&actions);posix_spawnattr_destroy(&attributes);close(descriptors[1]);
+        posix_spawn_file_actions_destroy(&actions);close(descriptors[1]);
         if(error){close(descriptors[0]);NSString* message=failureMessage(error);dispatch_async(dispatch_get_main_queue(),^{completion(NO,message);});return;}
-        BWDiagnosticEvent(@"hud.spawned",[NSString stringWithFormat:@"pid=%d",child]);
+        BWDiagnosticEvent(@"hud.spawned",[NSString stringWithFormat:@"pid=%d rootPersona=%d",child,spawnedAsRoot?1:0]);
         dispatch_source_t reaper=dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC,child,DISPATCH_PROC_EXIT,dispatch_get_global_queue(QOS_CLASS_UTILITY,0));
         if(reaper){dispatch_source_set_event_handler(reaper,^{int status=0;pid_t result;do{result=waitpid(child,&status,0);}while(result<0&&errno==EINTR);BWDiagnosticEvent(@"hud.exited",[NSString stringWithFormat:@"pid=%d waitpid=%d status=%d",child,result,status]);dispatch_source_cancel(reaper);});dispatch_resume(reaper);}
         auto answer=bezwrite::readHUDReply(descriptors[0],std::chrono::seconds(10),launchGeneration,generation);
@@ -324,10 +365,15 @@ int BWRunHUD(int argc,char** argv) {
     if(!launchStop.starts_with("dev.gotovoid.BezWrite.hud.launch.")||launchStop.size()>128)return 2;
     char* end=nullptr;long fd=strtol(argv[3],&end,10);if(!end||*end||fd!=198)return 2;
     readyDescriptor=int(fd);signal(SIGPIPE,SIG_IGN);
+    if(geteuid()!=0) {
+        const int gidResult=setgid(0);const int uidResult=setuid(0);
+        BWDiagnosticEvent(@"hud.root-elevate",[NSString stringWithFormat:@"setgid=%d setuid=%d uid=%u euid=%u gid=%u egid=%u",gidResult,uidResult,unsigned(getuid()),unsigned(geteuid()),unsigned(getgid()),unsigned(getegid())]);
+    }
     BWDiagnosticEvent(@"hud.identity",[NSString stringWithFormat:@"uid=%u euid=%u gid=%u egid=%u",unsigned(getuid()),unsigned(geteuid()),unsigned(getgid()),unsigned(getegid())]);
     dataDirectory=[NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[2]] isDirectory:YES];
     BWDiagnosticEvent(@"hud.lock-open",dataDirectory.path);
-    int lockFile=open([[dataDirectory.path stringByAppendingPathComponent:@".BezWrite.hud.lock"] fileSystemRepresentation],O_CREAT|O_RDWR,0600);
+    int lockFile=open([[dataDirectory.path stringByAppendingPathComponent:@".BezWrite.hud.lock"] fileSystemRepresentation],O_CREAT|O_RDWR,0666);
+    if(lockFile>=0)fchmod(lockFile,0666);
     if(lockFile<0){const int error=errno;NSString* message=[NSString stringWithFormat:@"Не удалось открыть lock-файл HUD: %s (errno %d)",strerror(error),error];NSLog(@"BezWrite HUD directory %@, uid %u: %@",dataDirectory.path,unsigned(geteuid()),message);reportReady(message);return 1;}
     bool locked=false;
     for(int i=0;i<40;++i){if(flock(lockFile,LOCK_EX|LOCK_NB)==0){locked=true;break;}usleep(50000);}

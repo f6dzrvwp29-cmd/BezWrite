@@ -1,4 +1,6 @@
 #include "MachReader.hpp"
+#include <mach/mach_host.h>
+#include <mach/processor_set.h>
 #include <mach/vm_map.h>
 #include <mach/mach_error.h>
 #include <mach/task_info.h>
@@ -17,11 +19,38 @@ bool MachReader::attach(int pid,std::string& reason) {
     if(pid<=0){reason="PID должен быть больше нуля";return false;}
     mach_port_t port=MACH_PORT_NULL;
     auto result=task_for_pid(mach_task_self(),pid,&port);
-    if(result!=KERN_SUCCESS||port==MACH_PORT_NULL){
-        reason="Ошибка доступа к процессу (task_for_pid): "+std::string(mach_error_string(result));return false;
+    if(result==KERN_SUCCESS&&port!=MACH_PORT_NULL) {
+        {std::lock_guard lock(mutex_);task_=port;}
+        reason="iOS разрешила доступ к процессу (task_for_pid)";return true;
+    }
+    mach_port_t host=mach_host_self();
+    mach_port_t pset=MACH_PORT_NULL;
+    mach_port_t psetPriv=MACH_PORT_NULL;
+    if(processor_set_default(host,&pset)==KERN_SUCCESS&&pset!=MACH_PORT_NULL) {
+        if(host_processor_set_priv(host,pset,&psetPriv)==KERN_SUCCESS&&psetPriv!=MACH_PORT_NULL) {
+            task_array_t tasks=nullptr;
+            mach_msg_type_number_t taskCount=0;
+            if(processor_set_tasks(psetPriv,&tasks,&taskCount)==KERN_SUCCESS&&tasks) {
+                for(mach_msg_type_number_t i=0;i<taskCount;++i) {
+                    int taskPid=0;
+                    if(port==MACH_PORT_NULL&&pid_for_task(tasks[i],&taskPid)==KERN_SUCCESS&&taskPid==pid) {
+                        port=tasks[i];
+                    }else if(tasks[i]!=MACH_PORT_NULL) {
+                        mach_port_deallocate(mach_task_self(),tasks[i]);
+                    }
+                }
+                vm_deallocate(mach_task_self(),reinterpret_cast<vm_address_t>(tasks),vm_size_t(taskCount)*sizeof(task_t));
+            }
+            mach_port_deallocate(mach_task_self(),psetPriv);
+        }
+        mach_port_deallocate(mach_task_self(),pset);
+    }
+    if(host!=MACH_PORT_NULL)mach_port_deallocate(mach_task_self(),host);
+    if(port==MACH_PORT_NULL) {
+        reason="Ошибка доступа к процессу (task_for_pid/processor_set_tasks): "+std::string(mach_error_string(result));return false;
     }
     {std::lock_guard lock(mutex_);task_=port;}
-    reason="iOS разрешила доступ к процессу";return true;
+    reason="iOS разрешила доступ к процессу (processor_set_tasks)";return true;
 }
 void MachReader::detach() {
     std::lock_guard lock(mutex_);

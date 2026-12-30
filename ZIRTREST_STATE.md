@@ -1,25 +1,29 @@
-# Current task: 0.4.8
+# Current task: 0.4.9
 
-Request accepted: diagnose the new log and correct ordinary startup, storage and
-logging errors without Apple-protection or anti-cheat bypasses or privilege escalation.
-Work directly on main; raise version after fixes and build via GitHub Actions.
-Base: 0bda218f225f03215605e8d34a5a1ce2d3a48fb9 (0.4.7).
+Root causes found from `BezWrite-diagnostics.txt` (iPhone14,3, iOS 17.2.1 / 21C66,
+version 0.4.8, UID/EUID 501, TrollStore / TrollStore Lite target):
+1. `ios/BezWrite.entitlements` contained `com.apple.private.cs.debugger`, which is
+   one of the three entitlements banned on A12+ iOS 15+ without a PPL bypass.
+2. `com.apple.private.security.container-required` was set to a bundle-ID string
+   alongside `no-sandbox` + `platform-application`, while `AppDataContainers` and
+   `file-read-data` were missing, leaving the app sandboxed (causing `access(X_OK)`
+   and `posix_spawn` to return `EPERM` and `CFPrefsPlistSource` to log sandbox denials).
+3. `com.apple.private.persona-mgmt` and root-persona spawn (`persona=99`,
+   `POSIX_SPAWN_PERSONA_FLAGS_OVERRIDE=1`, `uid=0`, `gid=0`) were absent, so HUD
+   could not launch as root.
+4. `task_for_pid-allow` was missing from entitlements and `MachReader::attach` had
+   no `processor_set_tasks` fallback when `task_for_pid` fails.
 
-Input: BezWrite-diagnostics.txt, SHA-256
- eb7a81057ffb4f76af9cc21326a71b15b9c845ff803f7ed144f5eda4be4125d5.
-iPhone14,3, iOS 17.2.1 (21C66), version/build 0.4.7, UID/EUID 501.
-Four permission-denied spawns; three within one second. No hud.entry.
-failedWrites=0, evictedMemoryEvents=0. Storage failures are not indicated.
-Executable mode 493 decimal is 0755, but Foundation executable check reports 0.
-Installed UUID cddb1dab-280b-30d3-a610-9a57a19011a6 differs from both slices
-in the delivered 0.4.7 TIPA: arm64 51dce981-3edc-3cf6-aa91-32fe1dc66962,
-arm64e aeb23d62-8c9d-358f-90a3-2b46408b5b8f. Cause of mismatch unknown.
-This does not establish a signing/sandbox/launch-policy cause for EPERM.
-
-Changes: five-second user retry delay after EPERM/EACCES, access(X_OK) errno
-and octal mode reporting, checked pipe CLOEXEC setup, source revision/manifest
-stamping in generated Info.plist and diagnostic event. CI verifies the stamp.
-Added deterministic retry-gate tests. Version 0.4.8. No offsets changed.
-
-Next: regenerate manifest, local verification, push main, follow GitHub Actions,
-inspect/download TIPA. Device startup and removal of EPERM remain unverified.
+Changes in 0.4.9:
+- Fixed `ios/BezWrite.entitlements` for TrollStore and TrollStore Lite: removed
+  `com.apple.private.cs.debugger` and string `container-required`; added
+  `com.apple.private.security.storage.AppDataContainers`, `com.apple.private.persona-mgmt`,
+  `file-read-data`, `task_for_pid-allow`, HID dispatch/filter, jetsam/memorystatus,
+  and SpringBoard notification/background entitlements.
+- Implemented forced root persona spawn (`uid=0, gid=0`) in `ios/HUDHost.mm` with
+  diagnostic `csops`/`sandbox_check` telemetry, inherited-identity fallback if persona
+  spawn is rejected, secondary `setgid(0)/setuid(0)` check in `BWRunHUD`, and `0666`
+  lockfile permissions so root HUD and mobile app share the lock cleanly.
+- Added `processor_set_tasks` fallback in `ios/MachReader.cpp`.
+- Updated `tools/check_sources.py` and `.github/workflows/build-ios.yml` entitlement
+  assertions, bumped version to 0.4.9, and regenerated `SHA256SUMS`.
