@@ -506,6 +506,8 @@ static UIColor* bwRGB(std::uint32_t hex,CGFloat alpha) {
     std::atomic<bool> _layoutTargetActive;
     UIInterfaceOrientation _lastOrientation;
     BOOL _lastActive;
+    BOOL _sawGameProcess;
+    int _gameMissingTicks;
 }
 - (void)updateLayout:(id<BWDisplayLayout>)layout {
     if(!layout)return;
@@ -557,6 +559,20 @@ static UIColor* bwRGB(std::uint32_t hex,CGFloat alpha) {
 }
 - (void)tick {
     hudStage.store("delegate.tick",std::memory_order_relaxed);
+    std::string procReason;
+    const int gamePid=bezwrite::findGameProcess(procReason);
+    if(gamePid>0) {
+        _sawGameProcess=YES;
+        _gameMissingTicks=0;
+    }else if(_sawGameProcess) {
+        if(++_gameMissingTicks>=4) {
+            BWDiagnosticEvent(@"hud.auto-unload",@"Standoff 2 closed; unloading HUD");
+            targetVisible=false;
+            [hudController shutdownHost];
+            CFRunLoopStop(CFRunLoopGetMain());
+            return;
+        }
+    }
     BOOL active=[self isTargetForeground];
     targetVisible=active;[hudController setHostTargetActive:active];
     self.window.hidden=!active;_button.hidden=!active;

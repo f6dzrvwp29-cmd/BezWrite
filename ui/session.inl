@@ -14,6 +14,7 @@ void Menu::Impl::session(Menu& host) {
     if(Button(en?"Import profile":"Импорт профиля"))host.importRequested=true;
     SameLine();if(Button(en?"Connect":"Подключить"))host.attachRequested=true;
     SameLine();if(Button(en?"Disconnect":"Отключить"))host.detachRequested=true;
+    SameLine();if(Button("Unload"))host.unloadRequested=true;
     if(Button(en?"Read module UUID":"Прочитать UUID модуля"))host.inspectRequested=true;
     if(!host.observedUuid.empty()) {
         TextWrapped("Прочитанный UUID: %s",host.observedUuid.c_str());

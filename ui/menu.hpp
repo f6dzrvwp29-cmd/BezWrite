@@ -20,7 +20,7 @@ public:
     std::string connectionStatus="Для подключения импортируйте профиль чтения игры";
     std::string profileName="Нет подтверждённого профиля";
     std::string pidText,baseText;
-    bool importRequested=false,attachRequested=false,detachRequested=false;
+    bool importRequested=false,attachRequested=false,detachRequested=false,unloadRequested=false;
     bool connected=false;
     bool inspectRequested=false,pinRequested=false;
     std::string observedUuid;

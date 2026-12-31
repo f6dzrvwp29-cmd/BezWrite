@@ -1,4 +1,5 @@
 #import "BezWriteViewController.h"
+#import "HUDHost.h"
 #import "MetalRenderer.h"
 #import "Diagnostics.h"
 #include "StoragePaths.hpp"
@@ -397,6 +398,7 @@ struct BWBezGUIScope {
     if(_menu->pinRequested){_menu->pinRequested=false;[self pinObservedIdentity];}
     if(_menu->importRequested){_menu->importRequested=false;[self importProfile];}
     if(_menu->detachRequested){_menu->detachRequested=false;_autoReconnect=NO;[self disconnect];}
+    if(_menu->unloadRequested){_menu->unloadRequested=false;_autoReconnect=NO;if(_externalHUD)BWStopHUD();else [self returnToLoader];}
     if(_menu->attachRequested){_menu->attachRequested=false;_autoReconnect=_localGame||_externalHUD;[self connect];}
 }
 

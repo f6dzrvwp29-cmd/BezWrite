@@ -502,7 +502,7 @@ void MDApplyTheme(UIView* view){
     __weak BWLoaderViewController* weakSelf=self;
     UIAction* logs=[UIAction actionWithTitle:@"Поделиться логом" image:[UIImage systemImageNamed:@"doc.text.magnifyingglass"] identifier:@"loader.logs" handler:^(UIAction* action){[weakSelf shareDiagnosticLog];}];
     logs.attributes=_launchPending||_exportPending?UIMenuElementAttributesDisabled:0;
-    UIAction* stop=[UIAction actionWithTitle:_launchPending?@"Отменить запуск":@"Остановить HUD" image:[UIImage systemImageNamed:@"stop.circle"] identifier:@"loader.stop" handler:^(UIAction* action){[weakSelf stopHUD];}];
+    UIAction* stop=[UIAction actionWithTitle:_launchPending?@"Отменить запуск":@"Unload" image:[UIImage systemImageNamed:@"power.circle"] identifier:@"loader.stop" handler:^(UIAction* action){[weakSelf stopHUD];}];
     UIAction* community=[UIAction actionWithTitle:@"@BezWrite" image:[UIImage systemImageNamed:@"paperplane"] identifier:nil handler:^(UIAction* action){[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://t.me/BezWrite"] options:@{} completionHandler:nil];}];
     community.attributes=_launchPending?UIMenuElementAttributesDisabled:0;
     _more.menu=[UIMenu menuWithTitle:@"BezWrite" children:@[logs,stop,community]];
@@ -579,7 +579,7 @@ void MDApplyTheme(UIView* view){
 }
 - (void)stopHUD {
     ++_startEpoch;_launchPending=NO;BWStopHUD();_hudFlow.reset();[self setBusy:NO];
-    [self showStatus:@"Остановка HUD" detail:@"Запрос завершения отправлен." failed:NO];
+    [self showStatus:@"Unload" detail:@"Запрос выгрузки HUD отправлен." failed:NO];
 }
 - (void)start {
     if(!_visible||self.presentedViewController||_launchPending||_exportPending||!_hudFlow.begin())return;

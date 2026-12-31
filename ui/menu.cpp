@@ -227,7 +227,7 @@ struct Menu::Impl {
         skin=-1; skinFilter[0]=0; query[0]=0;
         target.clear(); listening.clear(); scrollTo=false;
     }
-    void navigation(BezGUI::Vec2 origin,const Menu& menu);
+    void navigation(BezGUI::Vec2 origin,Menu& menu);
     void search();
     void panels();
     void widget(const Field&,const string&,int group=0);
@@ -259,7 +259,7 @@ struct Menu::Impl {
     }
 };
 
-void Menu::Impl::navigation(BezGUI::Vec2 origin,const Menu& menu) {
+void Menu::Impl::navigation(BezGUI::Vec2 origin,Menu& menu) {
     const BezGUI::Vec2 logo=xy(origin,gap,gap), rail=xy(origin,gap,bodyY);
     box(logo,side,bar,cardBg,10);
     box(xy(logo,4,4),side-8,bar-8,colors.accent);
@@ -288,8 +288,15 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,const Menu& menu) {
         if(IsItemHovered(BezGUI::HoveredFlagsDelayNormal))
             SetTooltip("%s",menu.language==1?"Accent follows loader":"Акцент следует за loader");
     }
-    BezGUI::Vec2 top=xy(origin,bodyX,gap),util=xy(origin,width-gap-bar,gap);
-    box(top,bodyW-bar-gap,bar,cardBg,10);
+    constexpr float unloadW=68;
+    const float topW=bodyW-bar-gap-unloadW-gap;
+    BezGUI::Vec2 top=xy(origin,bodyX,gap),unloadPos=xy(origin,width-gap-bar-gap-unloadW,gap),util=xy(origin,width-gap-bar,gap);
+    box(top,topW,bar,cardBg,10);
+    box(unloadPos,unloadW,bar,cardBg,10);
+    SetCursorScreenPos(unloadPos);
+    if(InvisibleButton("unload_hud",{unloadW,bar}))menu.unloadRequested=true;
+    if(IsItemHovered())box(unloadPos,unloadW,bar,IM_COL32(235,92,102,48),10);
+    centered(unloadPos,unloadW,bar,"Unload",IsItemHovered()?IM_COL32(255,180,171,255):colors.text);
     box(util,bar,bar,cardBg,10);
     SetCursorScreenPos(util);
     if(InvisibleButton("search",{bar,bar}) || (GetIO().KeyCtrl && IsKeyPressed(BezGUI::KeyF,false))) {
@@ -301,7 +308,7 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,const Menu& menu) {
         dl->AddLine(xy(util,12,12),xy(util,23,23),GetColorU32(tint),1.6f);
         dl->AddLine(xy(util,23,12),xy(util,12,23),GetColorU32(tint),1.6f);
         SetCursorScreenPos(xy(top,5,4));
-        SetNextItemWidth(bodyW-bar-gap-10);
+        SetNextItemWidth(topW-10);
         if(focus) {SetKeyboardFocusHere(); focus=false;}
         PushStyleVar(BezGUI::StyleVarFramePadding,{8,5});
         InputTextWithHint("##find","Поиск по настройкам...",query,sizeof query);
@@ -311,7 +318,7 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,const Menu& menu) {
     }
     icons.icon(1,xy(util,17.5f,17.5f),tint);
     const auto& tabs=pages[page].tabs;
-    float w=(bodyW-bar-gap-8)/tabs.size();
+    float w=(topW-8)/tabs.size();
     if(lastPage!=page) {pill=w*tab;lastPage=page;}
     pill+=(w*tab-pill)*std::min(1.f,18*GetIO().DeltaTime);
     box(xy(top,4+pill,4),w,27,colors.accent);
