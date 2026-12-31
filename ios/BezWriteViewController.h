@@ -8,6 +8,7 @@
 - (CGRect)hostButtonScreenRect;
 - (void)shutdownHost;
 @property(nonatomic,readonly,getter=isMenuVisible)BOOL menuVisible;
+@property(nonatomic,readonly)BOOL hideFromCapture;
 @property(nonatomic,readonly,getter=isReady)BOOL ready;
 @property(nonatomic,copy,readonly)NSString* startupError;
 @end

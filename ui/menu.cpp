@@ -537,6 +537,7 @@ bezwrite::VisualSettings Menu::settings()const {
     result.fpsWidget=yes("widgets/0",0);result.clockWidget=yes("widgets/1",0);
     result.watermark=yes("widgets/2",0)||yes("guides/3",0);
     result.pingWidget=yes("widgets/3",0);
+    result.hideFromCapture=yes("widgets/4",0);
     result.labelScale=ui->value("limits/3",.85f);
     result.crosshairSize=ui->value("guides/0/0",5);result.crosshairGap=ui->value("guides/0/1",2);result.crosshairDot=yes("guides/0/2");
     auto& aim=result.aim;

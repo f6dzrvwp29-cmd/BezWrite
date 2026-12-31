@@ -149,6 +149,7 @@ struct BWBezGUIScope {
 - (void)shutdownHost {[self disconnect];[self shutdownRendering];}
 
 - (BOOL)isMenuVisible {return _menuVisible;}
+- (BOOL)hideFromCapture {return _menu&&_menu->settings().hideFromCapture?YES:NO;}
 - (void)toggleHUD {
     _menuVisible=!_menuVisible;_surface.userInteractionEnabled=_menuVisible;
     if(_externalHUD)_menuToggle.hidden=YES;

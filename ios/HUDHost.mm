@@ -508,9 +508,34 @@ static UIColor* bwRGB(std::uint32_t hex,CGFloat alpha) {
 - (void)handleHIDPoint:(CGPoint)point phase:(UITouchPhase)phase;
 @end
 static BWDaemonDelegate* activeDaemonDelegate=nil;
+static UITextField* bwAttachSecureContainer(UIWindow* window,UIView* contentView) {
+    if(!window||!contentView)return nil;
+    @try {
+        UITextField* field=[[UITextField alloc]initWithFrame:window.bounds];
+        field.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+        field.backgroundColor=UIColor.clearColor;
+        field.userInteractionEnabled=NO;
+        field.secureTextEntry=NO;
+        [window addSubview:field];
+        UIView* canvas=field.subviews.firstObject;
+        if(!canvas){[field removeFromSuperview];return nil;}
+        canvas.frame=field.bounds;
+        canvas.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+        canvas.userInteractionEnabled=YES;
+        [canvas addSubview:contentView];
+        contentView.frame=canvas.bounds;
+        return field;
+    }@catch(NSException* e){
+        BWDiagnosticEvent(@"hud.secure-container-error",e.reason?:@"secure container failed");
+        return nil;
+    }
+}
 @implementation BWDaemonDelegate {
     BWDaemonWindow* _button;
     BWPillViewController* _pillController;
+    UITextField* _mainSecureField;
+    UITextField* _pillSecureField;
+    BOOL _lastHideFromCapture;
     id<BWHosting> _hosting;
     id<BWOrientation> _orientation;
     id<BWDisplayLayoutMonitor> _layoutMonitor;
@@ -629,6 +654,13 @@ static BWDaemonDelegate* activeDaemonDelegate=nil;
     BOOL active=[self isTargetForeground];
     targetVisible=active;[hudController setHostTargetActive:active];
     self.window.hidden=!active;_button.hidden=!active;
+    const BOOL hideCapture=hudController.hideFromCapture;
+    if(hideCapture!=_lastHideFromCapture) {
+        _lastHideFromCapture=hideCapture;
+        if(_mainSecureField)_mainSecureField.secureTextEntry=hideCapture;
+        if(_pillSecureField)_pillSecureField.secureTextEntry=hideCapture;
+        BWDiagnosticEvent(@"hud.capture-protection",hideCapture?@"enabled":@"disabled");
+    }
     if(active) {
         long long value=(_orientation&&[_orientation respondsToSelector:@selector(activeInterfaceOrientation)])?[_orientation activeInterfaceOrientation]:1;
         UIInterfaceOrientation orientation=value>=1&&value<=4?UIInterfaceOrientation(value):UIInterfaceOrientationPortrait;
@@ -680,6 +712,7 @@ static BWDaemonDelegate* activeDaemonDelegate=nil;
         hudStage.store("delegate.show_window",std::memory_order_relaxed);
         BWDiagnosticEvent(@"hud.window-show",@"Showing main HUD window");
         self.window.hidden=NO;[self.window makeKeyAndVisible];[hudController.view layoutIfNeeded];
+        _mainSecureField=bwAttachSecureContainer(self.window,hudController.view);
         hudStage.store("delegate.button_window",std::memory_order_relaxed);
         CGRect screen=UIScreen.mainScreen.bounds;
         CGRect pillRect=CGRectMake(CGRectGetMidX(screen)-62.0,48.0,124.0,40.0);
@@ -697,6 +730,8 @@ static BWDaemonDelegate* activeDaemonDelegate=nil;
         _button.buttonWindow=YES;_button.backgroundColor=UIColor.clearColor;_button.opaque=NO;
         _button.windowLevel=self.window.windowLevel+1;_button.rootViewController=_pillController;
         _button.hidden=NO;
+        [_pillController loadViewIfNeeded];
+        _pillSecureField=bwAttachSecureContainer(_button,_pillController.view);
         if(![_hosting respondsToSelector:@selector(registerWindowWithContextID:atLevel:)]){reportReady(@"Window hosting API недоступен");return NO;}
         if(![self registerHostedWindow:self.window label:@"main"])return NO;
         if(![self registerHostedWindow:_button label:@"button"])return NO;
