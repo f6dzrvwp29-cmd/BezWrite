@@ -252,8 +252,7 @@ struct BWBezGUIScope {
                 if(!pid){owner->_menu->connectionStatus=reason;return;}
                 owner->_menu->pidText=std::to_string(pid);
             }
-            auto capture=owner->_worker->latest();
-            if(!owner->_moduleBase||(capture&&!capture->frame.valid))[owner connect];
+            if(!owner->_moduleBase)[owner connect];
         });
         dispatch_resume(_retryTimer);if(_localGame)[self connect];
     }
@@ -388,8 +387,6 @@ struct BWBezGUIScope {
             " | чтений: "+std::to_string(capture->readCalls)+" | ошибок: "+std::to_string(capture->readFailures);
     }
     BezGUI::NewFrame();if(_menuVisible)_menu->draw();
-    if(_externalHUD&&!_menuVisible&&(!capture||!capture->frame.valid))
-        BezGUI::GetForegroundDrawList()->AddText({16,io.DisplaySize.y-30},IM_COL32(240,210,150,255),_menu->connectionStatus.c_str());
     if(_profile&&capture)_overlay.draw(capture->frame,settings,_profile->skeletonEdges);else _overlay.reset();
     BezGUI::Render();
     auto command=[_commands commandBuffer];auto encoder=[command renderCommandEncoderWithDescriptor:pass];

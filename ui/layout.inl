@@ -22,7 +22,7 @@ static const std::vector<Card> cards={
     }},
     {"guides",2,1,0,{
         check("Прицел",false,{number("Размер",1,25,5,"%.0f пкс"),number("Зазор",0,20,2,"%.0f пкс"),check("Точка",false)}),check("Круг по центру",false),
-        number("Радиус круга",10,400,100,"%.0f пкс"),check("Вотермарка",true),
+        number("Радиус круга",10,400,100,"%.0f пкс"),check("Вотермарка",false),
     }},
     {"aim",2,2,0,{
         check("Аим",false),check("Только видимые",false),

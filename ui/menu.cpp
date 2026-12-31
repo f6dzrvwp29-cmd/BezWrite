@@ -37,8 +37,7 @@ const Page pages[] = {
     {"Игроки", {"Враги","Союзники"}},
     {"Мир", {"Объекты"}},
     {"Вид", {"Прицел","Аим"}},
-    {"Сеанс", {"Подключение"}},
-    {"Настройки", {"Профили"}}
+    {"Профили", {"Профили"}}
 };
 struct Theme { BezGUI::U32 accent, dark, text, elevated; };
 constexpr BezGUI::U32 rgb(int r,int g,int b) { return IM_COL32(r,g,b,255); }
@@ -232,7 +231,6 @@ struct Menu::Impl {
     void panels();
     void widget(const Field&,const string&,int group=0);
     void bindings(Value&,const string&);
-    void session(Menu&);
     void configs();
     void readProfiles();
     void readCurrent();
@@ -265,6 +263,7 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,Menu& menu) {
     box(xy(logo,4,4),side-8,bar-8,colors.accent);
     icons.icon(0,xy(logo,21,17.5f));
     box(rail,side,bodyH,cardBg,10);
+    constexpr int pageIcons[]={2,3,4,6};
     for(int i=0;i<int(std::size(pages));i++) {
         PushID(i);
         BezGUI::Vec2 p=xy(rail,3.5f,4+39.f*i);
@@ -274,7 +273,7 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,Menu& menu) {
         if(IsItemHovered(BezGUI::HoveredFlagsDelayNormal)) SetTooltip("%s",pages[i].name);
         float active=animate("active",page==i,13);
         box(p,35,35,alpha(colors.accent,int(255*active)));
-        icons.icon(2+i,xy(p,17.5f,17.5f),active>.45f?colors.dark:hover?colors.accent:dim);
+        icons.icon(pageIcons[i],xy(p,17.5f,17.5f),active>.45f?colors.dark:hover?colors.accent:dim);
         PopID();
     }
     if(!searching) {
@@ -369,7 +368,6 @@ void Menu::Impl::search() {
 
 #include "widgets.inl"
 #include "profiles.inl"
-#include "session.inl"
 #include "hud.inl"
 
 void Menu::Impl::draw(Menu& menu) {
@@ -433,8 +431,7 @@ void Menu::Impl::draw(Menu& menu) {
         navigation(p,menu);
         SetCursorScreenPos(xy(p,bodyX,bodyY));
         if(searching) search();
-        else if(page==3) session(menu);
-        else if(page==4) configs();
+        else if(page==3) configs();
         else panels();
     }
     End();
