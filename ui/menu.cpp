@@ -30,7 +30,7 @@ using std::vector;
 using std::to_string;
 #include "assets.inl"
 
-constexpr float width = 700, height = 450, gap = 8, side = 42, bar = 35;
+constexpr float width = 540, height = 320, gap = 7, side = 40, bar = 32;
 constexpr float bodyX = 2*gap+side, bodyY = 2*gap+bar;
 constexpr float bodyW = width-bodyX-gap, bodyH = height-bodyY-gap;
 struct Page { const char* name; vector<const char*> tabs; };
@@ -91,7 +91,7 @@ struct Artwork {
         cfg.OversampleH=3;
         static const ImWchar ranges[]={32,255,0x400,0x4ff,0x2010,0x2026,0};
         font=atlas->AddFontFromMemoryTTF((void*)inter,sizeof inter,32,&cfg,ranges);
-        font->Scale=.42f;
+        font->Scale=.40f;
         bezwrite::artwork::installEquipmentFont();
         for(int i=0;i<15;i++) {
             int h=i<2?16:i==9?35:i>=10?12:22;
@@ -417,6 +417,7 @@ void Menu::Impl::search() {
 void Menu::Impl::draw(Menu& menu) {
     current.theme=std::clamp(menu.accentPalette,0,4);
     colors=themes[std::clamp(menu.accentPalette,0,4)];
+    if(icons.font)icons.font->Scale=std::clamp(value("limits/4",.40f),.34f,.48f);
     dim=alpha(colors.accent,145);
     blurred=menu.blurTexture;
     cardBg=alpha(colors.dark,blurred?92:118);
