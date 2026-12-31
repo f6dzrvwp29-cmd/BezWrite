@@ -12,6 +12,7 @@ static const std::vector<Card> cards={
         picker("Цвет видимых"),picker("Цвет за стеной"),
         picker("Цвет по умолчанию"),
     }},
+#ifndef BEZWRITE_NO_AIM
     {"aim",1,1,0,{
         check("Аим",false),check("Только видимые",false),
         number("Радиус FOV",10,400,100,"%.0f пкс"),
@@ -27,12 +28,19 @@ static const std::vector<Card> cards={
         number("Радиус круга",10,400,100,"%.0f пкс"),
     }},
     {"widgets",2,1,0,{
+#else
+    {"widgets",1,1,0,{
+#endif
         check("Виджет FPS",false),
         check("Виджет времени",false),
         check("Вотермарка",false),
         check("Компактный стиль",true),
     }},
+#ifndef BEZWRITE_NO_AIM
     {"limits",2,1,1,{
+#else
+    {"limits",1,1,1,{
+#endif
         number("Толщина линий",.5f,3.5f,1.5f,"%.1f"),
         number("Длительность трейла",.1f,5,2,"%.1f с"),
         number("Размер текста ESP",.65f,1.35f,.85f,"%.2f"),

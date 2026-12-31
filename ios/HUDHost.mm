@@ -688,6 +688,8 @@ static BWDaemonDelegate* activeDaemonDelegate=nil;
         __weak BWPillViewController* weakPill=_pillController;
         _pillController.onToggle=^{
             [hudController toggleHUD];
+            self.window.userInteractionEnabled=hudController.isMenuVisible;
+            hudController.view.userInteractionEnabled=hudController.isMenuVisible;
             [weakPill applyPalette:bezwrite::appearancePalette(bezwrite::loadAppearance(dataDirectory),false) active:hudController.isMenuVisible];
             BWDiagnosticEvent(@"hud.pill-tap",hudController.isMenuVisible?@"menu opened":@"menu closed");
         };

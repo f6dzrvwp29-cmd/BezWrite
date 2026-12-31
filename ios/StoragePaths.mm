@@ -5,7 +5,7 @@ NSURL* writableDataDirectory(NSURL* preferred,NSError** error) {
     NSMutableArray<NSURL*>* candidates=[NSMutableArray new];
     if(preferred)[candidates addObject:preferred];
     else {
-        for(NSNumber* kind in @[@(NSDocumentDirectory),@(NSApplicationSupportDirectory),@(NSCachesDirectory)]) {
+        for(NSNumber* kind in @[@(NSApplicationSupportDirectory),@(NSDocumentDirectory),@(NSCachesDirectory)]) {
             NSURL* base=[manager URLsForDirectory:NSSearchPathDirectory(kind.unsignedIntegerValue) inDomains:NSUserDomainMask].firstObject;
             if(base)[candidates addObject:kind.unsignedIntegerValue==NSDocumentDirectory?base:[base URLByAppendingPathComponent:@"BezWrite" isDirectory:YES]];
         }

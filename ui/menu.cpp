@@ -36,7 +36,9 @@ constexpr float bodyW = width-bodyX-gap, bodyH = height-bodyY-gap;
 struct Page { const char* name; vector<const char*> tabs; };
 const Page pages[] = {
     {"ESP", {"ESP"}},
+#ifndef BEZWRITE_NO_AIM
     {"Aim", {"Aim","Прицел"}},
+#endif
     {"Оформление", {"Виджеты"}},
     {"Configs", {"Configs"}}
 };
@@ -269,7 +271,11 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,Menu& menu) {
     box(xy(logo,4,4),side-8,bar-8,colors.accent);
     icons.icon(0,xy(logo,21,17.5f));
     box(rail,side,bodyH,cardBg,10);
+#ifdef BEZWRITE_NO_AIM
+    constexpr int pageIcons[]={2,3,6};
+#else
     constexpr int pageIcons[]={2,4,3,6};
+#endif
     for(int i=0;i<int(std::size(pages));i++) {
         PushID(i);
         BezGUI::Vec2 p=xy(rail,3.5f,4+39.f*i);
@@ -437,7 +443,11 @@ void Menu::Impl::draw(Menu& menu) {
         navigation(p,menu);
         SetCursorScreenPos(xy(p,bodyX,bodyY));
         if(searching) search();
+#ifdef BEZWRITE_NO_AIM
+        else if(page==2) configs();
+#else
         else if(page==3) configs();
+#endif
         else panels();
     }
     End();
@@ -494,12 +504,16 @@ bezwrite::VisualSettings Menu::settings()const {
     result.labelScale=ui->value("limits/3",.85f);
     result.crosshairSize=ui->value("guides/0/0",5);result.crosshairGap=ui->value("guides/0/1",2);result.crosshairDot=yes("guides/0/2");
     auto& aim=result.aim;
+#ifdef BEZWRITE_NO_AIM
+    aim.enabled=false;
+#else
     aim.enabled=yes("aim/0");aim.onlyVisible=yes("aim/1");
     aim.radius=std::clamp(ui->value("aim/2",100),10.f,400.f);
     aim.maxDistance=std::clamp(ui->value("aim/3",300),5.f,1000.f);
     aim.point=ui->value("aim/4",0)>=.5f?bezwrite::AimPoint::Torso:bezwrite::AimPoint::Head;
     aim.priority=ui->value("aim/5",0)>=.5f?bezwrite::AimPriority::Distance:bezwrite::AimPriority::Crosshair;
     aim.showFov=yes("aimvisual/0",1);aim.showLine=yes("aimvisual/1",1);aim.showLabel=yes("aimvisual/2",1);
+#endif
     return result;
 }
 }
