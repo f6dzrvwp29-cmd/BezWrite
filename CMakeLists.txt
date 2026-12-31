@@ -48,7 +48,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         target_link_libraries(BezWrite PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/ios/PrivateFrameworks/GraphicsServices.tbd"
             "${CMAKE_CURRENT_SOURCE_DIR}/ios/PrivateFrameworks/BackBoardServices.tbd"
-            "${CMAKE_CURRENT_SOURCE_DIR}/ios/PrivateFrameworks/SpringBoardServices.tbd")
+            "${CMAKE_CURRENT_SOURCE_DIR}/ios/PrivateFrameworks/SpringBoardServices.tbd"
+            "${CMAKE_CURRENT_SOURCE_DIR}/ios/PrivateFrameworks/IOKit.tbd")
     endif()
     set_target_properties(BezWrite PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/generated/Info.plist" XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "dev.gotovoid.BezWrite" XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "15.0" XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2" XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC "YES")
 else()

@@ -60,7 +60,16 @@ void UIApplicationInitialize(void) __attribute__((weak_import));
 void UIApplicationInstantiateSingleton(id) __attribute__((weak_import));
 typedef struct __IOHIDEvent* IOHIDEventRef;
 typedef struct __IOHIDService* IOHIDServiceRef;
+typedef struct __IOHIDEventSystemClient* IOHIDEventSystemClientRef;
 void* BKSHIDEventRegisterEventCallback(void (*)(void*,void*,IOHIDServiceRef,IOHIDEventRef)) __attribute__((weak_import));
+IOHIDEventSystemClientRef IOHIDEventSystemClientCreate(CFAllocatorRef) __attribute__((weak_import));
+IOHIDEventSystemClientRef IOHIDEventSystemClientCreateWithType(CFAllocatorRef,int,CFDictionaryRef) __attribute__((weak_import));
+void IOHIDEventSystemClientScheduleWithRunLoop(IOHIDEventSystemClientRef,CFRunLoopRef,CFStringRef) __attribute__((weak_import));
+void IOHIDEventSystemClientRegisterEventCallback(IOHIDEventSystemClientRef,void (*)(void*,void*,IOHIDServiceRef,IOHIDEventRef),void*,void*) __attribute__((weak_import));
+uint32_t IOHIDEventGetType(IOHIDEventRef) __attribute__((weak_import));
+CFArrayRef IOHIDEventGetChildren(IOHIDEventRef) __attribute__((weak_import));
+CFIndex IOHIDEventGetIntegerValue(IOHIDEventRef,uint32_t) __attribute__((weak_import));
+double IOHIDEventGetFloatValue(IOHIDEventRef,uint32_t) __attribute__((weak_import));
 }
 @interface UIApplication(BWHUDPrivate)
 - (void)_accessibilityInit;
@@ -391,6 +400,8 @@ static UIColor* bwRGB(std::uint32_t hex,CGFloat alpha) {
 @property(nonatomic)BOOL userMoved;
 - (void)applyPalette:(bezwrite::AppearancePalette)palette active:(BOOL)active;
 - (void)applyOrientationAngle:(CGFloat)angle;
+- (void)pressDown;
+- (void)pressUp;
 @end
 @implementation BWPillViewController {
     UIControl* _pill;
@@ -494,7 +505,9 @@ static UIColor* bwRGB(std::uint32_t hex,CGFloat alpha) {
 
 @interface BWDaemonDelegate:UIResponder<UIApplicationDelegate>
 @property(nonatomic,strong)BWDaemonWindow* window;
+- (void)handleHIDPoint:(CGPoint)point phase:(UITouchPhase)phase;
 @end
+static BWDaemonDelegate* activeDaemonDelegate=nil;
 @implementation BWDaemonDelegate {
     BWDaemonWindow* _button;
     BWPillViewController* _pillController;
@@ -508,6 +521,47 @@ static UIColor* bwRGB(std::uint32_t hex,CGFloat alpha) {
     BOOL _lastActive;
     BOOL _sawGameProcess;
     int _gameMissingTicks;
+    BOOL _pillTouchActive;
+    BOOL _pillDragging;
+    CGPoint _pillTouchStart;
+    CGPoint _pillStartCenter;
+}
+- (void)handleHIDPoint:(CGPoint)point phase:(UITouchPhase)phase {
+    if(!targetVisible.load()||!_button)return;
+    CGRect pillHit=CGRectInset(_button.frame,-8.0,-8.0);
+    if(phase==UITouchPhaseBegan) {
+        if(CGRectContainsPoint(pillHit,point)) {
+            _pillTouchActive=YES;_pillDragging=NO;
+            _pillTouchStart=point;_pillStartCenter=_button.center;
+            [_pillController pressDown];
+            return;
+        }
+        _pillTouchActive=NO;
+    }else if(_pillTouchActive) {
+        if(phase==UITouchPhaseMoved) {
+            CGFloat dx=point.x-_pillTouchStart.x,dy=point.y-_pillTouchStart.y;
+            if(!_pillDragging&&(dx*dx+dy*dy)>100.0)_pillDragging=YES;
+            if(_pillDragging) {
+                CGRect bounds=UIScreen.mainScreen.bounds;
+                CGFloat hw=_button.bounds.size.width*0.5+8.0,hh=_button.bounds.size.height*0.5+8.0;
+                CGFloat nx=std::clamp(_pillStartCenter.x+dx,hw,bounds.size.width-hw);
+                CGFloat ny=std::clamp(_pillStartCenter.y+dy,hh,bounds.size.height-hh);
+                _button.center=CGPointMake(nx,ny);
+                _pillController.userMoved=YES;
+            }
+            return;
+        }
+        if(phase==UITouchPhaseEnded||phase==UITouchPhaseCancelled) {
+            BOOL wasDragging=_pillDragging;
+            _pillTouchActive=NO;_pillDragging=NO;
+            [_pillController pressUp];
+            if(phase==UITouchPhaseEnded&&!wasDragging&&_pillController.onToggle)_pillController.onToggle();
+            return;
+        }
+    }
+    if(hudController.isMenuVisible) {
+        [hudController handleHostTouchAtScreenPoint:point phase:phase];
+    }
 }
 - (void)updateLayout:(id<BWDisplayLayout>)layout {
     if(!layout)return;
@@ -679,9 +733,55 @@ static UIColor* bwRGB(std::uint32_t hex,CGFloat alpha) {
 @end
 
 static std::atomic<int> touchSampleCount{0};
-static void touchCallback(void*,void*,IOHIDServiceRef,IOHIDEventRef event) {
-    if(!targetVisible.load()||!eventClass)return;
+static std::atomic<bool> iohidFingerDown{false};
+static void deliverHIDTouch(CGPoint rawPoint,UITouchPhase phase,const char* sourceTag) {
+    dispatch_async(dispatch_get_main_queue(),^{
+        if(!targetVisible.load())return;
+        CGRect screen=UIScreen.mainScreen.bounds;
+        CGFloat scale=UIScreen.mainScreen.scale>0?UIScreen.mainScreen.scale:1.0;
+        CGPoint point=rawPoint;
+        if(point.x>=0&&point.x<=1.0&&point.y>=0&&point.y<=1.0&&(point.x>0||point.y>0)) {
+            point=CGPointMake(point.x*screen.size.width,point.y*screen.size.height);
+        }else if(point.x>screen.size.width*1.05||point.y>screen.size.height*1.05) {
+            point=CGPointMake(point.x/scale,point.y/scale);
+        }
+        if(phase==UITouchPhaseBegan&&touchSampleCount.fetch_add(1)<8) {
+            BWDiagnosticEvent(@"hud.touch-sample",[NSString stringWithFormat:@"src=%s raw=(%.3f,%.3f) pt=(%.1f,%.1f) screen=(%.0fx%.0f@%.1f)",sourceTag,rawPoint.x,rawPoint.y,point.x,point.y,screen.size.width,screen.size.height,scale]);
+        }
+        if(activeDaemonDelegate)[activeDaemonDelegate handleHIDPoint:point phase:phase];
+        else [hudController handleHostTouchAtScreenPoint:point phase:phase];
+    });
+}
+static void iohidTouchCallback(void*,void*,IOHIDServiceRef,IOHIDEventRef event) {
+    if(!targetVisible.load()||!event)return;
     @autoreleasepool {
+        if(IOHIDEventGetType&&IOHIDEventGetFloatValue&&IOHIDEventGetIntegerValue) {
+            constexpr uint32_t kDigitizerType=11;
+            if(IOHIDEventGetType(event)==kDigitizerType) {
+                IOHIDEventRef sub=event;
+                if(IOHIDEventGetChildren) {
+                    CFArrayRef children=IOHIDEventGetChildren(event);
+                    if(children&&CFArrayGetCount(children)>0) {
+                        sub=(IOHIDEventRef)CFArrayGetValueAtIndex(children,0);
+                    }
+                }
+                constexpr uint32_t kFieldX=(kDigitizerType<<16)|0;
+                constexpr uint32_t kFieldY=(kDigitizerType<<16)|1;
+                constexpr uint32_t kFieldTouch=(kDigitizerType<<16)|9;
+                const double x=IOHIDEventGetFloatValue(sub,kFieldX);
+                const double y=IOHIDEventGetFloatValue(sub,kFieldY);
+                const bool down=IOHIDEventGetIntegerValue(sub,kFieldTouch)!=0;
+                const bool prev=iohidFingerDown.exchange(down);
+                UITouchPhase phase;
+                if(down&&!prev)phase=UITouchPhaseBegan;
+                else if(down&&prev)phase=UITouchPhaseMoved;
+                else if(!down&&prev)phase=UITouchPhaseEnded;
+                else return;
+                deliverHIDTouch(CGPointMake(CGFloat(x),CGFloat(y)),phase,"iohid");
+                return;
+            }
+        }
+        if(!eventClass)return;
         id<BWAXEvent> rep=[(Class<BWAXEvent>)eventClass representationWithHIDEvent:event hidStreamIdentifier:@"UIApplicationEvents"];
         if(!rep||![rep handInfo])return;
         UITouchPhase phase;
@@ -701,22 +801,11 @@ static void touchCallback(void*,void*,IOHIDServiceRef,IOHIDEventRef event) {
                 }
             }@catch(NSException*){}
         }
-        dispatch_async(dispatch_get_main_queue(),^{
-            if(!targetVisible.load())return;
-            CGRect screen=UIScreen.mainScreen.bounds;
-            CGFloat scale=UIScreen.mainScreen.scale>0?UIScreen.mainScreen.scale:1.0;
-            CGPoint point=rawPoint;
-            if(point.x>0&&point.x<=1.0&&point.y>0&&point.y<=1.0) {
-                point=CGPointMake(point.x*screen.size.width,point.y*screen.size.height);
-            }else if(point.x>screen.size.width*1.05||point.y>screen.size.height*1.05) {
-                point=CGPointMake(point.x/scale,point.y/scale);
-            }
-            if(phase==UITouchPhaseBegan&&touchSampleCount.fetch_add(1)<5) {
-                BWDiagnosticEvent(@"hud.touch-sample",[NSString stringWithFormat:@"raw=(%.1f,%.1f) norm=(%.1f,%.1f) screen=(%.0fx%.0f@%.1f)",rawPoint.x,rawPoint.y,point.x,point.y,screen.size.width,screen.size.height,scale]);
-            }
-            [hudController handleHostTouchAtScreenPoint:point phase:phase];
-        });
+        deliverHIDTouch(rawPoint,phase,"ax");
     }
+}
+static void touchCallback(void* a,void* b,IOHIDServiceRef c,IOHIDEventRef event) {
+    iohidTouchCallback(a,b,c,event);
 }
 
 int BWRunHUD(int argc,char** argv) {
@@ -753,9 +842,19 @@ int BWRunHUD(int argc,char** argv) {
         hudStage.store("hud.uikit_init",std::memory_order_relaxed);
         [UIScreen initialize];CFRunLoopGetCurrent();GSInitialize();BKSDisplayServicesStart();UIApplicationInitialize();
         UIApplicationInstantiateSingleton(BWDaemonApplication.class);
-        static BWDaemonDelegate* delegate=[BWDaemonDelegate new];UIApplication.sharedApplication.delegate=delegate;
+        static BWDaemonDelegate* delegate=[BWDaemonDelegate new];activeDaemonDelegate=delegate;UIApplication.sharedApplication.delegate=delegate;
         [UIApplication.sharedApplication _accessibilityInit];[NSRunLoop currentRunLoop];
         BKSHIDEventRegisterEventCallback(touchCallback);GSEventInitialize(false);GSEventPushRunLoopMode(kCFRunLoopDefaultMode);
+        IOHIDEventSystemClientRef hidClient=nullptr;
+        if(IOHIDEventSystemClientCreateWithType)hidClient=IOHIDEventSystemClientCreateWithType(kCFAllocatorDefault,1,nullptr);
+        if(!hidClient&&IOHIDEventSystemClientCreate)hidClient=IOHIDEventSystemClientCreate(kCFAllocatorDefault);
+        if(hidClient&&IOHIDEventSystemClientScheduleWithRunLoop&&IOHIDEventSystemClientRegisterEventCallback) {
+            IOHIDEventSystemClientScheduleWithRunLoop(hidClient,CFRunLoopGetMain(),kCFRunLoopDefaultMode);
+            IOHIDEventSystemClientRegisterEventCallback(hidClient,iohidTouchCallback,nullptr,nullptr);
+            BWDiagnosticEvent(@"hud.iohid-client",@"IOHIDEventSystemClient monitor registered on main runloop");
+        }else {
+            BWDiagnosticEvent(@"hud.iohid-client",@"IOHIDEventSystemClient unavailable; relying on BKSHID callback");
+        }
         int token=-1,launchToken=-1;
         void (^stop)(int)=^(int){targetVisible=false;[hudController shutdownHost];CFRunLoopStop(CFRunLoopGetMain());};
         notify_register_dispatch(stopNotification,&token,dispatch_get_main_queue(),stop);
