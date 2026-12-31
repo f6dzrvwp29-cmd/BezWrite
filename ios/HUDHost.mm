@@ -567,16 +567,15 @@ static BWDaemonDelegate* activeDaemonDelegate=nil;
     if(!layout)return;
     @try {
         NSArray* elements=[layout respondsToSelector:@selector(elements)]?[layout elements]:nil;
-        if(!elements||elements.count==0)return;
-        bool sawAnyBundle=false,foundTarget=false;
+        if(!elements)return;
+        bool foundTarget=false;
         for(id item in elements) {
             NSString* bid=[item respondsToSelector:@selector(bundleIdentifier)]?[(id<BWDisplayLayoutElement>)item bundleIdentifier]:nil;
             NSString* ident=[item respondsToSelector:@selector(identifier)]?[(id<BWDisplayLayoutElement>)item identifier]:nil;
-            if(!bid.length&&!ident.length)continue;
-            sawAnyBundle=true;
             if([bid isEqualToString:@"com.axlebolt.standoff2"]||[ident isEqualToString:@"com.axlebolt.standoff2"]){foundTarget=true;break;}
         }
-        if(sawAnyBundle){_layoutObserved.store(true);_layoutTargetActive.store(foundTarget);}
+        _layoutObserved.store(true);
+        _layoutTargetActive.store(foundTarget);
     }@catch(NSException* e){
         BWDiagnosticEvent(@"hud.layout-exception",e.reason?:@"layout inspect failed");
     }

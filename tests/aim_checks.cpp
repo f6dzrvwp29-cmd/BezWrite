@@ -124,7 +124,7 @@ void aimChecks() {
         // Navigate to View, then its second tab using the real input path.
         BezGUI::NewFrame();menu.draw();BezGUI::Render();
         for(int step=0;step<4;++step) {
-            io.AddMousePosEvent(step<2?79.f:500.f,step<2?225.5f:100.f);
+            io.AddMousePosEvent(step<2?79.f:500.f,step<2?186.5f:100.f);
             io.AddMouseButtonEvent(0,step%2==0);
             BezGUI::NewFrame();menu.draw();BezGUI::Render();
             require(BezGUI::GetDrawData()->TotalVtxCount>0,"aim menu renders");

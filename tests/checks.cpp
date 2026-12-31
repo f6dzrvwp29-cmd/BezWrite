@@ -154,9 +154,9 @@ int main(){try{
     std::filesystem::create_directories(".build");
     const auto config=std::filesystem::path(".build/checks.profile");
     {std::ofstream f(config);f<<"\"test\"\nvelocity-ui-1 0 10\n"
-        <<"player/0@0 1 0 0 .4 .8 .9 1 \"\"\nplayer/1@0 1 0 0 .4 .8 .9 1 \"\"\n"
-        <<"world/0 1 0 0 .4 .8 .9 1 \"\"\nlimits/0 200 0 0 .4 .8 .9 1 \"\"\n"
-        <<"player/1@0/0 2 0 0 .4 .8 .9 1 \"\"\nplayer/0@0/0 1 0 0 .4 .8 .9 1 \"\"\n"
+        <<"player/0@0 1 0 0 .4 .8 .9 1 \"\"\nplayer/2@0 1 0 0 .4 .8 .9 1 \"\"\n"
+        <<"player/10@0 1 0 0 .4 .8 .9 1 \"\"\nlimits/0 200 0 0 .4 .8 .9 1 \"\"\n"
+        <<"player/3@0/0 2 0 0 .4 .8 .9 1 \"\"\nplayer/0@0/0 1 0 0 .4 .8 .9 1 \"\"\n"
         <<"detail/6@0 1 0 0 .4 .8 .9 1 \"\"\ndetail/6@0/0 1.5 0 0 .4 .8 .9 1 \"\"\n"
         <<"detail/7@0 0 0 0 .8 .7 .2 1 \"\"\nlimits/3 1.4 0 0 .4 .8 .9 1 \"\"\n";}
     BezGUI::CreateContext();auto& io=BezGUI::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;io.DisplaySize={1280,720};io.DeltaTime=1.f/60;
@@ -166,9 +166,9 @@ int main(){try{
         auto* equipment=artwork::equipmentFontInContext();
         require(equipment&&equipment->FindGlyphNoFallback('W')&&equipment->FindGlyphNoFallback('Z')&&equipment->FindGlyphNoFallback('A'),"Counter-Strike equipment glyphs are present in the actual font atlas");
         require(artwork::weaponGlyph("AK-47")&&std::string(artwork::weaponGlyph("AWM"))=="Z"&&!artwork::weaponGlyph("unknown weapon"),"known cosmetic weapon aliases resolve and unknown names retain text");
-        require(selected.players[0].enabled&&selected.players[0].box&&selected.objects&&selected.maxDistance==200,"Velocity profile controls linked to typed settings");
+        require(selected.players[0].enabled&&selected.players[0].skeleton&&selected.grenades&&!selected.players[0].box&&!selected.players[0].armor&&!selected.players[1].enabled&&!selected.objects&&selected.maxDistance==200,"Velocity profile controls linked to typed settings");
         require(menu.accentPalette==3,"GUI accent is supplied by loader-owned appearance state");
-        require(selected.players[0].boxStyle==2&&selected.players[0].onlyVisible&&selected.labelScale==1.4f&&selected.players[0].unknown[2]==.2f,"nested settings restored from persistent profile");
+        require(selected.players[0].lineOrigin==2&&selected.players[0].onlyVisible&&selected.labelScale==1.4f&&selected.players[0].unknown[2]==.2f,"nested settings restored from persistent profile");
         Overlay overlay;VisualSettings settings;
         auto& features=settings.players[0];features.enabled=features.box=features.skeleton=features.lines=features.health=features.armor=features.ammo=true;
         features.name=features.weapon=features.distance=features.arrows=features.glow=features.trails=true;
@@ -177,7 +177,7 @@ int main(){try{
         frame.entities[1].armor=50;frame.entities[1].ammo=15;frame.entities[1].maxAmmo=30;frame.entities[1].weapon="fixture";
         frame.objects={{{.2f,.2f,0},"fixture object",0},{{-.2f,.2f,0},"fixture grenade",1}};
         std::array<Edge,1> edges{{{0,1}}};
-        for(int page=0;page<5;++page) {
+        for(int page=0;page<3;++page) {
             // Exercise every transplanted page with normal BezGui input.
             float y=207.5f+39*page;io.AddMousePosEvent(319,y);io.AddMouseButtonEvent(0,true);
             BezGUI::NewFrame();menu.draw();overlay.draw(frame,settings,edges);BezGUI::Render();

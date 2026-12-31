@@ -34,10 +34,9 @@ constexpr float bodyX = 2*gap+side, bodyY = 2*gap+bar;
 constexpr float bodyW = width-bodyX-gap, bodyH = height-bodyY-gap;
 struct Page { const char* name; vector<const char*> tabs; };
 const Page pages[] = {
-    {"Игроки", {"Враги","Союзники"}},
-    {"Мир", {"Объекты"}},
+    {"ЕСП", {"Основные","Настройки"}},
     {"Вид", {"Прицел","Аим"}},
-    {"Профили", {"Профили"}}
+    {"КФГ", {"КФГ"}}
 };
 struct Theme { BezGUI::U32 accent, dark, text, elevated; };
 constexpr BezGUI::U32 rgb(int r,int g,int b) { return IM_COL32(r,g,b,255); }
@@ -90,7 +89,7 @@ struct Artwork {
         cfg.OversampleH=3;
         static const ImWchar ranges[]={32,255,0x400,0x4ff,0x2010,0x2026,0};
         font=atlas->AddFontFromMemoryTTF((void*)inter,sizeof inter,32,&cfg,ranges);
-        font->Scale=.5f;
+        font->Scale=.42f;
         bezwrite::artwork::installEquipmentFont();
         for(int i=0;i<15;i++) {
             int h=i<2?16:i==9?35:i>=10?12:22;
@@ -145,10 +144,14 @@ Field choice(const char* label,vector<const char*> options) {
 struct Card { string name; int page,mask,column; vector<Field> fields; };
 #include "layout.inl"
 string fieldId(const Card& card,int index,int subtab,int) {
-    // Preserve existing profile identifiers when model controls are removed.
-    static constexpr int detailIds[]={0,2,3,4,5,7};
-    string id=card.name+"/"+to_string(card.name=="detail"?detailIds[index]:index);
-    if(card.page==0)id+="@"+to_string(subtab);
+    // Preserve existing profile identifiers when controls are removed.
+    static constexpr int playerIds[]={0,2,3,4,6,7,8,9,10};
+    static constexpr int detailIds[]={0,3,4,5,7};
+    int mapped=index;
+    if(card.name=="player")mapped=playerIds[index];
+    else if(card.name=="detail")mapped=detailIds[index];
+    string id=card.name+"/"+to_string(mapped);
+    if(card.name=="player"||card.name=="detail")id+="@"+to_string(subtab);
     return id;
 }
 
@@ -263,7 +266,7 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,Menu& menu) {
     box(xy(logo,4,4),side-8,bar-8,colors.accent);
     icons.icon(0,xy(logo,21,17.5f));
     box(rail,side,bodyH,cardBg,10);
-    constexpr int pageIcons[]={2,3,4,6};
+    constexpr int pageIcons[]={2,4,6};
     for(int i=0;i<int(std::size(pages));i++) {
         PushID(i);
         BezGUI::Vec2 p=xy(rail,3.5f,4+39.f*i);
@@ -431,7 +434,7 @@ void Menu::Impl::draw(Menu& menu) {
         navigation(p,menu);
         SetCursorScreenPos(xy(p,bodyX,bodyY));
         if(searching) search();
-        else if(page==3) configs();
+        else if(page==2) configs();
         else panels();
     }
     End();
@@ -458,30 +461,30 @@ bool Menu::selectProfile(const std::string& name){
 }
 bezwrite::VisualSettings Menu::settings()const {
     bezwrite::VisualSettings result;
-    for(int group=0;group<2;++group) {
-        auto& p=result.players[group];
-        auto flag=[&](const char* card,int i){return ui->value(string(card)+"/"+to_string(i)+"@"+to_string(group),0)!=0;};
-        p.enabled=flag("player",0);p.box=flag("player",1);p.skeleton=flag("player",2);
-        p.lines=flag("player",3);p.health=flag("player",4);p.armor=flag("player",5);
+    {
+        auto& p=result.players[0];
+        auto flag=[&](const char* card,int i){return ui->value(string(card)+"/"+to_string(i)+"@0",0)!=0;};
+        p.enabled=flag("player",0);p.box=false;p.skeleton=flag("player",2);
+        p.lines=flag("player",3);p.health=flag("player",4);p.armor=false;
         p.ammo=flag("player",6);p.name=flag("player",7);p.weapon=flag("player",8);p.distance=flag("player",9);
-        p.arrows=flag("detail",0);p.glow=flag("detail",2);p.trails=flag("detail",3);
-        auto child=[&](const char* parent,int i,float fallback){return ui->value(string(parent)+"@"+to_string(group)+"/"+to_string(i),fallback);};
+        p.arrows=flag("detail",0);p.glow=false;p.trails=flag("detail",3);
+        auto child=[&](const char* parent,int i,float fallback){return ui->value(string(parent)+"@0/"+to_string(i),fallback);};
         p.onlyVisible=child("player/0",0,0)!=0;p.hideDead=child("player/0",1,1)!=0;
-        p.boxStyle=int(child("player/1",0,0));p.filled=child("player/1",1,0)!=0;p.widthRatio=child("player/1",2,.45f);
         p.lineOrigin=int(child("player/3",0,0));
         auto copyColor=[&](int i,auto& out){
-            auto it=ui->current.values.find("detail/"+to_string(i)+"@"+to_string(group));
+            auto it=ui->current.values.find("detail/"+to_string(i)+"@0");
             if(it!=ui->current.values.end())std::copy_n(it->second.color,4,out.begin());
         };
         copyColor(4,p.visible);copyColor(5,p.hidden);copyColor(7,p.unknown);
     }
+    result.players[1].enabled=false;
     auto yes=[&](const char* id,float fallback=0){return ui->value(id,fallback)!=0;};
-    result.objects=yes("world/0");result.grenades=yes("world/1");
+    result.objects=false;result.grenades=yes("player/10@0")||yes("world/1");
     result.maxDistance=ui->value("limits/0",300);
     result.thickness=ui->value("limits/1",1.5);result.trailSeconds=ui->value("limits/2",2);
     result.crosshair=yes("guides/0");result.circleGuide=yes("guides/1");
-    result.guideRadius=ui->value("guides/2",100);result.watermark=yes("guides/3",1);
-    result.labelScale=ui->value("limits/3",1);
+    result.guideRadius=ui->value("guides/2",100);result.watermark=yes("guides/3",0);
+    result.labelScale=ui->value("limits/3",.85f);
     result.crosshairSize=ui->value("guides/0/0",5);result.crosshairGap=ui->value("guides/0/1",2);result.crosshairDot=yes("guides/0/2");
     auto& aim=result.aim;
     aim.enabled=yes("aim/0");aim.onlyVisible=yes("aim/1");

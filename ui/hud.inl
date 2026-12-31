@@ -18,7 +18,7 @@ void Menu::Impl::hud(const Menu& host) {
     const bool en=host.language==1;
     auto* dl=GetForegroundDrawList();
     const char* connection=host.connected?(en?"Connected":"Подключено"):(en?"Waiting for game":"Ожидание игры");
-    string profile=(en?"Profile: ":"Профиль: ")+(selected.empty()?(en?string("Default"):string("По умолчанию")):selected);
+    string profile=(en?"CFG: ":"КФГ: ")+(selected.empty()?(en?string("Default"):string("По умолчанию")):selected);
     float panelWidth=std::max({210.f,CalcTextSize(connection).x+44,CalcTextSize(profile.c_str()).x+28});
     panelWidth=std::min(panelWidth,std::max(120.f,GetIO().DisplaySize.x-20));
     watermarkWidth=panelWidth;

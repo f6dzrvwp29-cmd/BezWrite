@@ -130,71 +130,70 @@ void Menu::Impl::restoreCurrent() {
 }
 void Menu::Impl::configs() {
     BeginChild("cfg_panel",{bodyW,bodyH},BezGUI::ChildFlagsAlwaysUseWindowPadding);
-    TextUnformatted("ПРОФИЛИ");SameLine();TextDisabled("%zu / %zu",profiles.size(),profileLimit);
+    TextUnformatted("КФГ");SameLine();TextDisabled("%zu / %zu",profiles.size(),profileLimit);
     Separator();
     float available=GetContentRegionAvail().x;
     BeginChild("cfg_left",{available*.42f,0});
-    SetNextItemWidth(-1);InputTextWithHint("##cfg_search","Поиск профиля...",filter,sizeof filter);
+    SetNextItemWidth(-1);InputTextWithHint("##cfg_search","Поиск КФГ...",filter,sizeof filter);
     BeginChild("cfg_list",{0,-40},BezGUI::ChildFlagsAlwaysUseWindowPadding);
     bool any=false;
     for(const auto& [name,snapshot]:profiles) {
         if(lower(name).find(lower(filter))==string::npos)continue;
         any=true;PushID(name.c_str());auto p=GetCursorScreenPos();
-        if(Selectable("##profile",selected==name,0,{0,35})) {
-            current=snapshot;selected=name;std::snprintf(profileLabel,sizeof profileLabel,"%s",name.c_str());status="Профиль загружен";confirm=0;
+        if(Selectable("##profile",selected==name,0,{0,32})) {
+            current=snapshot;selected=name;std::snprintf(profileLabel,sizeof profileLabel,"%s",name.c_str());status="КФГ загружен";confirm=0;
         }
         auto color=themes[snapshot.theme].accent;
-        GetWindowDrawList()->AddCircleFilled(xy(p,8,17),3.5f,color);
-        GetWindowDrawList()->PushClipRect(xy(p,19,0),xy(p,GetContentRegionAvail().x,35),true);
-        text(xy(p,21,9),name.c_str(),selected==name?colors.accent:colors.text);
+        GetWindowDrawList()->AddCircleFilled(xy(p,8,16),3.5f,color);
+        GetWindowDrawList()->PushClipRect(xy(p,19,0),xy(p,GetContentRegionAvail().x,32),true);
+        text(xy(p,21,8),name.c_str(),selected==name?colors.accent:colors.text);
         GetWindowDrawList()->PopClipRect();PopID();
     }
-    if(!any)TextDisabled("Профили не найдены");
+    if(!any)TextDisabled("КФГ не найдены");
     EndChild();
-    if(Button("Вернуть профили",{-1,28}))restoreProfiles();
-    if(IsItemHovered())SetTooltip("Восстановить весь список профилей из последней резервной копии");
+    if(Button("Восстановить КФГ",{-1,28}))restoreProfiles();
+    if(IsItemHovered())SetTooltip("Восстановить список КФГ из резервной копии");
     EndChild();SameLine();
     BeginChild("cfg_right",{0,0});
-    TextUnformatted("Текущие настройки");TextWrapped("%s",autosaveStatus.c_str());
-    SetNextItemWidth(-1);InputTextWithHint("##profile_name","Имя профиля...",profileLabel,sizeof profileLabel);
+    TextUnformatted("Текущий КФГ");TextWrapped("%s",autosaveStatus.c_str());
+    SetNextItemWidth(-1);InputTextWithHint("##profile_name","Имя КФГ...",profileLabel,sizeof profileLabel);
     float buttonW=(GetContentRegionAvail().x-8)*.5f;
     bool nameValid=profileLabel[0]&&string(profileLabel).find_first_not_of(' ')!=string::npos;
     BeginDisabled(!nameValid);
     if(Button("Сохранить",{buttonW,28})) {
         auto candidate=profiles;candidate[profileLabel]=current;
-        if(writeProfiles(candidate)){selected=profileLabel;status="Профиль сохранён";}else status="Не удалось сохранить профиль";
+        if(writeProfiles(candidate)){selected=profileLabel;status="КФГ сохранён";}else status="Не удалось сохранить КФГ";
         confirm=0;
     }
     EndDisabled();SameLine();
-    if(Button("Сохранить сейчас",{buttonW,28}))status=saveCurrent(true)?"Текущие настройки сохранены":"Не удалось сохранить настройки";
+    if(Button("Автосохранить",{buttonW,28}))status=saveCurrent(true)?"Настройки сохранены":"Не удалось сохранить";
     if(GetTime()>timeout)confirm=0;
     BeginDisabled(selected.empty());
     if(Button(confirm==2?"Точно удалить?":"Удалить",{buttonW,28})) {
         if(confirm==2) {
             auto candidate=profiles;candidate.erase(selected);
-            if(writeProfiles(candidate)){selected.clear();profileLabel[0]=0;status="Профиль удалён";}else status="Не удалось удалить профиль";
+            if(writeProfiles(candidate)){selected.clear();profileLabel[0]=0;status="КФГ удалён";}else status="Не удалось удалить КФГ";
             confirm=0;
         }else {confirm=2;timeout=GetTime()+3;}
     }
     EndDisabled();SameLine();
     if(Button(confirm==1?"Точно сбросить?":"Сбросить",{buttonW,28})) {
-        if(confirm==1){current={};selected.clear();profileLabel[0]=0;status="Настройки сброшены";confirm=0;}
+        if(confirm==1){current={};selected.clear();profileLabel[0]=0;status="КФГ сброшен";confirm=0;}
         else {confirm=1;timeout=GetTime()+3;}
     }
     if(Button("Импорт",{buttonW,28})) {
-        const char* data=GetClipboardText();Snapshot candidate;status="В буфере обмена нет подходящего профиля";
+        const char* data=GetClipboardText();Snapshot candidate;status="В буфере нет подходящего КФГ";
         if(data&&std::char_traits<char>::length(data)<=configLimit&&snapshotFrom(data,candidate)) {
-            current=std::move(candidate);selected.clear();profileLabel[0]=0;status="Импортировано. Укажите имя для сохранения";
+            current=std::move(candidate);selected.clear();profileLabel[0]=0;status="Импортировано. Укажите имя и сохраните";
         }
     }
     SameLine();if(Button("Экспорт",{buttonW,28})) {
-        auto data=snapshotText(current);SetClipboardText(data.c_str());status="Настройки скопированы в буфер обмена";
+        auto data=snapshotText(current);SetClipboardText(data.c_str());status="КФГ скопирован в буфер обмена";
     }
-    if(Button("Вернуть настройки",{-1,28}))restoreCurrent();
-    if(IsItemHovered())SetTooltip("Восстановить предыдущие текущие настройки, не изменяя список профилей");
+    if(Button("Откатить изменения",{-1,28}))restoreCurrent();
+    if(IsItemHovered())SetTooltip("Восстановить предыдущие настройки из резервной копии");
     Separator();
-    TextWrapped("%s",status.empty()?"Выберите профиль слева или сохраните текущие настройки под новым именем.":status.c_str());
-    TextDisabled("Импорт и экспорт — через буфер обмена.");
-    TextWrapped("Настройки сохраняются автоматически. Резервная копия содержит предыдущую сохранённую версию.");
+    TextWrapped("%s",status.empty()?"Выберите КФГ слева или сохраните текущий.":status.c_str());
+    TextDisabled("Импорт и экспорт через буфер обмена.");
     EndChild();EndChild();
 }
