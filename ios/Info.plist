@@ -8,8 +8,8 @@
 <key>CFBundleName</key><string>BezWrite</string>
 <key>CFBundleDisplayName</key><string>BezWrite</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.5.8</string>
-<key>CFBundleVersion</key><string>0.5.8</string>
+<key>CFBundleShortVersionString</key><string>0.5.9</string>
+<key>CFBundleVersion</key><string>0.5.9</string>
 <key>BezWriteSourceRevision</key><string>@BEZWRITE_SOURCE_REVISION@</string>
 <key>BezWriteSourceManifestSHA256</key><string>@BEZWRITE_SOURCE_MANIFEST_SHA256@</string>
 <key>MinimumOSVersion</key><string>15.0</string>

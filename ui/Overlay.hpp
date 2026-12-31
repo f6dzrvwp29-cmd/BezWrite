@@ -21,7 +21,7 @@ struct VisualSettings {
     bool objects=false,grenades=false,crosshair=false,circleGuide=false,watermark=false;
     bool grenadeLabel=true,grenadeCircle=true,grenadeLine=false;
     float grenadeRadius=7.f;
-    bool fpsWidget=false,clockWidget=false,compactWidgets=true;
+    bool fpsWidget=false,clockWidget=false,pingWidget=false;
     float maxDistance=1000,thickness=1.5f,trailSeconds=2,guideRadius=100;
     float labelScale=.85f,crosshairSize=5,crosshairGap=2;
     bool crosshairDot=false;

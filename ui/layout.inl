@@ -32,7 +32,7 @@ static const std::vector<Card> cards={
         check("Виджет FPS",false),
         check("Виджет времени",false),
         check("Вотермарка",false),
-        check("Компактный стиль",true),
+        check("Пинг",false),
     }},
     {"limits",2,1,1,{
         number("Толщина линий",.5f,3.5f,1.5f,"%.1f"),

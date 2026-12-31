@@ -267,7 +267,10 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,Menu& menu) {
     const BezGUI::Vec2 logo=xy(origin,gap,gap), rail=xy(origin,gap,bodyY);
     box(logo,side,bar,cardBg,10);
     box(xy(logo,4,4),side-8,bar-8,colors.accent);
-    icons.icon(0,xy(logo,21,17.5f));
+    {
+        const BezGUI::Vec2 sz=CalcTextSize("BW");
+        text(xy(logo,(side-sz.x)*.5f,(bar-sz.y)*.5f),"BW",colors.dark);
+    }
     box(rail,side,bodyH,cardBg,10);
     auto drawTabIcon=[&](int idx,BezGUI::Vec2 c,BezGUI::U32 col) {
         auto* dl=GetWindowDrawList();
@@ -350,7 +353,12 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,Menu& menu) {
         if(IsKeyPressed(BezGUI::KeyEscape,false)) searching=false;
         return;
     }
-    icons.icon(1,xy(util,17.5f,17.5f),tint);
+    {
+        auto* dl=GetWindowDrawList();
+        const BezGUI::Vec2 c=xy(util,16.f,16.f);
+        dl->AddCircle(c,5.f,tint,20,1.6f);
+        dl->AddLine({c.x+3.6f,c.y+3.6f},{c.x+7.5f,c.y+7.5f},tint,1.8f);
+    }
     const auto& tabs=pages[page].tabs;
     float w=(topW-8)/tabs.size();
     if(lastPage!=page) {pill=w*tab;lastPage=page;}
@@ -528,7 +536,7 @@ bezwrite::VisualSettings Menu::settings()const {
     result.guideRadius=ui->value("guides/2",100);
     result.fpsWidget=yes("widgets/0",0);result.clockWidget=yes("widgets/1",0);
     result.watermark=yes("widgets/2",0)||yes("guides/3",0);
-    result.compactWidgets=yes("widgets/3",1);
+    result.pingWidget=yes("widgets/3",0);
     result.labelScale=ui->value("limits/3",.85f);
     result.crosshairSize=ui->value("guides/0/0",5);result.crosshairGap=ui->value("guides/0/1",2);result.crosshairDot=yes("guides/0/2");
     auto& aim=result.aim;
