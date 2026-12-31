@@ -382,6 +382,7 @@ struct BWBezGUIScope {
     if(_menuVisible&&io.WantTextInput&&!_surface.isFirstResponder)[_surface becomeFirstResponder];
     if((!_menuVisible||!io.WantTextInput)&&_surface.isFirstResponder)[_surface resignFirstResponder];
     const auto settings=_menu->settings();
+    _worker->setActive(settings.players[0].enabled||settings.grenades||settings.aim.enabled);
     _worker->setOptions({settings.players[0].name||settings.players[1].name,settings.objects||settings.grenades});
     auto capture=_worker->latest();
     if(capture&&capture!=_displayedCapture) {

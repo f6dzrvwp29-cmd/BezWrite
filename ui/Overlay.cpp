@@ -2,6 +2,7 @@
 #include "BezGUI.hpp"
 #include "EquipmentIcons.hpp"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <set>
@@ -131,19 +132,48 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
             const BezGUI::Vec2 gp=im(*p);
             const BezGUI::U32 gCol=IM_COL32(255,195,115,255);
             if(item.kind==1) {
+                std::string low=item.label;
+                for(char& ch:low)ch=char(std::tolower(static_cast<unsigned char>(ch)));
+                const bool isSmoke=low.find("smoke")!=std::string::npos||low.find("\xd0\xb4\xd1\x8b\xd0\xbc")!=std::string::npos;
+                const bool isFlash=low.find("flash")!=std::string::npos||low.find("stun")!=std::string::npos||low.find("\xd1\x84\xd0\xbb\xd0\xb5\xd1\x88")!=std::string::npos;
+                const bool isFire=low.find("molotov")!=std::string::npos||low.find("inc")!=std::string::npos||low.find("fire")!=std::string::npos||low.find("\xd0\xbc\xd0\xbe\xd0\xbb\xd0\xbe\xd1\x82")!=std::string::npos;
+                const bool isC4=low.find("c4")!=std::string::npos||low.find("bomb")!=std::string::npos||low.find("\xd0\xb1\xd0\xbe\xd0\xbc\xd0\xb1")!=std::string::npos;
+                const BezGUI::U32 accent=isSmoke?IM_COL32(180,220,255,255):isFlash?IM_COL32(255,245,140,255):isFire?IM_COL32(255,120,75,255):isC4?IM_COL32(255,85,105,255):gCol;
                 if(settings.grenadeLine) {
                     const BezGUI::Vec2 center{w*.5f,h*.5f};
                     dl->AddLine(center,gp,IM_COL32(0,0,0,120),2.6f);
-                    dl->AddLine(center,gp,IM_COL32(255,195,115,180),1.3f);
+                    dl->AddLine(center,gp,accent,1.3f);
                 }
                 const float r=std::clamp(settings.grenadeRadius,4.f,18.f);
                 if(settings.grenadeCircle) {
-                    dl->AddCircleFilled(gp,r,IM_COL32(255,175,90,48),24);
-                    dl->AddCircle(gp,r,IM_COL32(0,0,0,180),24,2.4f);
-                    dl->AddCircle(gp,r,gCol,24,1.4f);
+                    dl->AddCircleFilled(gp,r,IM_COL32(14,16,22,170),24);
+                    dl->AddCircle(gp,r,IM_COL32(0,0,0,200),24,2.2f);
+                    dl->AddCircle(gp,r,accent,24,1.5f);
                 }
-                dl->AddCircleFilled(gp,2.f,gCol);
-                if(settings.grenadeLabel&&!item.label.empty())label({p->x,p->y+r+4},item.label,gCol);
+                const float s=std::max(3.5f,r*.52f);
+                if(isSmoke) {
+                    dl->AddCircleFilled({gp.x-s*.45f,gp.y+s*.15f},s*.48f,accent);
+                    dl->AddCircleFilled({gp.x+s*.45f,gp.y+s*.15f},s*.45f,accent);
+                    dl->AddCircleFilled({gp.x,gp.y-s*.2f},s*.55f,accent);
+                } else if(isFlash) {
+                    for(int k=0;k<4;++k) {
+                        const float a=float(k)*0.785398f;
+                        const float dx=std::cos(a)*s,dy=std::sin(a)*s;
+                        dl->AddLine({gp.x-dx,gp.y-dy},{gp.x+dx,gp.y+dy},accent,1.5f);
+                    }
+                    dl->AddCircleFilled(gp,s*.35f,IM_COL32_WHITE);
+                } else if(isFire) {
+                    dl->AddTriangleFilled({gp.x,gp.y-s},{gp.x-s*.65f,gp.y+s*.65f},{gp.x+s*.65f,gp.y+s*.65f},accent);
+                    dl->AddTriangleFilled({gp.x,gp.y-s*.35f},{gp.x-s*.32f,gp.y+s*.55f},{gp.x+s*.32f,gp.y+s*.55f},IM_COL32(255,230,130,255));
+                } else if(isC4) {
+                    dl->AddRectFilled({gp.x-s*.8f,gp.y-s*.55f},{gp.x+s*.8f,gp.y+s*.55f},accent,2.f);
+                    dl->AddCircleFilled({gp.x+s*.35f,gp.y-s*.15f},s*.22f,IM_COL32_WHITE);
+                } else {
+                    dl->AddCircleFilled({gp.x,gp.y+s*.15f},s*.62f,accent);
+                    dl->AddRectFilled({gp.x-s*.3f,gp.y-s*.75f},{gp.x+s*.3f,gp.y-s*.35f},accent,1.f);
+                    dl->AddCircle({gp.x+s*.45f,gp.y-s*.6f},s*.26f,IM_COL32_WHITE,12,1.2f);
+                }
+                if(settings.grenadeLabel&&!item.label.empty())label({p->x,p->y+r+4},item.label,accent);
             } else {
                 dl->AddCircle(gp,4,gCol);
                 if(!item.label.empty())label({p->x,p->y+7},item.label,gCol);

@@ -16,6 +16,7 @@ public:
     void start(Address,std::shared_ptr<const Profile>,CaptureOptions={});
     void stop();
     void setOptions(CaptureOptions);
+    void setActive(bool active);
     std::shared_ptr<const Capture> latest() const;
 private:
     const MemoryReader& memory_;
@@ -23,6 +24,7 @@ private:
     std::condition_variable wake_;
     std::thread thread_;
     bool stopping_=true;
+    bool active_=true;
     CaptureOptions options_;
     std::shared_ptr<const Capture> latest_;
 };
