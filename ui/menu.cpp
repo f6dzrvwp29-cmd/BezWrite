@@ -11,6 +11,7 @@
 #include <cctype>
 #include <chrono>
 #include <cstring>
+#include <ctime>
 #include <cstdio>
 #include <ctime>
 #include <fstream>
@@ -34,9 +35,10 @@ constexpr float bodyX = 2*gap+side, bodyY = 2*gap+bar;
 constexpr float bodyW = width-bodyX-gap, bodyH = height-bodyY-gap;
 struct Page { const char* name; vector<const char*> tabs; };
 const Page pages[] = {
-    {"ЕСП", {"Основные","Настройки"}},
-    {"Вид", {"Прицел","Аим"}},
-    {"КФГ", {"КФГ"}}
+    {"ESP", {"ESP"}},
+    {"Aim", {"Aim","Прицел"}},
+    {"Оформление", {"Виджеты"}},
+    {"Configs", {"Configs"}}
 };
 struct Theme { BezGUI::U32 accent, dark, text, elevated; };
 constexpr BezGUI::U32 rgb(int r,int g,int b) { return IM_COL32(r,g,b,255); }
@@ -150,6 +152,7 @@ string fieldId(const Card& card,int index,int subtab,int) {
     int mapped=index;
     if(card.name=="player")mapped=playerIds[index];
     else if(card.name=="detail")mapped=detailIds[index];
+    else if(card.name=="limits")mapped=index+1;
     string id=card.name+"/"+to_string(mapped);
     if(card.name=="player"||card.name=="detail")id+="@"+to_string(subtab);
     return id;
@@ -266,7 +269,7 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,Menu& menu) {
     box(xy(logo,4,4),side-8,bar-8,colors.accent);
     icons.icon(0,xy(logo,21,17.5f));
     box(rail,side,bodyH,cardBg,10);
-    constexpr int pageIcons[]={2,4,6};
+    constexpr int pageIcons[]={2,4,3,6};
     for(int i=0;i<int(std::size(pages));i++) {
         PushID(i);
         BezGUI::Vec2 p=xy(rail,3.5f,4+39.f*i);
@@ -434,7 +437,7 @@ void Menu::Impl::draw(Menu& menu) {
         navigation(p,menu);
         SetCursorScreenPos(xy(p,bodyX,bodyY));
         if(searching) search();
-        else if(page==2) configs();
+        else if(page==3) configs();
         else panels();
     }
     End();
@@ -454,6 +457,7 @@ bool Menu::watermarkAt(float x,float y) const {
     return settings().watermark && x>=10 && x<=ui->watermarkWidth+10 && y>=8 && y<=89;
 }
 void Menu::draw(){ui->draw(*this);ui->saveCurrent();}
+void Menu::drawHud(){ui->hud(*this);}
 bool Menu::selectProfile(const std::string& name){
     auto found=ui->profiles.find(name);if(found==ui->profiles.end())return false;
     ui->current=found->second;ui->selected=name;
@@ -480,10 +484,13 @@ bezwrite::VisualSettings Menu::settings()const {
     result.players[1].enabled=false;
     auto yes=[&](const char* id,float fallback=0){return ui->value(id,fallback)!=0;};
     result.objects=false;result.grenades=yes("player/10@0")||yes("world/1");
-    result.maxDistance=ui->value("limits/0",300);
+    result.maxDistance=ui->value("limits/0",1000);
     result.thickness=ui->value("limits/1",1.5);result.trailSeconds=ui->value("limits/2",2);
     result.crosshair=yes("guides/0");result.circleGuide=yes("guides/1");
-    result.guideRadius=ui->value("guides/2",100);result.watermark=yes("guides/3",0);
+    result.guideRadius=ui->value("guides/2",100);
+    result.fpsWidget=yes("widgets/0",0);result.clockWidget=yes("widgets/1",0);
+    result.watermark=yes("widgets/2",0)||yes("guides/3",0);
+    result.compactWidgets=yes("widgets/3",1);
     result.labelScale=ui->value("limits/3",.85f);
     result.crosshairSize=ui->value("guides/0/0",5);result.crosshairGap=ui->value("guides/0/1",2);result.crosshairDot=yes("guides/0/2");
     auto& aim=result.aim;

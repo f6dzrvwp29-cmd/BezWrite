@@ -130,70 +130,62 @@ void Menu::Impl::restoreCurrent() {
 }
 void Menu::Impl::configs() {
     BeginChild("cfg_panel",{bodyW,bodyH},BezGUI::ChildFlagsAlwaysUseWindowPadding);
-    TextUnformatted("КФГ");SameLine();TextDisabled("%zu / %zu",profiles.size(),profileLimit);
+    TextUnformatted("Configs");SameLine();TextDisabled("%zu / %zu",profiles.size(),profileLimit);
     Separator();
     float available=GetContentRegionAvail().x;
     BeginChild("cfg_left",{available*.42f,0});
-    SetNextItemWidth(-1);InputTextWithHint("##cfg_search","Поиск КФГ...",filter,sizeof filter);
-    BeginChild("cfg_list",{0,-40},BezGUI::ChildFlagsAlwaysUseWindowPadding);
+    SetNextItemWidth(-1);InputTextWithHint("##cfg_search","Поиск...",filter,sizeof filter);
+    BeginChild("cfg_list",{0,0},BezGUI::ChildFlagsAlwaysUseWindowPadding);
     bool any=false;
     for(const auto& [name,snapshot]:profiles) {
         if(lower(name).find(lower(filter))==string::npos)continue;
         any=true;PushID(name.c_str());auto p=GetCursorScreenPos();
-        if(Selectable("##profile",selected==name,0,{0,32})) {
-            current=snapshot;selected=name;std::snprintf(profileLabel,sizeof profileLabel,"%s",name.c_str());status="КФГ загружен";confirm=0;
+        if(Selectable("##profile",selected==name,0,{0,30})) {
+            current=snapshot;selected=name;std::snprintf(profileLabel,sizeof profileLabel,"%s",name.c_str());status="Загружен";confirm=0;
         }
         auto color=themes[snapshot.theme].accent;
-        GetWindowDrawList()->AddCircleFilled(xy(p,8,16),3.5f,color);
-        GetWindowDrawList()->PushClipRect(xy(p,19,0),xy(p,GetContentRegionAvail().x,32),true);
-        text(xy(p,21,8),name.c_str(),selected==name?colors.accent:colors.text);
+        GetWindowDrawList()->AddCircleFilled(xy(p,8,15),3.5f,color);
+        GetWindowDrawList()->PushClipRect(xy(p,19,0),xy(p,GetContentRegionAvail().x,30),true);
+        text(xy(p,21,7),name.c_str(),selected==name?colors.accent:colors.text);
         GetWindowDrawList()->PopClipRect();PopID();
     }
-    if(!any)TextDisabled("КФГ не найдены");
+    if(!any)TextDisabled("Пусто");
     EndChild();
-    if(Button("Восстановить КФГ",{-1,28}))restoreProfiles();
-    if(IsItemHovered())SetTooltip("Восстановить список КФГ из резервной копии");
     EndChild();SameLine();
     BeginChild("cfg_right",{0,0});
-    TextUnformatted("Текущий КФГ");TextWrapped("%s",autosaveStatus.c_str());
-    SetNextItemWidth(-1);InputTextWithHint("##profile_name","Имя КФГ...",profileLabel,sizeof profileLabel);
+    SetNextItemWidth(-1);InputTextWithHint("##profile_name","Имя конфига...",profileLabel,sizeof profileLabel);
     float buttonW=(GetContentRegionAvail().x-8)*.5f;
     bool nameValid=profileLabel[0]&&string(profileLabel).find_first_not_of(' ')!=string::npos;
     BeginDisabled(!nameValid);
     if(Button("Сохранить",{buttonW,28})) {
         auto candidate=profiles;candidate[profileLabel]=current;
-        if(writeProfiles(candidate)){selected=profileLabel;status="КФГ сохранён";}else status="Не удалось сохранить КФГ";
+        if(writeProfiles(candidate)){selected=profileLabel;status="Сохранено";}else status="Ошибка сохранения";
         confirm=0;
     }
     EndDisabled();SameLine();
-    if(Button("Автосохранить",{buttonW,28}))status=saveCurrent(true)?"Настройки сохранены":"Не удалось сохранить";
     if(GetTime()>timeout)confirm=0;
     BeginDisabled(selected.empty());
     if(Button(confirm==2?"Точно удалить?":"Удалить",{buttonW,28})) {
         if(confirm==2) {
             auto candidate=profiles;candidate.erase(selected);
-            if(writeProfiles(candidate)){selected.clear();profileLabel[0]=0;status="КФГ удалён";}else status="Не удалось удалить КФГ";
+            if(writeProfiles(candidate)){selected.clear();profileLabel[0]=0;status="Удалено";}else status="Ошибка удаления";
             confirm=0;
         }else {confirm=2;timeout=GetTime()+3;}
     }
-    EndDisabled();SameLine();
-    if(Button(confirm==1?"Точно сбросить?":"Сбросить",{buttonW,28})) {
-        if(confirm==1){current={};selected.clear();profileLabel[0]=0;status="КФГ сброшен";confirm=0;}
-        else {confirm=1;timeout=GetTime()+3;}
-    }
+    EndDisabled();
     if(Button("Импорт",{buttonW,28})) {
-        const char* data=GetClipboardText();Snapshot candidate;status="В буфере нет подходящего КФГ";
+        const char* data=GetClipboardText();Snapshot candidate;status="В буфере нет конфига";
         if(data&&std::char_traits<char>::length(data)<=configLimit&&snapshotFrom(data,candidate)) {
-            current=std::move(candidate);selected.clear();profileLabel[0]=0;status="Импортировано. Укажите имя и сохраните";
+            current=std::move(candidate);selected.clear();profileLabel[0]=0;status="Импортировано";
         }
     }
     SameLine();if(Button("Экспорт",{buttonW,28})) {
-        auto data=snapshotText(current);SetClipboardText(data.c_str());status="КФГ скопирован в буфер обмена";
+        auto data=snapshotText(current);SetClipboardText(data.c_str());status="Скопировано";
     }
-    if(Button("Откатить изменения",{-1,28}))restoreCurrent();
-    if(IsItemHovered())SetTooltip("Восстановить предыдущие настройки из резервной копии");
-    Separator();
-    TextWrapped("%s",status.empty()?"Выберите КФГ слева или сохраните текущий.":status.c_str());
-    TextDisabled("Импорт и экспорт через буфер обмена.");
+    if(Button(confirm==1?"Точно сбросить?":"Сбросить",{-1,28})) {
+        if(confirm==1){current={};selected.clear();profileLabel[0]=0;status="Сброшено";confirm=0;}
+        else {confirm=1;timeout=GetTime()+3;}
+    }
+    if(!status.empty()){Separator();TextDisabled("%s",status.c_str());}
     EndChild();EndChild();
 }

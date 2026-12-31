@@ -198,7 +198,10 @@ struct BWBezGUIScope {
     io.BackendPlatformName="BezWrite_iOS_UIKit";io.BackendRendererName="BezWrite_Metal";
     NSError* storageError=nil;NSURL* documents=bezwrite::writableDataDirectory(_dataDirectory,&storageError);
     if(!documents)BWDiagnosticEvent(@"menu.persistence-unavailable",storageError.description);
-    _menu=std::make_unique<velocity_ui::Menu>(documents?std::filesystem::path(documents.path.UTF8String)/"BezWrite.profiles":std::filesystem::path{});
+    NSURL* appSupport=[[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
+    NSURL* configDir=appSupport?[appSupport URLByAppendingPathComponent:@"BezWrite/store" isDirectory:YES]:documents;
+    if(configDir)[[NSFileManager defaultManager] createDirectoryAtURL:configDir withIntermediateDirectories:YES attributes:nil error:nil];
+    _menu=std::make_unique<velocity_ui::Menu>(configDir?std::filesystem::path(configDir.path.UTF8String)/".configs.dat":std::filesystem::path{});
     const auto appearance=bezwrite::loadAppearance(_dataDirectory);
     _menu->accentPalette=appearance.palette;_menu->language=appearance.language;
     NSData* bundled=[NSData dataWithBytes:bezwrite::bundledProfile length:sizeof(bezwrite::bundledProfile)-1];
@@ -386,7 +389,8 @@ struct BWBezGUIScope {
         _menu->dataStatus="Игроков: "+std::to_string(capture->frame.entities.size())+
             " | чтений: "+std::to_string(capture->readCalls)+" | ошибок: "+std::to_string(capture->readFailures);
     }
-    BezGUI::NewFrame();if(_menuVisible)_menu->draw();
+    BezGUI::NewFrame();
+    if(_menuVisible)_menu->draw();else _menu->drawHud();
     if(_profile&&capture)_overlay.draw(capture->frame,settings,_profile->skeletonEdges);else _overlay.reset();
     BezGUI::Render();
     auto command=[_commands commandBuffer];auto encoder=[command renderCommandEncoderWithDescriptor:pass];

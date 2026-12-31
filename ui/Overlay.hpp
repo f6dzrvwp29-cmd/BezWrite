@@ -19,8 +19,9 @@ struct VisualSettings {
     AimOptions aim;
     std::array<PlayerOptions,2> players;
     bool objects=false,grenades=false,crosshair=false,circleGuide=false,watermark=false;
-    float maxDistance=300,thickness=1.5f,trailSeconds=2,guideRadius=100;
-    float labelScale=1,crosshairSize=5,crosshairGap=2;
+    bool fpsWidget=false,clockWidget=false,compactWidgets=true;
+    float maxDistance=1000,thickness=1.5f,trailSeconds=2,guideRadius=100;
+    float labelScale=.85f,crosshairSize=5,crosshairGap=2;
     bool crosshairDot=false;
 };
 class Overlay {

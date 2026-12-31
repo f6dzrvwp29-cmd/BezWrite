@@ -121,10 +121,10 @@ void aimChecks() {
             !aim.showFov&&!aim.showLine&&!aim.showLabel,"aim choices and visualization settings restored");
         require(settings.crosshair&&settings.maxDistance==200,"aim preserves existing settings");
         require(menu.flushSettings(),"aim current configuration saved");
-        // Navigate to View, then its second tab using the real input path.
+        // Navigate to Aim tab using the real input path.
         BezGUI::NewFrame();menu.draw();BezGUI::Render();
-        for(int step=0;step<4;++step) {
-            io.AddMousePosEvent(step<2?79.f:500.f,step<2?186.5f:100.f);
+        for(int step=0;step<2;++step) {
+            io.AddMousePosEvent(79.f,186.5f);
             io.AddMouseButtonEvent(0,step%2==0);
             BezGUI::NewFrame();menu.draw();BezGUI::Render();
             require(BezGUI::GetDrawData()->TotalVtxCount>0,"aim menu renders");

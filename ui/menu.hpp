@@ -10,6 +10,7 @@ public:
     explicit Menu(std::filesystem::path profiles={});
     ~Menu();
     void draw();
+    void drawHud();
     bool selectProfile(const std::string& name);
     bool flushSettings();
     bezwrite::VisualSettings settings() const;
