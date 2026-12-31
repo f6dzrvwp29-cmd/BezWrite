@@ -150,7 +150,7 @@ struct BWBezGUIScope {
 - (BOOL)isMenuVisible {return _menuVisible;}
 - (void)toggleHUD {
     _menuVisible=!_menuVisible;_surface.userInteractionEnabled=_menuVisible;
-    if(_externalHUD)_menuToggle.hidden=!_menuVisible;
+    if(_externalHUD)_menuToggle.hidden=YES;
     if(_menuVisible) {
         NSArray<UIWindow*>* windows=self.view.window.windowScene?self.view.window.windowScene.windows:UIApplication.sharedApplication.windows;
         for(UIWindow* window in windows)if(window.isKeyWindow&&window!=self.view.window){_priorKeyWindow=window;break;}
@@ -212,7 +212,7 @@ struct BWBezGUIScope {
     _surface.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     _surface.colorPixelFormat=MTLPixelFormatBGRA8Unorm;_surface.clearColor=MTLClearColorMake(0,0,0,0);
     _surface.opaque=NO;_surface.backgroundColor=UIColor.clearColor;_surface.multipleTouchEnabled=NO;
-    _surface.manualInput=_externalHUD;_surface.ownedContext=_bezguiContext;_surface.userInteractionEnabled=_menuVisible;
+    _surface.manualInput=NO;_surface.ownedContext=_bezguiContext;_surface.userInteractionEnabled=_menuVisible;
     _surface.preferredFramesPerSecond=60;_surface.delegate=self;[self.view addSubview:_surface];
     _readerQueue=dispatch_queue_create("BezWrite.readonly",DISPATCH_QUEUE_SERIAL);
     if(_externalHUD) {

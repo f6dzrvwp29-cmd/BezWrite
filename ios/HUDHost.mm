@@ -13,6 +13,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import <notify.h>
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -381,11 +382,122 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
 - (BOOL)_ignoresHitTest{return !self.buttonWindow&&!hudController.isMenuVisible;}
 @end
 
+static UIColor* bwRGB(std::uint32_t hex,CGFloat alpha) {
+    return [UIColor colorWithRed:((hex>>16)&0xff)/255.0 green:((hex>>8)&0xff)/255.0 blue:(hex&0xff)/255.0 alpha:alpha];
+}
+
+@interface BWPillViewController:UIViewController
+@property(nonatomic,copy)void (^onToggle)(void);
+@property(nonatomic)BOOL userMoved;
+- (void)applyPalette:(bezwrite::AppearancePalette)palette active:(BOOL)active;
+- (void)applyOrientationAngle:(CGFloat)angle;
+@end
+@implementation BWPillViewController {
+    UIControl* _pill;
+    UIView* _dot;
+    UILabel* _label;
+    bezwrite::AppearancePalette _palette;
+    BOOL _active;
+    CGPoint _panStartCenter;
+}
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor=UIColor.clearColor;
+    _pill=[[UIControl alloc]initWithFrame:CGRectMake(0,0,116,34)];
+    _pill.layer.cornerRadius=17.0;
+    if(@available(iOS 13.0,*))_pill.layer.cornerCurve=kCACornerCurveContinuous;
+    _pill.layer.borderWidth=1.2;
+    _pill.layer.shadowOffset=CGSizeMake(0,3);
+    _pill.layer.shadowRadius=8.0;
+    _pill.layer.shadowOpacity=0.35f;
+    _pill.translatesAutoresizingMaskIntoConstraints=NO;
+    [_pill addTarget:self action:@selector(pressDown) forControlEvents:UIControlEventTouchDown];
+    [_pill addTarget:self action:@selector(pressUp) forControlEvents:UIControlEventTouchUpOutside|UIControlEventTouchCancel];
+    [_pill addTarget:self action:@selector(tapped) forControlEvents:UIControlEventTouchUpInside];
+
+    _dot=[[UIView alloc]initWithFrame:CGRectMake(12,13,8,8)];
+    _dot.layer.cornerRadius=4.0;
+    _dot.userInteractionEnabled=NO;
+    [_pill addSubview:_dot];
+
+    _label=[[UILabel alloc]initWithFrame:CGRectMake(26,0,82,34)];
+    _label.text=@"BezWrite";
+    _label.textAlignment=NSTextAlignmentLeft;
+    _label.userInteractionEnabled=NO;
+    UIFontDescriptor* base=[UIFont systemFontOfSize:13.5 weight:UIFontWeightSemibold].fontDescriptor;
+    UIFontDescriptor* rounded=[base fontDescriptorWithDesign:UIFontDescriptorSystemDesignRounded];
+    _label.font=rounded?[UIFont fontWithDescriptor:rounded size:13.5]:[UIFont systemFontOfSize:13.5 weight:UIFontWeightSemibold];
+    [_pill addSubview:_label];
+
+    [self.view addSubview:_pill];
+    [NSLayoutConstraint activateConstraints:@[
+        [_pill.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [_pill.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
+        [_pill.widthAnchor constraintEqualToConstant:116],
+        [_pill.heightAnchor constraintEqualToConstant:34]
+    ]];
+
+    UIPanGestureRecognizer* pan=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(handlePan:)];
+    [_pill addGestureRecognizer:pan];
+    _palette=bezwrite::appearancePalette(bezwrite::loadAppearance(dataDirectory),false);
+    [self applyPalette:_palette active:NO];
+}
+- (void)applyPalette:(bezwrite::AppearancePalette)palette active:(BOOL)active {
+    _palette=palette;_active=active;
+    UIColor* accent=bwRGB(palette.accent,1.0);
+    if(active) {
+        _pill.backgroundColor=bwRGB(palette.accent,palette.light?0.94:0.28);
+        _pill.layer.borderColor=accent.CGColor;
+        _dot.backgroundColor=palette.light?bwRGB(palette.onAccent,1.0):accent;
+        _label.textColor=palette.light?bwRGB(palette.onAccent,1.0):bwRGB(palette.text,1.0);
+    }else {
+        _pill.backgroundColor=palette.light?bwRGB(palette.surface,0.92):bwRGB(palette.elevated,0.90);
+        _pill.layer.borderColor=bwRGB(palette.accent,0.55).CGColor;
+        _dot.backgroundColor=accent;
+        _label.textColor=bwRGB(palette.text,1.0);
+    }
+    _pill.layer.shadowColor=accent.CGColor;
+}
+- (void)applyOrientationAngle:(CGFloat)angle {
+    self.view.transform=CGAffineTransformMakeRotation(angle);
+}
+- (void)pressDown {
+    [UIView animateWithDuration:0.14 delay:0 usingSpringWithDamping:0.65 initialSpringVelocity:0.4 options:UIViewAnimationOptionAllowUserInteraction animations:^{
+        self->_pill.transform=CGAffineTransformMakeScale(0.93,0.93);
+    } completion:nil];
+}
+- (void)pressUp {
+    [UIView animateWithDuration:0.24 delay:0 usingSpringWithDamping:0.6 initialSpringVelocity:0.6 options:UIViewAnimationOptionAllowUserInteraction animations:^{
+        self->_pill.transform=CGAffineTransformIdentity;
+    } completion:nil];
+}
+- (void)tapped {
+    [self pressUp];
+    if(self.onToggle)self.onToggle();
+}
+- (void)handlePan:(UIPanGestureRecognizer*)pan {
+    UIWindow* win=self.view.window;
+    if(!win)return;
+    if(pan.state==UIGestureRecognizerStateBegan) {
+        _panStartCenter=win.center;
+    }else if(pan.state==UIGestureRecognizerStateChanged) {
+        CGPoint t=[pan translationInView:nil];
+        CGRect bounds=UIScreen.mainScreen.bounds;
+        CGFloat hw=win.bounds.size.width*0.5+8.0,hh=win.bounds.size.height*0.5+8.0;
+        CGFloat nx=std::clamp(_panStartCenter.x+t.x,hw,bounds.size.width-hw);
+        CGFloat ny=std::clamp(_panStartCenter.y+t.y,hh,bounds.size.height-hh);
+        win.center=CGPointMake(nx,ny);
+        self.userMoved=YES;
+    }
+}
+@end
+
 @interface BWDaemonDelegate:UIResponder<UIApplicationDelegate>
 @property(nonatomic,strong)BWDaemonWindow* window;
 @end
 @implementation BWDaemonDelegate {
     BWDaemonWindow* _button;
+    BWPillViewController* _pillController;
     id<BWHosting> _hosting;
     id<BWOrientation> _orientation;
     id<BWDisplayLayoutMonitor> _layoutMonitor;
@@ -447,7 +559,7 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
     hudStage.store("delegate.tick",std::memory_order_relaxed);
     BOOL active=[self isTargetForeground];
     targetVisible=active;[hudController setHostTargetActive:active];
-    self.window.hidden=!active;_button.hidden=!active||!hudController.isMenuVisible;
+    self.window.hidden=!active;_button.hidden=!active;
     if(active) {
         long long value=(_orientation&&[_orientation respondsToSelector:@selector(activeInterfaceOrientation)])?[_orientation activeInterfaceOrientation]:1;
         UIInterfaceOrientation orientation=value>=1&&value<=4?UIInterfaceOrientation(value):UIInterfaceOrientationPortrait;
@@ -459,9 +571,20 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
             else if(orientation==UIInterfaceOrientationPortraitUpsideDown)angle=M_PI;
             hudController.view.bounds=(CGRect){CGPointZero,size};hudController.view.center=CGPointMake(CGRectGetMidX(screen),CGRectGetMidY(screen));
             hudController.view.transform=CGAffineTransformMakeRotation(angle);[hudController.view layoutIfNeeded];
-            _button.frame=[hudController hostButtonScreenRect];
+            [_pillController applyOrientationAngle:angle];
+            if(!_pillController.userMoved) {
+                const bool landscape=(orientation==UIInterfaceOrientationLandscapeLeft||orientation==UIInterfaceOrientationLandscapeRight);
+                const CGFloat w=landscape?40.0:124.0,h=landscape?124.0:40.0;
+                CGFloat cx=CGRectGetMidX(screen),cy=68.0;
+                if(orientation==UIInterfaceOrientationLandscapeLeft){cx=screen.size.width-34.0;cy=CGRectGetMidY(screen);}
+                else if(orientation==UIInterfaceOrientationLandscapeRight){cx=34.0;cy=CGRectGetMidY(screen);}
+                else if(orientation==UIInterfaceOrientationPortraitUpsideDown){cx=CGRectGetMidX(screen);cy=screen.size.height-68.0;}
+                _button.bounds=CGRectMake(0,0,w,h);
+                _button.center=CGPointMake(cx,cy);
+            }
             _lastOrientation=orientation;
         }
+        [_pillController applyPalette:bezwrite::appearancePalette(bezwrite::loadAppearance(dataDirectory),false) active:hudController.isMenuVisible];
     }
     _lastActive=active;
     if(![NSFileManager.defaultManager fileExistsAtPath:NSBundle.mainBundle.executablePath])CFRunLoopStop(CFRunLoopGetMain());
@@ -489,12 +612,20 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
         BWDiagnosticEvent(@"hud.window-show",@"Showing main HUD window");
         self.window.hidden=NO;[self.window makeKeyAndVisible];[hudController.view layoutIfNeeded];
         hudStage.store("delegate.button_window",std::memory_order_relaxed);
-        CGRect buttonRect=[hudController hostButtonScreenRect];
-        BWDiagnosticEvent(@"hud.button-window",[NSString stringWithFormat:@"frame=%.1f,%.1f %.1fx%.1f",buttonRect.origin.x,buttonRect.origin.y,buttonRect.size.width,buttonRect.size.height]);
-        _button=[[BWDaemonWindow alloc]initWithFrame:buttonRect];
+        CGRect screen=UIScreen.mainScreen.bounds;
+        CGRect pillRect=CGRectMake(CGRectGetMidX(screen)-62.0,48.0,124.0,40.0);
+        BWDiagnosticEvent(@"hud.button-window",[NSString stringWithFormat:@"pill frame=%.1f,%.1f %.1fx%.1f",pillRect.origin.x,pillRect.origin.y,pillRect.size.width,pillRect.size.height]);
+        _pillController=[BWPillViewController new];
+        __weak BWPillViewController* weakPill=_pillController;
+        _pillController.onToggle=^{
+            [hudController toggleHUD];
+            [weakPill applyPalette:bezwrite::appearancePalette(bezwrite::loadAppearance(dataDirectory),false) active:hudController.isMenuVisible];
+            BWDiagnosticEvent(@"hud.pill-tap",hudController.isMenuVisible?@"menu opened":@"menu closed");
+        };
+        _button=[[BWDaemonWindow alloc]initWithFrame:pillRect];
         _button.buttonWindow=YES;_button.backgroundColor=UIColor.clearColor;_button.opaque=NO;
-        _button.windowLevel=self.window.windowLevel+1;_button.rootViewController=[UIViewController new];
-        _button.rootViewController.view.backgroundColor=UIColor.clearColor;_button.hidden=NO;
+        _button.windowLevel=self.window.windowLevel+1;_button.rootViewController=_pillController;
+        _button.hidden=NO;
         if(![_hosting respondsToSelector:@selector(registerWindowWithContextID:atLevel:)]){reportReady(@"Window hosting API недоступен");return NO;}
         if(![self registerHostedWindow:self.window label:@"main"])return NO;
         if(![self registerHostedWindow:_button label:@"button"])return NO;

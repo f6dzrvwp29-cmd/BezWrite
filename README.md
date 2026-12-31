@@ -8,7 +8,7 @@
 RU/EN iOS loader and read-only HUD for Standoff 2.</p>
 
 <p align="center">
-  <img alt="Version 0.4.13" src="https://img.shields.io/badge/0.4.13-D0BCFF?style=for-the-badge&labelColor=08080A&color=D0BCFF" />
+  <img alt="Version 0.4.14" src="https://img.shields.io/badge/0.4.14-D0BCFF?style=for-the-badge&labelColor=08080A&color=D0BCFF" />
   <img alt="TIPA" src="https://img.shields.io/badge/TIPA-78E5BF?style=for-the-badge&labelColor=08080A&color=78E5BF" />
   <img alt="arm64 + arm64e" src="https://img.shields.io/badge/arm64%20%2B%20arm64e-A6C8FF?style=for-the-badge&labelColor=08080A&color=A6C8FF" />
 </p>
