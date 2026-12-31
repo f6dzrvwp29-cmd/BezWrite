@@ -3,6 +3,7 @@
 - (instancetype)initWithLocalGame:(BOOL)localGame;
 - (instancetype)initWithHUDDataDirectory:(NSURL*)directory;
 - (void)setHostTargetActive:(BOOL)active;
+- (void)toggleHUD;
 - (void)handleHostTouchAtScreenPoint:(CGPoint)point phase:(UITouchPhase)phase;
 - (CGRect)hostButtonScreenRect;
 - (void)shutdownHost;
