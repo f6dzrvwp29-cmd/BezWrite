@@ -71,7 +71,6 @@ jobs:
         run: |
           set -o pipefail
           bash BUILD_IOS.command iphoneos 2>&1 | tee build-ios.log
-          BEZWRITE_NO_AIM=1 bash BUILD_IOS.command iphoneos 2>&1 | tee build-ios-noaim.log
       - name: Verify TIPA payload and app assets
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
@@ -80,7 +79,6 @@ jobs:
           mkdir -p .build
           test ! -e "dist/BezWrite-$APP_VERSION.ipa"
           test -f "dist/BezWrite-$APP_VERSION.tipa"
-          test -f "dist/BezWrite-$APP_VERSION-NoAim.tipa"
           xcrun lipo -archs build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite
           xcrun lipo build-iphoneos/Release-iphoneos/BezWrite.app/BezWrite -verify_arch arm64 arm64e
           codesign --verify --strict build-iphoneos/Release-iphoneos/BezWrite.app

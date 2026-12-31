@@ -36,9 +36,7 @@ constexpr float bodyW = width-bodyX-gap, bodyH = height-bodyY-gap;
 struct Page { const char* name; vector<const char*> tabs; };
 const Page pages[] = {
     {"ESP", {"ESP"}},
-#ifndef BEZWRITE_NO_AIM
     {"Aim", {"Aim","Прицел"}},
-#endif
     {"Оформление", {"Виджеты"}},
     {"Configs", {"Configs"}}
 };
@@ -149,7 +147,7 @@ struct Card { string name; int page,mask,column; vector<Field> fields; };
 #include "layout.inl"
 string fieldId(const Card& card,int index,int subtab,int) {
     // Preserve existing profile identifiers when controls are removed.
-    static constexpr int playerIds[]={0,2,3,4,6,7,8,9,10};
+    static constexpr int playerIds[]={0,2,3,4,6,7,8,10};
     static constexpr int detailIds[]={0,3,4,5,7};
     int mapped=index;
     if(card.name=="player")mapped=playerIds[index];
@@ -271,11 +269,37 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,Menu& menu) {
     box(xy(logo,4,4),side-8,bar-8,colors.accent);
     icons.icon(0,xy(logo,21,17.5f));
     box(rail,side,bodyH,cardBg,10);
-#ifdef BEZWRITE_NO_AIM
-    constexpr int pageIcons[]={2,3,6};
-#else
-    constexpr int pageIcons[]={2,4,3,6};
-#endif
+    auto drawTabIcon=[&](int idx,BezGUI::Vec2 c,BezGUI::U32 col) {
+        auto* dl=GetWindowDrawList();
+        if(idx==0) { // ESP: eye
+            constexpr float kDeg=3.14159265f/180.f;
+            dl->PathArcTo({c.x,c.y+6.f},11.f,-132.f*kDeg,-48.f*kDeg,14);
+            dl->PathStroke(col,0,1.7f);
+            dl->PathArcTo({c.x,c.y-6.f},11.f,48.f*kDeg,132.f*kDeg,14);
+            dl->PathStroke(col,0,1.7f);
+            dl->AddCircle(c,3.2f,col,16,1.6f);
+            dl->AddCircleFilled(c,1.3f,col);
+        } else if(idx==1) { // Aim: crosshair
+            dl->AddCircle(c,6.5f,col,24,1.6f);
+            dl->AddLine({c.x-9.f,c.y},{c.x-4.f,c.y},col,1.6f);
+            dl->AddLine({c.x+4.f,c.y},{c.x+9.f,c.y},col,1.6f);
+            dl->AddLine({c.x,c.y-9.f},{c.x,c.y-4.f},col,1.6f);
+            dl->AddLine({c.x,c.y+4.f},{c.x,c.y+9.f},col,1.6f);
+            dl->AddCircleFilled(c,1.4f,col);
+        } else if(idx==2) { // Appearance: sliders
+            dl->AddLine({c.x-7.5f,c.y-5.f},{c.x+7.5f,c.y-5.f},col,1.5f);
+            dl->AddCircleFilled({c.x-2.5f,c.y-5.f},2.2f,col);
+            dl->AddLine({c.x-7.5f,c.y},{c.x+7.5f,c.y},col,1.5f);
+            dl->AddCircleFilled({c.x+3.f,c.y},2.2f,col);
+            dl->AddLine({c.x-7.5f,c.y+5.f},{c.x+7.5f,c.y+5.f},col,1.5f);
+            dl->AddCircleFilled({c.x-1.f,c.y+5.f},2.2f,col);
+        } else { // Configs: document
+            dl->AddRect({c.x-6.f,c.y-7.5f},{c.x+6.f,c.y+7.5f},col,2.f,0,1.6f);
+            dl->AddLine({c.x-3.f,c.y-2.5f},{c.x+3.f,c.y-2.5f},col,1.4f);
+            dl->AddLine({c.x-3.f,c.y+1.f},{c.x+3.f,c.y+1.f},col,1.4f);
+            dl->AddLine({c.x-3.f,c.y+4.5f},{c.x+1.f,c.y+4.5f},col,1.4f);
+        }
+    };
     for(int i=0;i<int(std::size(pages));i++) {
         PushID(i);
         BezGUI::Vec2 p=xy(rail,3.5f,4+39.f*i);
@@ -285,7 +309,7 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,Menu& menu) {
         if(IsItemHovered(BezGUI::HoveredFlagsDelayNormal)) SetTooltip("%s",pages[i].name);
         float active=animate("active",page==i,13);
         box(p,35,35,alpha(colors.accent,int(255*active)));
-        icons.icon(pageIcons[i],xy(p,17.5f,17.5f),active>.45f?colors.dark:hover?colors.accent:dim);
+        drawTabIcon(i,xy(p,17.5f,17.5f),active>.45f?colors.dark:hover?colors.accent:dim);
         PopID();
     }
     if(!searching) {
@@ -443,11 +467,7 @@ void Menu::Impl::draw(Menu& menu) {
         navigation(p,menu);
         SetCursorScreenPos(xy(p,bodyX,bodyY));
         if(searching) search();
-#ifdef BEZWRITE_NO_AIM
-        else if(page==2) configs();
-#else
         else if(page==3) configs();
-#endif
         else panels();
     }
     End();
@@ -480,11 +500,15 @@ bezwrite::VisualSettings Menu::settings()const {
         auto flag=[&](const char* card,int i){return ui->value(string(card)+"/"+to_string(i)+"@0",0)!=0;};
         p.enabled=flag("player",0);p.box=false;p.skeleton=flag("player",2);
         p.lines=flag("player",3);p.health=flag("player",4);p.armor=false;
-        p.ammo=flag("player",6);p.name=flag("player",7);p.weapon=flag("player",8);p.distance=flag("player",9);
+        p.ammo=flag("player",6);p.name=flag("player",7);p.weapon=flag("player",8);p.distance=false;
         p.arrows=flag("detail",0);p.glow=false;p.trails=flag("detail",3);
         auto child=[&](const char* parent,int i,float fallback){return ui->value(string(parent)+"@0/"+to_string(i),fallback);};
         p.onlyVisible=child("player/0",0,0)!=0;p.hideDead=child("player/0",1,1)!=0;
         p.lineOrigin=int(child("player/3",0,0));
+        p.lineThickness=child("player/3",1,1.6f);
+        p.lineOpacity=child("player/3",2,.85f);
+        p.weaponStyle=int(child("player/8",0,0));
+        p.weaponScale=child("player/8",1,1.f);
         auto copyColor=[&](int i,auto& out){
             auto it=ui->current.values.find("detail/"+to_string(i)+"@0");
             if(it!=ui->current.values.end())std::copy_n(it->second.color,4,out.begin());
@@ -494,6 +518,10 @@ bezwrite::VisualSettings Menu::settings()const {
     result.players[1].enabled=false;
     auto yes=[&](const char* id,float fallback=0){return ui->value(id,fallback)!=0;};
     result.objects=false;result.grenades=yes("player/10@0")||yes("world/1");
+    result.grenadeLabel=ui->value("player/10@0/0",1)!=0;
+    result.grenadeCircle=ui->value("player/10@0/1",1)!=0;
+    result.grenadeLine=ui->value("player/10@0/2",0)!=0;
+    result.grenadeRadius=ui->value("player/10@0/3",7.f);
     result.maxDistance=ui->value("limits/0",1000);
     result.thickness=ui->value("limits/1",1.5);result.trailSeconds=ui->value("limits/2",2);
     result.crosshair=yes("guides/0");result.circleGuide=yes("guides/1");
@@ -504,16 +532,12 @@ bezwrite::VisualSettings Menu::settings()const {
     result.labelScale=ui->value("limits/3",.85f);
     result.crosshairSize=ui->value("guides/0/0",5);result.crosshairGap=ui->value("guides/0/1",2);result.crosshairDot=yes("guides/0/2");
     auto& aim=result.aim;
-#ifdef BEZWRITE_NO_AIM
-    aim.enabled=false;
-#else
     aim.enabled=yes("aim/0");aim.onlyVisible=yes("aim/1");
     aim.radius=std::clamp(ui->value("aim/2",100),10.f,400.f);
-    aim.maxDistance=std::clamp(ui->value("aim/3",300),5.f,1000.f);
+    aim.maxDistance=std::clamp(ui->value("aim/3",1000),5.f,1000.f);
     aim.point=ui->value("aim/4",0)>=.5f?bezwrite::AimPoint::Torso:bezwrite::AimPoint::Head;
     aim.priority=ui->value("aim/5",0)>=.5f?bezwrite::AimPriority::Distance:bezwrite::AimPriority::Crosshair;
     aim.showFov=yes("aimvisual/0",1);aim.showLine=yes("aimvisual/1",1);aim.showLabel=yes("aimvisual/2",1);
-#endif
     return result;
 }
 }

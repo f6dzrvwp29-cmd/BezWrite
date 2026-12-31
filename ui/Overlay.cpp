@@ -84,12 +84,28 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
                 dl->AddRect({left,top},{right,bottom},color,rounding,0,thick);
             }
         }
-        if(opt.lines)dl->AddLine({w*.5f,opt.lineOrigin==1?h*.5f:opt.lineOrigin==2?0:h},im(*feet),color,thick);
+        if(opt.lines) {
+            const BezGUI::Vec2 start{w*.5f,opt.lineOrigin==1?h*.5f:opt.lineOrigin==2?0:h};
+            const BezGUI::Vec2 end=im(*feet);
+            const float lt=std::clamp(opt.lineThickness,.8f,3.5f);
+            const float lo=std::clamp(opt.lineOpacity,.2f,1.f);
+            dl->AddLine(start,end,IM_COL32(0,0,0,int(140*lo)),lt+1.6f);
+            dl->AddLine(start,end,tint(baseColor,lo),lt);
+            dl->AddCircleFilled(end,std::max(2.f,lt+1.f),IM_COL32(0,0,0,int(180*lo)));
+            dl->AddCircleFilled(end,std::max(1.5f,lt+.3f),tint(baseColor,lo));
+        }
         if(opt.name&&!e.name.empty())label({cx,top-labelStep-2},e.name,color);
         float labelY=bottom+3;
         if(opt.weapon&&!e.weapon.empty()) {
-            if(const char* glyph=artwork::weaponGlyph(e.weapon);glyph&&equipment){artwork::equipmentGlyph(dl,equipment,glyph,{cx,labelY+labelStep*.55f},26*labelScale,color,76*labelScale);labelY+=labelStep+6;}
-            else {label({cx,labelY},e.weapon,color);labelY+=labelStep;}
+            const char* glyph=artwork::weaponGlyph(e.weapon);
+            const float ws=std::clamp(opt.weaponScale,.7f,1.5f);
+            if(glyph&&equipment&&opt.weaponStyle!=2) {
+                artwork::equipmentGlyph(dl,equipment,glyph,{cx,labelY+labelStep*.55f},24*labelScale*ws,color,76*labelScale*ws);
+                labelY+=labelStep+5*ws;
+                if(opt.weaponStyle==0){label({cx,labelY},e.weapon,color);labelY+=labelStep;}
+            } else {
+                label({cx,labelY},e.weapon,color);labelY+=labelStep;
+            }
         }
         if(opt.distance){char text[48];std::snprintf(text,sizeof text,"%.1f ед.",range);label({cx,labelY},text,color);labelY+=labelStep;}
         if(opt.health&&e.health>=0) {
@@ -112,8 +128,26 @@ void Overlay::draw(const Frame& frame,const VisualSettings& settings,std::span<c
         // Profile schema: kind 1 = grenade, all other kinds = other world objects.
         if((item.kind==1?!settings.grenades:!settings.objects)||distance(item.position,frame.eye)>settings.maxDistance)continue;
         if(auto p=screen(item.position)) {
-            dl->AddCircle(im(*p),4,IM_COL32(255,195,120,255));
-            if(!item.label.empty())label({p->x,p->y+7},item.label,IM_COL32(255,195,120,255));
+            const BezGUI::Vec2 gp=im(*p);
+            const BezGUI::U32 gCol=IM_COL32(255,195,115,255);
+            if(item.kind==1) {
+                if(settings.grenadeLine) {
+                    const BezGUI::Vec2 center{w*.5f,h*.5f};
+                    dl->AddLine(center,gp,IM_COL32(0,0,0,120),2.6f);
+                    dl->AddLine(center,gp,IM_COL32(255,195,115,180),1.3f);
+                }
+                const float r=std::clamp(settings.grenadeRadius,4.f,18.f);
+                if(settings.grenadeCircle) {
+                    dl->AddCircleFilled(gp,r,IM_COL32(255,175,90,48),24);
+                    dl->AddCircle(gp,r,IM_COL32(0,0,0,180),24,2.4f);
+                    dl->AddCircle(gp,r,gCol,24,1.4f);
+                }
+                dl->AddCircleFilled(gp,2.f,gCol);
+                if(settings.grenadeLabel&&!item.label.empty())label({p->x,p->y+r+4},item.label,gCol);
+            } else {
+                dl->AddCircle(gp,4,gCol);
+                if(!item.label.empty())label({p->x,p->y+7},item.label,gCol);
+            }
         }
     }
     if(settings.crosshair) {
