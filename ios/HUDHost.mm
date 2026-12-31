@@ -646,8 +646,8 @@ static BWDaemonDelegate* activeDaemonDelegate=nil;
                 const bool landscape=(orientation==UIInterfaceOrientationLandscapeLeft||orientation==UIInterfaceOrientationLandscapeRight);
                 const CGFloat w=landscape?40.0:124.0,h=landscape?124.0:40.0;
                 CGFloat cx=CGRectGetMidX(screen),cy=68.0;
-                if(orientation==UIInterfaceOrientationLandscapeLeft){cx=screen.size.width-34.0;cy=CGRectGetMidY(screen);}
-                else if(orientation==UIInterfaceOrientationLandscapeRight){cx=34.0;cy=CGRectGetMidY(screen);}
+                if(orientation==UIInterfaceOrientationLandscapeLeft){cx=screen.size.width-28.0;cy=CGRectGetMidY(screen);}
+                else if(orientation==UIInterfaceOrientationLandscapeRight){cx=28.0;cy=CGRectGetMidY(screen);}
                 else if(orientation==UIInterfaceOrientationPortraitUpsideDown){cx=CGRectGetMidX(screen);cy=screen.size.height-68.0;}
                 _button.bounds=CGRectMake(0,0,w,h);
                 _button.center=CGPointMake(cx,cy);

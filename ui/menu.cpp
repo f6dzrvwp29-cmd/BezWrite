@@ -34,9 +34,9 @@ constexpr float bodyX = 2*gap+side, bodyY = 2*gap+bar;
 constexpr float bodyW = width-bodyX-gap, bodyH = height-bodyY-gap;
 struct Page { const char* name; vector<const char*> tabs; };
 const Page pages[] = {
-    {"Игроки", {"Противники","Союзники"}},
+    {"Игроки", {"Враги","Союзники"}},
     {"Мир", {"Объекты"}},
-    {"Вид", {"Прицел","Аим (read-only)"}},
+    {"Вид", {"Прицел","Аим"}},
     {"Сеанс", {"Подключение"}},
     {"Настройки", {"Профили"}}
 };
@@ -277,16 +277,15 @@ void Menu::Impl::navigation(BezGUI::Vec2 origin,Menu& menu) {
         icons.icon(2+i,xy(p,17.5f,17.5f),active>.45f?colors.dark:hover?colors.accent:dim);
         PopID();
     }
-    BezGUI::Vec2 avatar=xy(rail,21,bodyH-21.5f);
-    icons.icon(9,avatar);
     if(!searching) {
+        BezGUI::Vec2 dot=xy(rail,21,bodyH-20.f);
         auto* dl=GetWindowDrawList();
-        dl->AddCircleFilled(xy(avatar,0,-31),7,GetColorU32(colors.text));
-        dl->AddCircleFilled(xy(avatar,0,-31),5,GetColorU32(colors.accent));
-        SetCursorScreenPos(xy(avatar,-10,-41));
+        dl->AddCircleFilled(dot,7,GetColorU32(colors.text));
+        dl->AddCircleFilled(dot,5,GetColorU32(colors.accent));
+        SetCursorScreenPos(xy(dot,-10,-10));
         InvisibleButton("accent_info",{20,20});
         if(IsItemHovered(BezGUI::HoveredFlagsDelayNormal))
-            SetTooltip("%s",menu.language==1?"Accent follows loader":"Акцент следует за loader");
+            SetTooltip("%s",menu.language==1?"Accent from loader":"Акцент из настроек лоадера");
     }
     constexpr float unloadW=68;
     const float topW=bodyW-bar-gap-unloadW-gap;

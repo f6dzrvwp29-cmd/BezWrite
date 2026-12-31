@@ -269,7 +269,7 @@ struct BWBezGUIScope {
     if(_menu)_menu->flushSettings();
     ++_generation;_connecting=NO;if(_worker)_worker->stop();_displayedCapture.reset();_moduleBase=0;_overlay.reset();_observedUuid.reset();
     if(_menu)_menu->observedUuid.clear();
-    if(_menu){_menu->connected=false;_menu->connectionStatus="Отключено";_menu->dataStatus="Нет свежих данных игры";}
+    if(_menu){_menu->connected=false;_menu->connectionStatus="Отключено";_menu->dataStatus="Ожидание матча";}
     if(_readerQueue)dispatch_async(_readerQueue,^{self->_memory.detach();});
     else _memory.detach();
     if(_bezguiContext){BWBezGUIScope context(_bezguiContext);BezGUI::GetIO().AddMouseButtonEvent(0,false);}

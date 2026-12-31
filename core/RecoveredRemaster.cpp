@@ -97,10 +97,10 @@ std::optional<RemasterRoots> RecoveredRemaster::roots(Address base) {
         }
         return result.manager&&result.camera;
     },*managerType,*cameraType);
-    if(expired()){lastRootsReason_="Превышен лимит времени чтения корней Remaster";return {};}
-    if(!walked&&!result.manager&&!result.camera){lastRootsReason_="Не прочитан PlayerLoop Remaster (loopType RVA)";return {};}
-    if(!result.world||!result.manager){lastRootsReason_="Ожидание матча Remaster (нет world/manager)";return {};}
-    if(!result.camera){lastRootsReason_="Ожидание камеры Remaster (нет camera idi)";return {};}
+    if(expired()){lastRootsReason_="Таймаут чтения памяти";return {};}
+    if(!walked&&!result.manager&&!result.camera){lastRootsReason_="PlayerLoop не найден (проверьте версию игры)";return {};}
+    if(!result.world||!result.manager){lastRootsReason_="Ожидание матча";return {};}
+    if(!result.camera){lastRootsReason_="Ожидание камеры";return {};}
     return result;
 }
 std::optional<std::vector<Address>> RecoveredRemaster::players(Address world,std::size_t limit) {
@@ -260,6 +260,6 @@ Capture& RecoveredRemaster::capture(Address moduleBase,const Profile& profile,Ca
     if(expired()||!again||again->world!=resolved->world||again->camera!=resolved->camera||!after||*after!=*objects) {
         frame.entities.clear();frame.objects.clear();frame.status="Данные Remaster изменились или превышен лимит чтения";return capture_;
     }
-    frame.valid=true;frame.status="Прочитаны игроки Remaster, позиции, здоровье и команды";return capture_;
+    frame.valid=true;frame.status="Подключено (матч активен)";return capture_;
 }
 }
