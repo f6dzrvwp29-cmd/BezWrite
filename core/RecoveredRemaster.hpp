@@ -53,7 +53,8 @@ private:
     bool classIs(Address klass,std::string_view name);
     struct List {Address list{},array{},data{};std::int32_t count{};};
     std::optional<List> playerStorage(Address world,bool emptyAllowed);
-    bool visitLoopObjects(Address moduleBase,const std::function<bool(Address,Address)>&);
+    bool visitLoopObjects(Address moduleBase,const std::function<bool(Address,Address)>&,Address filterA=0,Address filterB=0);
+    std::string lastRootsReason_;
 };
 std::optional<Vec3> cameraOrigin(const Matrix&);
 }

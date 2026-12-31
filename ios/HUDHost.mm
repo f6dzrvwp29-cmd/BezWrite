@@ -447,7 +447,7 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
     hudStage.store("delegate.tick",std::memory_order_relaxed);
     BOOL active=[self isTargetForeground];
     targetVisible=active;[hudController setHostTargetActive:active];
-    self.window.hidden=!active;_button.hidden=!active;
+    self.window.hidden=!active;_button.hidden=!active||!hudController.isMenuVisible;
     if(active) {
         long long value=(_orientation&&[_orientation respondsToSelector:@selector(activeInterfaceOrientation)])?[_orientation activeInterfaceOrientation]:1;
         UIInterfaceOrientation orientation=value>=1&&value<=4?UIInterfaceOrientation(value):UIInterfaceOrientationPortrait;
@@ -531,6 +531,7 @@ void BWStartHUD(void (^completion)(BOOL,NSString*)) {
 - (void)dealloc{if(_timer)dispatch_source_cancel(_timer);if(_layoutMonitor&&[_layoutMonitor respondsToSelector:@selector(invalidate)])[_layoutMonitor invalidate];[_orientation invalidate];}
 @end
 
+static std::atomic<int> touchSampleCount{0};
 static void touchCallback(void*,void*,IOHIDServiceRef,IOHIDEventRef event) {
     if(!targetVisible.load()||!eventClass)return;
     @autoreleasepool {
@@ -539,8 +540,35 @@ static void touchCallback(void*,void*,IOHIDServiceRef,IOHIDEventRef event) {
         UITouchPhase phase;
         if(rep.isTouchDown)phase=UITouchPhaseBegan;else if(rep.isMove)phase=UITouchPhaseMoved;
         else if(rep.isCancel)phase=UITouchPhaseCancelled;else if(rep.isLift)phase=UITouchPhaseEnded;else return;
-        CGPoint point=[rep location];
-        dispatch_async(dispatch_get_main_queue(),^{if(targetVisible.load())[hudController handleHostTouchAtScreenPoint:point phase:phase];});
+        CGPoint rawPoint=[rep location];
+        if(rawPoint.x==0&&rawPoint.y==0) {
+            @try {
+                id hand=[rep handInfo];
+                if([hand respondsToSelector:@selector(paths)]) {
+                    NSArray* paths=[(id)hand performSelector:@selector(paths)];
+                    id first=paths.firstObject;
+                    if(first&&[first respondsToSelector:@selector(pathLocation)]) {
+                        NSValue* v=[first valueForKey:@"pathLocation"];
+                        if(v)rawPoint=v.CGPointValue;
+                    }
+                }
+            }@catch(NSException*){}
+        }
+        dispatch_async(dispatch_get_main_queue(),^{
+            if(!targetVisible.load())return;
+            CGRect screen=UIScreen.mainScreen.bounds;
+            CGFloat scale=UIScreen.mainScreen.scale>0?UIScreen.mainScreen.scale:1.0;
+            CGPoint point=rawPoint;
+            if(point.x>0&&point.x<=1.0&&point.y>0&&point.y<=1.0) {
+                point=CGPointMake(point.x*screen.size.width,point.y*screen.size.height);
+            }else if(point.x>screen.size.width*1.05||point.y>screen.size.height*1.05) {
+                point=CGPointMake(point.x/scale,point.y/scale);
+            }
+            if(phase==UITouchPhaseBegan&&touchSampleCount.fetch_add(1)<5) {
+                BWDiagnosticEvent(@"hud.touch-sample",[NSString stringWithFormat:@"raw=(%.1f,%.1f) norm=(%.1f,%.1f) screen=(%.0fx%.0f@%.1f)",rawPoint.x,rawPoint.y,point.x,point.y,screen.size.width,screen.size.height,scale]);
+            }
+            [hudController handleHostTouchAtScreenPoint:point phase:phase];
+        });
     }
 }
 

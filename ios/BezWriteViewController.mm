@@ -14,6 +14,7 @@
 #include "menu.hpp"
 #import <QuartzCore/QuartzCore.h>
 #include <atomic>
+#include <cmath>
 #include <cstdio>
 #include <charconv>
 #include <exception>
@@ -77,6 +78,9 @@ struct BWBezGUIScope {
     std::unique_ptr<bezwrite::CaptureWorker> _worker;
     std::shared_ptr<const bezwrite::Capture> _displayedCapture;
     BOOL _localGame,_externalHUD,_hostTargetActive,_hostButtonDown,_menuVisible,_connecting,_autoReconnect;
+    BOOL _centerTapDown;
+    CGPoint _centerTapStart;
+    CFTimeInterval _lastCenterTapTime;
     NSURL* _dataDirectory;
     UIButton* _menuToggle;
     int _targetPid;
@@ -108,10 +112,32 @@ struct BWBezGUIScope {
 }
 - (void)handleHostTouchAtScreenPoint:(CGPoint)point phase:(UITouchPhase)phase {
     if(!_externalHUD||!_hostTargetActive||!_bezguiContext)return;
+    if(!_menuVisible) {
+        CGRect screen=UIScreen.mainScreen.bounds;
+        const CGFloat cx=CGRectGetMidX(screen),cy=CGRectGetMidY(screen);
+        const BOOL inCenter=std::fabs(point.x-cx)<=screen.size.width*0.25&&std::fabs(point.y-cy)<=screen.size.height*0.25;
+        if(phase==UITouchPhaseBegan) {
+            _centerTapDown=inCenter;_centerTapStart=point;
+        }else if(phase==UITouchPhaseEnded&&_centerTapDown) {
+            _centerTapDown=NO;
+            const CGFloat dx=point.x-_centerTapStart.x,dy=point.y-_centerTapStart.y;
+            if(inCenter&&(dx*dx+dy*dy)<=45.0*45.0) {
+                const CFTimeInterval now=CACurrentMediaTime();
+                if(_lastCenterTapTime>0&&(now-_lastCenterTapTime)<=0.45) {
+                    _lastCenterTapTime=0;
+                    [self toggleHUD];
+                }else {
+                    _lastCenterTapTime=now;
+                }
+            }
+        }else if(phase==UITouchPhaseCancelled) {
+            _centerTapDown=NO;
+        }
+        return;
+    }
     BOOL button=CGRectContainsPoint([self hostButtonScreenRect],point);
     if(phase==UITouchPhaseBegan)_hostButtonDown=button;
     if(_hostButtonDown){if(phase==UITouchPhaseEnded){_hostButtonDown=NO;if(button)[self toggleHUD];}else if(phase==UITouchPhaseCancelled)_hostButtonDown=NO;return;}
-    if(!_menuVisible)return;
     CGPoint window=[self.view.window convertPoint:point fromCoordinateSpace:UIScreen.mainScreen.coordinateSpace];
     CGPoint local=[_surface convertPoint:window fromView:self.view.window];
     BWBezGUIScope context(_bezguiContext);auto& io=BezGUI::GetIO();
@@ -124,6 +150,7 @@ struct BWBezGUIScope {
 - (BOOL)isMenuVisible {return _menuVisible;}
 - (void)toggleHUD {
     _menuVisible=!_menuVisible;_surface.userInteractionEnabled=_menuVisible;
+    if(_externalHUD)_menuToggle.hidden=!_menuVisible;
     if(_menuVisible) {
         NSArray<UIWindow*>* windows=self.view.window.windowScene?self.view.window.windowScene.windows:UIApplication.sharedApplication.windows;
         for(UIWindow* window in windows)if(window.isKeyWindow&&window!=self.view.window){_priorKeyWindow=window;break;}
@@ -198,8 +225,8 @@ struct BWBezGUIScope {
     }
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(suspendReading) name:UIApplicationWillResignActiveNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resumeLocalGame) name:UIApplicationDidBecomeActiveNotification object:nil];
-    UIButton* home=[UIButton buttonWithType:UIButtonTypeSystem];_menuToggle=home;home.userInteractionEnabled=!_externalHUD;home.translatesAutoresizingMaskIntoConstraints=NO;
-    [home setImage:[UIImage systemImageNamed:(_localGame||_externalHUD)?@"slider.horizontal.3":@"house"] forState:UIControlStateNormal];home.tintColor=UIColor.whiteColor;
+    UIButton* home=[UIButton buttonWithType:UIButtonTypeSystem];_menuToggle=home;home.userInteractionEnabled=!_externalHUD;home.hidden=_externalHUD;home.translatesAutoresizingMaskIntoConstraints=NO;
+    [home setImage:[UIImage systemImageNamed:_externalHUD?@"xmark":(_localGame?@"slider.horizontal.3":@"house")] forState:UIControlStateNormal];home.tintColor=UIColor.whiteColor;
     home.backgroundColor=[UIColor colorWithWhite:.06 alpha:.85];home.layer.cornerRadius=14;
     home.accessibilityLabel=(_localGame||_externalHUD)?@"Показать или скрыть меню BezWrite":@"Вернуться в лоадер";[home addTarget:self action:(_localGame||_externalHUD)?@selector(toggleHUD):@selector(returnToLoader) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:home];

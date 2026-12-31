@@ -23,7 +23,7 @@ std::optional<Vec3> apply(const Trs& parent,Vec3 point) {
 }
 bool RecoveredRemaster::expired()const {
     return capture_.readCalls>=20000||capture_.readBytes>=4*1024*1024
-        ||std::chrono::steady_clock::now()-capture_.frame.captured>std::chrono::milliseconds(100);
+        ||std::chrono::steady_clock::now()-capture_.frame.captured>std::chrono::milliseconds(250);
 }
 bool RecoveredRemaster::bytes(Address address,std::span<std::byte> destination) {
     if(expired()||!plausible(address)||destination.empty()||destination.size()>4*1024*1024-capture_.readBytes||!checkedAdd(address,destination.size())) {
@@ -54,17 +54,20 @@ std::optional<RecoveredRemaster::List> RecoveredRemaster::playerStorage(Address 
     auto data=checkedAdd(*array,ModemovskyEvidence::arrayData);if(!data)return {};
     return List{*list,*array,*data,*count};
 }
-bool RecoveredRemaster::visitLoopObjects(Address base,const std::function<bool(Address,Address)>& visitor) {
+bool RecoveredRemaster::visitLoopObjects(Address base,const std::function<bool(Address,Address)>& visitor,Address filterA,Address filterB) {
     auto outer=chain(base,{ModemovskyEvidence::loopTypeRva,ModemovskyEvidence::typeStaticFields,0});if(!outer)return false;
     auto count=field<std::int32_t>(*outer,ModemovskyEvidence::arrayLength);
     if(!count||*count<1||*count>64)return false;
+    const bool hasFilter=filterA!=0||filterB!=0;
     for(int i=0;i<*count&&!expired();++i) {
         auto node=pointer(*outer,ModemovskyEvidence::arrayData+Address(i)*8);if(!node)continue;
         auto inner=chain(*node,{0x10,0x18});if(!inner)continue;
         auto innerCount=field<std::int32_t>(*inner,0x18);if(!innerCount||*innerCount<1||*innerCount>256)continue;
         for(int j=0;j<*innerCount&&!expired();++j) {
             auto entry=pointer(*inner,0x20+Address(j)*8);if(!entry)continue;
-            auto klass=pointer(*entry),list=pointer(*entry,0x10);if(!klass||!list)continue;
+            auto klass=pointer(*entry);if(!klass)continue;
+            if(hasFilter&&*klass!=filterA&&*klass!=filterB)continue;
+            auto list=pointer(*entry,0x10);if(!list)continue;
             auto length=field<std::int32_t>(*list,0x18);if(!length||*length<1||*length>512)continue;
             auto array=pointer(*list,0x10);Address start=array?*array:*list;
             for(int k=0;k<*length&&!expired();++k) {
@@ -76,10 +79,14 @@ bool RecoveredRemaster::visitLoopObjects(Address base,const std::function<bool(A
     return !expired();
 }
 std::optional<RemasterRoots> RecoveredRemaster::roots(Address base) {
+    lastRootsReason_.clear();
     auto managerType=pointer(base,ModemovskyEvidence::managerTypeRva),cameraType=pointer(base,ModemovskyEvidence::cameraTypeRva);
-    if(!managerType||!cameraType)return {};
+    if(!managerType||!cameraType) {
+        lastRootsReason_="Не прочитаны TypeInfo Remaster (manager/camera RVA)";
+        return {};
+    }
     RemasterRoots result;
-    visitLoopObjects(base,[&](Address containerClass,Address object){
+    const bool walked=visitLoopObjects(base,[&](Address containerClass,Address object){
         if(containerClass==*managerType&&!result.manager) {
             auto world=pointer(object,0x10);
             if(world&&playerStorage(*world,true)){result.manager=object;result.world=*world;}
@@ -89,8 +96,11 @@ std::optional<RemasterRoots> RecoveredRemaster::roots(Address base) {
             if(klass&&classIs(*klass,"idi"))result.camera=object;
         }
         return result.manager&&result.camera;
-    });
-    if(!result.world||!result.manager||!result.camera||expired())return {};
+    },*managerType,*cameraType);
+    if(expired()){lastRootsReason_="Превышен лимит времени чтения корней Remaster";return {};}
+    if(!walked&&!result.manager&&!result.camera){lastRootsReason_="Не прочитан PlayerLoop Remaster (loopType RVA)";return {};}
+    if(!result.world||!result.manager){lastRootsReason_="Ожидание матча Remaster (нет world/manager)";return {};}
+    if(!result.camera){lastRootsReason_="Ожидание камеры Remaster (нет camera idi)";return {};}
     return result;
 }
 std::optional<std::vector<Address>> RecoveredRemaster::players(Address world,std::size_t limit) {
@@ -211,7 +221,7 @@ std::optional<Vec3> cameraOrigin(const Matrix& matrix) {
 }
 Capture& RecoveredRemaster::capture(Address moduleBase,const Profile& profile,CaptureOptions options) {
     auto& frame=capture_.frame;
-    auto resolved=roots(moduleBase);if(!resolved){frame.status="Не удалось подтвердить корневые объекты Remaster";return capture_;}
+    auto resolved=roots(moduleBase);if(!resolved){frame.status=lastRootsReason_.empty()?"Не удалось подтвердить корневые объекты Remaster":lastRootsReason_;return capture_;}
     auto matrix=cameraMatrix(resolved->camera);if(!matrix){frame.status="Не удалось прочитать камеру Remaster";return capture_;}
     auto eye=cameraOrigin(*matrix);if(!eye){frame.status="Не удалось определить центр проекции камеры";return capture_;}
     auto ownerId=localOwner(resolved->world);if(!ownerId){frame.status="Не удалось прочитать идентификатор своего игрока";return capture_;}
